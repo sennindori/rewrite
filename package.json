@@ -4,7 +4,7 @@
   "private": true,
   "description": "#RE:WRITE — Google Sites & Capacitor (iOS/Android) hybrid web app",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "setup:remote": "bash scripts/setup-remote-env.sh",
