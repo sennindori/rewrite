@@ -1,0 +1,55 @@
+name: CI - Web Verify & Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    env:
+      REWRITE_JS_RUNTIME: node
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Loop Verification Gates (Build, Syntax, Unit Tests, Google Sites Audit)
+        run: ./scripts/verify.sh
+
+      - name: Build Google Sites bundle & Capacitor web assets
+        run: npm run build:all
+
+      - name: Upload Google Sites single-HTML bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewrite-google-sites-embed
+          path: |
+            dist/google-sites-embed.html
+            loop/last-verify.json
+          retention-days: 30
+
+      - name: Upload Capacitor web assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewrite-web-assets
+          path: dist/web/
+          retention-days: 14

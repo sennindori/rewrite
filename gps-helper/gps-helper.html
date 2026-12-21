@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#RE:WRITE — 現在地GPSヘルパー</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.16), transparent 45%), #0b1120;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      line-height: 1.55;
+    }
+    .panel {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fdba74;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+    .status {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.9rem;
+      color: #e2e8f0;
+    }
+    .status.ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(6, 78, 59, 0.35);
+      color: #a7f3d0;
+    }
+    .status.err {
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(127, 29, 29, 0.35);
+      color: #fecaca;
+    }
+    .result-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: #93c5fd;
+      word-break: break-all;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      flex: 1 1 130px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+    }
+    .note {
+      margin: 0;
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <div>
+      <div class="eyebrow">#RE:WRITE GPS HELPER</div>
+      <h1>現在地を取得しています</h1>
+    </div>
+
+    <div id="status-box" class="status">位置情報の許可ダイアログが表示されたら「許可」をタップしてください...</div>
+    <div id="result-box" class="result-box" hidden></div>
+
+    <div class="actions">
+      <button type="button" id="btn-retry" class="btn btn-primary">もう一度取得</button>
+      <button type="button" id="btn-copy" class="btn btn-ghost" hidden>URLをコピー</button>
+      <button type="button" id="btn-close" class="btn btn-ghost">閉じる</button>
+    </div>
+
+    <p class="note">取得した位置情報は #RE:WRITE 画面へ直接返送され、サーバーには一切保存されません。</p>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var params = new URLSearchParams(window.location.search || '');
+      var nonce = params.get('nonce') || '';
+      var openerOrigin = params.get('openerOrigin') || '';
+
+      var statusEl = document.getElementById('status-box');
+      var resultEl = document.getElementById('result-box');
+      var retryBtn = document.getElementById('btn-retry');
+      var copyBtn = document.getElementById('btn-copy');
+      var closeBtn = document.getElementById('btn-close');
+      var lastUrl = '';
+
+      function resolveTargetOrigin() {
+        if (/^https?:\/\/[^\/\?#]+$/i.test(openerOrigin)) {
+          return openerOrigin;
+        }
+        return '*';
+      }
+
+      function setStatus(text, kind) {
+        statusEl.textContent = text;
+        statusEl.className = kind ? 'status ' + kind : 'status';
+      }
+
+      function sendToOpener(payload) {
+        if (!window.opener || window.opener.closed) {
+          return false;
+        }
+        try {
+          window.opener.postMessage(payload, resolveTargetOrigin());
+          return true;
+        } catch (_err) {
+          try {
+            window.opener.postMessage(payload, '*');
+            return true;
+          } catch (_err2) {
+            return false;
+          }
+        }
+      }
+
+      function requestLocation() {
+        resultEl.hidden = true;
+        copyBtn.hidden = true;
+        if (!navigator.geolocation) {
+          var noGeoMsg = 'このブラウザでは位置情報（GPS）が利用できません。';
+          setStatus(noGeoMsg, 'err');
+          sendToOpener({ type: 'REWRITE_GPS_RESULT', nonce: nonce, ok: false, error: noGeoMsg });
+          return;
+        }
+
+        setStatus('現在地を取得中...（最大10秒）', '');
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            var lat = pos.coords.latitude;
+            var lng = pos.coords.longitude;
+            var acc = Math.round(pos.coords.accuracy || 0);
+            lastUrl = 'https://maps.google.com/?q=' + lat.toFixed(6) + ',' + lng.toFixed(6);
+
+            resultEl.textContent = lastUrl + (acc > 0 ? '（精度 ±' + acc + 'm）' : '');
+            resultEl.hidden = false;
+            copyBtn.hidden = false;
+
+            var sent = sendToOpener({
+              type: 'REWRITE_GPS_RESULT',
+              nonce: nonce,
+              ok: true,
+              lat: lat,
+              lng: lng,
+              accuracy: acc,
+              url: lastUrl
+            });
+
+            if (sent) {
+              setStatus('現在地を #RE:WRITE に送信しました！まもなく自動的に閉じます。', 'ok');
+              setTimeout(function () {
+                window.close();
+              }, 700);
+            } else {
+              setStatus('現在地を取得しました。「URLをコピー」して #RE:WRITE へ貼り付けてください。', 'ok');
+            }
+          },
+          function (err) {
+            var msg =
+              err && err.code === 1
+                ? '位置情報の利用が拒否されました。ブラウザの設定から許可してください。'
+                : err && err.code === 3
+                  ? '位置情報の取得がタイムアウトしました。もう一度お試しください。'
+                  : '現在地を取得できませんでした。';
+            setStatus(msg, 'err');
+            sendToOpener({ type: 'REWRITE_GPS_RESULT', nonce: nonce, ok: false, error: msg });
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+        );
+      }
+
+      retryBtn.addEventListener('click', requestLocation);
+      closeBtn.addEventListener('click', function () {
+        window.close();
+      });
+      copyBtn.addEventListener('click', function () {
+        if (!lastUrl) return;
+        var ta = document.createElement('textarea');
+        ta.value = lastUrl;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var copied = false;
+        try {
+          copied = Boolean(document.execCommand('copy'));
+        } catch (_e) {
+          copied = false;
+        }
+        document.body.removeChild(ta);
+        if (copied) {
+          setStatus('GoogleマップURLをコピーしました！#RE:WRITE に戻って貼り付けてください。', 'ok');
+        }
+      });
+
+      requestLocation();
+    })();
+  </script>
+</body>
+</html>

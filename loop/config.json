@@ -1,0 +1,27 @@
+{
+  "project_name": "rewrite",
+  "publish_mode": "embed_code",
+  "entry_html": "src/index.html",
+  "bundle_output": "dist/google-sites-embed.html",
+  "guardrails": {
+    "max_iterations": 5,
+    "max_consecutive_same_errors": 2,
+    "bundle_size_limit_kb": 700,
+    "require_zero_external_relative_assets": true,
+    "forbid_raw_storage_outside_helper": true
+  },
+  "required_gates": [
+    "build",
+    "js_syntax",
+    "unit_tests",
+    "google_sites_audit"
+  ],
+  "optional_gates": [
+    "browser_visual_check"
+  ],
+  "preview": {
+    "host": "127.0.0.1",
+    "port": 4174,
+    "simulator_path": "/preview/google-sites-simulator.html"
+  }
+}

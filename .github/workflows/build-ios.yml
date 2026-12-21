@@ -1,0 +1,135 @@
+name: Build iOS (Simulator Check / Signed Archive)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-ios.yml"
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Build target"
+        required: true
+        default: "simulator"
+        type: choice
+        options:
+          - simulator
+          - archive
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    env:
+      REWRITE_JS_RUNTIME: node
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Verify web bundle & unit tests
+        run: ./scripts/verify.sh
+
+      - name: Build web assets & sync iOS Capacitor project
+        run: |
+          npm run build:web
+          npx cap sync ios
+
+      - name: Build iOS Simulator (unsigned verification)
+        if: ${{ inputs.build_type != 'archive' }}
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Build Signed iOS Archive & IPA
+        if: ${{ inputs.build_type == 'archive' }}
+        env:
+          IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_EXPORT_METHOD: ${{ secrets.IOS_EXPORT_METHOD }}
+        run: |
+          if [ -z "${IOS_CERT_P12_BASE64:-}" ] || [ -z "${IOS_PROVISION_PROFILE_BASE64:-}" ] || [ -z "${IOS_TEAM_ID:-}" ]; then
+            echo "ERROR: iOS signing secrets (IOS_CERT_P12_BASE64, IOS_PROVISION_PROFILE_BASE64, IOS_TEAM_ID) are not configured. See REMOTE_AGENT_SETUP.md." >&2
+            exit 1
+          fi
+
+          KEYCHAIN_PATH="${RUNNER_TEMP}/app-signing.keychain-db"
+          KEYCHAIN_PASS="$(openssl rand -hex 24)"
+          CERT_PATH="${RUNNER_TEMP}/cert.p12"
+          PROFILE_DIR="${HOME}/Library/MobileDevice/Provisioning Profiles"
+          PROFILE_PATH="${PROFILE_DIR}/rewrite-ci.mobileprovision"
+          EXPORT_PLIST="${RUNNER_TEMP}/ExportOptions.plist"
+          mkdir -p "$PROFILE_DIR"
+
+          cleanup() {
+            security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
+            rm -f "$CERT_PATH" "$PROFILE_PATH" "$EXPORT_PLIST"
+          }
+          trap cleanup EXIT
+
+          printf '%s' "$IOS_CERT_P12_BASE64" | base64 --decode > "$CERT_PATH"
+          printf '%s' "$IOS_PROVISION_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "${IOS_CERT_PASSWORD:-}" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "${RUNNER_TEMP}/App.xcarchive" \
+            DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
+            archive
+
+          METHOD="${IOS_EXPORT_METHOD:-app-store-connect}"
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="UTF-8"?>' \
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+            '<plist version="1.0">' \
+            '<dict>' \
+            '  <key>method</key>' \
+            "  <string>${METHOD}</string>" \
+            '  <key>teamID</key>' \
+            "  <string>${IOS_TEAM_ID}</string>" \
+            '</dict>' \
+            '</plist>' > "$EXPORT_PLIST"
+
+          xcodebuild -exportArchive \
+            -archivePath "${RUNNER_TEMP}/App.xcarchive" \
+            -exportOptionsPlist "$EXPORT_PLIST" \
+            -exportPath "${RUNNER_TEMP}/export"
+
+      - name: Upload Signed IPA
+        if: ${{ inputs.build_type == 'archive' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewrite-ios-ipa
+          path: ${{ runner.temp }}/export/*.ipa
+          retention-days: 14

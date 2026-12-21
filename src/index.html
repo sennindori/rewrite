@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050812" />
+  <title>#RE:WRITE — 書くを、繰り返さない。</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ==================== GLOBAL STICKY NAV ==================== -->
+  <header class="global-nav" aria-label="メインナビゲーション">
+    <div class="global-nav-inner">
+      <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
+        <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
+        <span class="brand-name">#RE:WRITE</span>
+        <span class="brand-ver">0.4.3</span>
+      </button>
+
+      <nav class="nav-pills" aria-label="画面切替">
+        <button type="button" class="nav-pill nav-pill-route" data-nav="select">
+          <span class="nav-ico" data-icon="grid"></span>
+          <span>座文</span>
+        </button>
+        <button type="button" class="nav-pill nav-pill-route" data-nav="onetime">
+          <span class="nav-ico" data-icon="zap"></span>
+          <span>ワンタイム</span>
+        </button>
+        <button type="button" class="nav-pill nav-pill-route" data-nav="ai">
+          <span class="nav-ico" data-icon="sparkles"></span>
+          <span>AI支援</span>
+        </button>
+        <button type="button" class="nav-pill nav-pill-route" data-nav="tutorial">
+          <span class="nav-ico" data-icon="book"></span>
+          <span>体験</span>
+        </button>
+        <button type="button" id="nav-gem-btn" class="nav-pill nav-gem-pill" aria-label="ジェム帳・アンロック" title="総ジェム数・称号・アンロック機能を確認">
+          <span id="nav-gem-icon" class="nav-gem-ico" aria-hidden="true">💎</span>
+          <span id="nav-gem-count" class="nav-gem-count">0</span>
+        </button>
+        <button type="button" id="nav-settings-btn" class="nav-pill nav-pill-utility" aria-label="設定" title="設定（入出力・初期化・タブ管理）">
+          <span class="nav-ico" data-icon="settings"></span>
+          <span class="nav-utility-label">設定</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="app-root" id="app-root">
+    <!-- ==================== 1. TOP SCREEN ==================== -->
+    <section id="page-top" class="page active" aria-label="トップ画面">
+      <div class="hero">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="hero-content">
+          <div id="hero-slider-viewport" class="hero-slider-viewport" aria-roledescription="carousel" aria-label="アプリ紹介スライド">
+            <div id="hero-slider-track" class="hero-slider-track">
+              <!-- Slide 1: Main Hero Copy -->
+              <div class="hero-slide" data-hero-slide="0" aria-hidden="false">
+                <div class="hero-brand-row">
+                  <img src="./assets/app-icon.jpg" alt="#RE:WRITE アプリアイコン" class="hero-app-icon" width="60" height="60" />
+                  <div class="hero-brand-text">
+                    <div class="hero-eyebrow">
+                      <span class="eyebrow-dot"></span>
+                      <span>#RE:WRITE</span>
+                    </div>
+                    <h1 class="hero-title">書くを、繰り返さない。</h1>
+                  </div>
+                </div>
+                <p class="hero-lead">一度作った文章を、次からは「埋めるだけ」に。</p>
+                <div class="hero-copy-stack">
+                  <p>毎回同じようなメール、チャット、見積書の文章を、一から考えていませんか？</p>
+                  <p><strong>#RE:WRITE</strong> は、繰り返し使う文章を<strong>座文化</strong>し、必要な部分だけ入力して完成させる文章再利用ツールです。</p>
+                  <p>文章の中に <code>#担当者</code> や <code>#案件名</code> などの<strong>ジェム</strong>を設定しておけば、必要な入力欄が自動的に作られます。</p>
+                  <p class="hero-copy-close">あとは入力するだけ。毎回の文章作成を、もっと簡単に。</p>
+                </div>
+              </div>
+
+              <!-- Slide 2: Zabun Concept -->
+              <div class="hero-slide" data-hero-slide="1" aria-hidden="true">
+                <div class="hero-brand-row hero-slide2-head">
+                  <div class="hero-brand-text">
+                    <div class="hero-eyebrow">
+                      <span class="eyebrow-dot"></span>
+                      <span>CONCEPT 01 — ZABUN</span>
+                    </div>
+                    <h2 class="hero-title hero-title-sub">「座文（ざぶん）」とは？</h2>
+                  </div>
+                </div>
+                <div class="hero-zabun-def">
+                  <span class="hero-zabun-badge">座文（ざぶん）＝ 台座となる文章</span>
+                  <p class="hero-zabun-text">
+                    繰り返し使う文章の<strong>「台座」となる文章</strong>のことです。
+                    メール・チャット・見積り・SNS投稿など、毎回似ている文章の骨格を座文として用意しておけば、必要な箇所を埋めるだけで何度でもミスなく使い回せます。
+                  </p>
+                  <div class="hero-feature-example">【定型6タブ54座文】そのまま使う ／ 自分用に改変して【マイタブ】へ保存</div>
+                </div>
+              </div>
+
+              <!-- Slide 3: Gem Concept -->
+              <div class="hero-slide" data-hero-slide="2" aria-hidden="true">
+                <div class="hero-brand-row hero-slide2-head">
+                  <div class="hero-brand-text">
+                    <div class="hero-eyebrow">
+                      <span class="eyebrow-dot"></span>
+                      <span>CONCEPT 02 — GEM</span>
+                    </div>
+                    <h2 class="hero-title hero-title-sub">「ジェム」とは？</h2>
+                  </div>
+                </div>
+                <div class="hero-zabun-def hero-gem-def">
+                  <span class="hero-zabun-badge hero-gem-badge">💎 ジェム ＝ 台座にはめ込む差し替えパーツ</span>
+                  <p class="hero-zabun-text">
+                    座文にはめ込む <code>#変数</code>・<code>#A/B</code>・<code>#今日</code>・<code>#消費税</code>・<code>@ペルソナ</code> などの差し替えパーツのことです。
+                    ジェムの作成・変換を重ねて総ジェム数が貯まると、称号ランクやジェムルーペ、限定鑑別書テーマなどの特典も解放されます。
+                  </p>
+                </div>
+              </div>
+
+              <!-- Final Slide (Features 13): Browser Storage & No Login -->
+              <div id="hero-slide-privacy" class="hero-slide" data-hero-slide="15" aria-hidden="true">
+                <div class="hero-brand-row hero-slide2-head">
+                  <div class="hero-brand-text">
+                    <div class="hero-eyebrow hero-eyebrow-emerald">
+                      <span class="eyebrow-dot eyebrow-dot-emerald"></span>
+                      <span>FEATURES 13 — SECURITY &amp; STORAGE</span>
+                    </div>
+                    <h2 class="hero-title hero-title-sub">ブラウザ保存・ログイン不要</h2>
+                  </div>
+                </div>
+                <div class="hero-privacy-card">
+                  <div class="hero-privacy-status-row">
+                    <span class="hero-privacy-ico" data-icon="shield"></span>
+                    <span id="top-storage-status" class="hero-privacy-status">ブラウザ保存: 確認中...</span>
+                  </div>
+                  <ul class="hero-privacy-list">
+                    <li>アカウント作成・ログインなしで、開いたその場からすぐ使えます。</li>
+                    <li>作成したマイ座文・ペルソナ・ジェム帳はお使いのブラウザ内へ自動保存されます。</li>
+                    <li>設定画面からいつでもテキスト形式で一括バックアップ・移行が可能です。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-slider-bar" aria-label="HEROスライド切替">
+            <div class="hero-slider-tabs" role="tablist" aria-label="セクション切替">
+              <button type="button" class="hero-slide-tab active" data-hero-section="intro" data-hero-goto="0" role="tab" aria-selected="true">はじめに</button>
+              <button type="button" class="hero-slide-tab" data-hero-section="zabun" data-hero-goto="1" role="tab" aria-selected="false">座文</button>
+              <button type="button" class="hero-slide-tab" data-hero-section="gem" data-hero-goto="2" role="tab" aria-selected="false">ジェム</button>
+              <button type="button" class="hero-slide-tab" data-hero-section="features" data-hero-goto="3" role="tab" aria-selected="false">できること</button>
+            </div>
+            <div class="hero-slider-arrows">
+              <button type="button" id="hero-slide-prev" class="hero-arrow-btn" aria-label="前のスライド">
+                <span data-icon="chevronLeft"></span>
+              </button>
+              <span id="hero-slide-counter" class="hero-slide-counter">1 / 16</span>
+              <button type="button" id="hero-slide-next" class="hero-arrow-btn" aria-label="次のスライド">
+                <span data-icon="chevronRight"></span>
+              </button>
+            </div>
+          </div>
+          <div id="hero-slider-dots" class="hero-slider-dots" role="tablist" aria-label="HEROスライド一覧"></div>
+
+          <div class="hero-cta-row">
+            <button type="button" id="btn-go-select" class="btn btn-hero-primary">
+              <span>はじめる（座文を選ぶ）</span>
+              <span class="btn-ico" data-icon="arrowRight"></span>
+            </button>
+            <button type="button" id="btn-go-onetime" class="btn btn-hero-glass" title="受け取った #座文 を保存せず1回だけ穴埋め">
+              <span class="btn-ico" data-icon="zap"></span>
+              <span>ワンタイムモード</span>
+            </button>
+          </div>
+
+          <div class="hero-sub-cta-row" aria-label="その他のモード・設定">
+            <button type="button" id="btn-go-ai" class="btn btn-hero-sub" title="手持ちの文章を #座文 化するプロンプト生成">
+              <span class="btn-ico hero-sub-ico-indigo" data-icon="sparkles"></span>
+              <span>AIサポートモード</span>
+            </button>
+            <button type="button" id="btn-top-settings" class="btn btn-hero-sub" title="ペルソナ(@ジェム)・入出力・タブ管理・初期化">
+              <span class="btn-ico hero-sub-ico-slate" data-icon="settings"></span>
+              <span>設定・データ管理</span>
+            </button>
+            <button type="button" id="btn-go-tutorial" class="btn btn-hero-sub" title="予約ジェムを実践しながら覚える体験コース">
+              <span class="btn-ico hero-sub-ico-teal" data-icon="book"></span>
+              <span>実践チュートリアル（全8回）</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. SELECT SCREEN ==================== -->
+    <section id="page-select" class="page" aria-label="座文選択">
+      <div class="stepper" aria-label="利用ステップ">
+        <div class="step-node active"><span class="step-num">1</span><span>選ぶ</span></div>
+        <div class="step-line"></div>
+        <div class="step-node"><span class="step-num">2</span><span>穴埋め</span></div>
+        <div class="step-line"></div>
+        <div class="step-node"><span class="step-num">3</span><span>コピー</span></div>
+      </div>
+
+      <header class="page-header">
+        <div class="page-header-left">
+          <h2 class="page-title">座文を選択</h2>
+          <span class="count-pill" id="select-count-pill"></span>
+        </div>
+      </header>
+
+      <!-- Scope Switcher: Preset Tabs (Read-Only) vs My Tabs (Editable) -->
+      <div class="scope-switch" role="tablist" aria-label="タブ種別切替">
+        <button type="button" id="btn-scope-preset" class="scope-btn active" role="tab" aria-selected="true">
+          <span class="btn-ico" data-icon="lock"></span>
+          <span>定型タブ</span>
+          <span class="scope-count" id="scope-preset-count">6</span>
+        </button>
+        <button type="button" id="btn-scope-my" class="scope-btn" role="tab" aria-selected="false">
+          <span class="btn-ico" data-icon="edit"></span>
+          <span>マイタブ</span>
+          <span class="scope-count" id="scope-my-count">1</span>
+        </button>
+      </div>
+
+      <!-- My-Tab Management Toolbar (directly below scope switcher) -->
+      <div id="my-tab-toolbar" class="my-tab-toolbar" hidden>
+        <button type="button" id="btn-select-reorder" class="btn btn-ghost btn-sm" aria-pressed="false">
+          <span class="btn-ico" data-icon="sort"></span>
+          <span>並替</span>
+        </button>
+        <button type="button" id="btn-select-delete" class="btn btn-danger-ghost btn-sm" aria-pressed="false">
+          <span class="btn-ico" data-icon="trash"></span>
+          <span>削除</span>
+        </button>
+        <button type="button" id="btn-select-tabs" class="btn btn-ghost btn-sm">
+          <span class="btn-ico" data-icon="sliders"></span>
+          <span>タブ管理</span>
+        </button>
+      </div>
+
+      <!-- Instant Cross-Tab Search -->
+      <div class="search-bar">
+        <span class="search-ico" data-icon="search"></span>
+        <label for="select-search-input" class="sr-only">座文をキーワード検索</label>
+        <input
+          id="select-search-input"
+          type="search"
+          class="search-input"
+          placeholder="全タブから検索（例: 見積、欠席、募集、交換...）"
+          autocomplete="off"
+        />
+        <button type="button" id="btn-clear-search" class="search-clear" hidden aria-label="検索をクリア">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+
+      <!-- Search Results Area -->
+      <div id="search-results-wrap" class="stack-gap-sm" hidden>
+        <div class="section-head">
+          <span class="muted-text" id="search-results-count"></span>
+        </div>
+        <div id="search-results-grid" class="slot-grid"></div>
+      </div>
+
+      <!-- Normal Tab + 9-Slot Area -->
+      <div id="select-normal-wrap" class="stack-gap-sm">
+        <div class="tabbar-wrap">
+          <button type="button" id="tab-scroll-left" class="tab-arrow" aria-label="タブを左へ">
+            <span data-icon="chevronLeft"></span>
+          </button>
+          <div class="tabbar" id="tabbar" role="tablist" aria-label="座文タブ"></div>
+          <button type="button" id="tab-scroll-right" class="tab-arrow" aria-label="タブを右へ">
+            <span data-icon="chevronRight"></span>
+          </button>
+          <button type="button" id="btn-quick-add-tab" class="tab-add-btn" aria-label="タブを追加" title="タブを追加">
+            <span data-icon="plus"></span>
+          </button>
+        </div>
+
+        <div id="preset-readonly-bar" class="readonly-hint">
+          <span class="btn-ico" data-icon="lock"></span>
+          <span>定型タブ（読み取り専用）— 編集して保存すると自動で「マイタブ」へ複製保存されます</span>
+        </div>
+
+        <div id="reorder-banner" class="info-banner" hidden>
+          入れ替えたいカードを2つ順番にタップしてください（ドラッグ＆ドロップでも並替できます）。
+        </div>
+
+        <div id="delete-mode-banner" class="delete-mode-banner" hidden>
+          <div class="delete-banner-head">
+            <span id="delete-banner-text">削除したい座文カードをタップしてください。</span>
+            <button type="button" id="btn-exit-delete-mode" class="btn btn-ghost btn-xs">完了</button>
+          </div>
+          <div id="select-delete-confirm" class="delete-confirm-row" hidden>
+            <span id="select-delete-confirm-text" class="delete-confirm-label"></span>
+            <div class="btn-group">
+              <button type="button" id="btn-cancel-select-delete" class="btn btn-ghost btn-xs">キャンセル</button>
+              <button type="button" id="btn-exec-select-delete" class="btn btn-danger-solid btn-xs">削除する</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="slot-grid" id="slot-grid" aria-label="座文9スロット"></div>
+
+        <div class="legend-bar" aria-label="GEMS（ジェム数の色分け目安）">
+          <span class="legend-title">GEMS</span>
+          <div class="legend-spectrum">
+            <div class="legend-gradient-bar" aria-hidden="true"></div>
+            <div class="legend-ticks">
+              <span class="legend-tick tier-0">0</span>
+              <span class="legend-tick tier-low">1〜3</span>
+              <span class="legend-tick tier-mid">4〜7</span>
+              <span class="legend-tick tier-high">8〜14</span>
+              <span class="legend-tick tier-max">15+</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. COMPOSE & EDIT SCREEN ==================== -->
+    <section id="page-compose" class="page" aria-label="穴埋めと編集">
+      <div class="stepper" aria-label="利用ステップ">
+        <div class="step-node done"><span class="step-num">✓</span><span>選ぶ</span></div>
+        <div class="step-line done"></div>
+        <div class="step-node active"><span class="step-num">2</span><span>穴埋め</span></div>
+        <div class="step-line"></div>
+        <div class="step-node"><span class="step-num">3</span><span>コピー</span></div>
+      </div>
+
+      <header class="page-header">
+        <div class="page-header-left">
+          <button type="button" id="btn-compose-back" class="btn btn-ghost btn-sm">
+            <span class="btn-ico" data-icon="chevronLeft"></span>
+            <span>一覧</span>
+          </button>
+          <span class="tab-chip" id="compose-tab-chip"></span>
+          <h2 class="page-title" id="compose-title"></h2>
+        </div>
+        <div class="page-header-actions" id="compose-use-actions">
+          <button type="button" id="btn-toggle-memo" class="btn btn-ghost btn-sm" aria-pressed="false">
+            <span class="btn-ico" data-icon="note"></span>
+            <span>一時メモ</span>
+          </button>
+          <button type="button" id="btn-copy-raw" class="btn btn-ghost btn-sm">
+            <span class="btn-ico" data-icon="copy"></span>
+            <span>座文</span>
+          </button>
+          <button type="button" id="btn-enter-edit" class="btn btn-soft btn-sm">
+            <span class="btn-ico" data-icon="edit"></span>
+            <span>編集</span>
+          </button>
+          <button type="button" id="btn-compose-delete" class="btn btn-danger-ghost btn-sm" hidden>
+            <span class="btn-ico" data-icon="trash"></span>
+            <span>削除</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="compose-delete-confirm" class="delete-mode-banner" hidden>
+        <div class="delete-confirm-row">
+          <span class="delete-confirm-label">このマイ座文を削除して空きスロットに戻しますか？</span>
+          <div class="btn-group">
+            <button type="button" id="btn-cancel-compose-delete" class="btn btn-ghost btn-xs">キャンセル</button>
+            <button type="button" id="btn-exec-compose-delete" class="btn btn-danger-solid btn-xs">削除する</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Temporary scratchpad -->
+      <div id="temp-memo-box" class="card memo-card" hidden>
+        <label for="temp-memo-input" class="field-label">一時メモ（保存されない下書き・メモ置き場）</label>
+        <textarea id="temp-memo-input" class="textarea-input" rows="3" placeholder="電話メモや計算用メモなどを自由に書けます（画面を離れるとリセットされます）"></textarea>
+      </div>
+
+      <!-- USE PANEL (Dark Drum-Roll Live Preview + Bottom-Fixed Liquid Glass Input Dock) -->
+      <div id="compose-use-panel" class="compose-studio">
+        <div class="drum-stage-shell">
+          <div class="drum-stage-bar">
+            <div class="preview-title-group">
+              <span class="drum-live-dot" aria-hidden="true"></span>
+              <span class="drum-stage-label">LIVE PREVIEW</span>
+              <span id="compose-missing-badge" class="status-pill status-ready">準備完了</span>
+              <button type="button" id="btn-reset-values" class="btn btn-dark-glass btn-xs drum-reset-btn" aria-label="入力をリセット" title="すべての入力をリセット">
+                <span class="btn-ico" data-icon="rotateCcw"></span>
+                <span class="drum-btn-label">リセット</span>
+              </button>
+            </div>
+            <div class="btn-group wrap drum-stage-tools">
+              <button type="button" id="btn-toggle-drum-sound" class="btn btn-dark-glass btn-xs drum-sound-btn" aria-pressed="true" aria-label="ダイヤル音のON/OFF" title="ダイヤル音: ON（タップで消音）">
+                <span class="btn-ico" id="drum-sound-icon" data-icon="volumeOn"></span>
+              </button>
+              <button type="button" id="btn-compose-fullview" class="btn btn-dark-glass btn-xs" aria-pressed="false" aria-label="全体表示に切替" title="ドラム表示と全文表示を切り替え">
+                <span class="btn-ico" data-icon="list"></span>
+                <span class="drum-btn-label">全体</span>
+              </button>
+              <button type="button" id="btn-compose-raw-screenshot" class="btn btn-dark-glass btn-xs" aria-label="座文スクショを作成" title="穴埋め前の #ジェム 付き座文をSNS用スクリーンショットにします">
+                <span class="btn-ico" data-icon="camera"></span>
+                <span class="drum-btn-label"><span class="drum-shot-prefix">座文</span>スクショ</span>
+              </button>
+              <button type="button" id="btn-toggle-direct-edit" class="btn btn-dark-glass btn-xs" aria-pressed="false" aria-label="文章を微調整" title="文章を直接微調整">
+                <span class="btn-ico" data-icon="sliders"></span>
+                <span class="drum-btn-label">微調整</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="compose-drum-viewport" class="drum-viewport" aria-label="ライブプレビュー（ドラムロール表示）">
+            <div class="drum-focus-band" aria-hidden="true"></div>
+            <div id="compose-preview" class="drum-reel" aria-live="polite"></div>
+          </div>
+
+          <div id="compose-direct-wrap" class="compose-direct-wrap" hidden>
+            <label for="compose-direct-input" class="field-label">送信前に自由に微調整できます</label>
+            <textarea id="compose-direct-input" class="textarea-input compose-direct-textarea" rows="8"></textarea>
+          </div>
+        </div>
+
+        <!-- Bottom-Fixed Dark Liquid Glass Input & Selection Dock -->
+        <div id="compose-dock" class="compose-dock" aria-label="ジェム入力・選択ドック">
+          <div class="compose-progress-track" aria-hidden="true">
+            <div id="compose-progress-fill" class="compose-progress-fill" style="width:0%"></div>
+          </div>
+
+          <div class="compose-dock-head">
+            <div class="compose-step-meta">
+              <span id="compose-step-counter" class="compose-step-counter">1 / 1</span>
+              <div id="compose-step-dots" class="compose-step-dots" role="tablist" aria-label="ジェム項目一覧"></div>
+            </div>
+            <div class="compose-dock-head-actions">
+              <button type="button" id="btn-compose-next-unfilled" class="compose-unfilled-jump-btn" hidden title="未入力のジェムへ1タップで移動">
+                <span id="compose-unfilled-jump-label">未入力 0 ›</span>
+              </button>
+              <button type="button" id="btn-compose-prev-step" class="compose-step-nav-btn" aria-label="前の項目">
+                <span data-icon="chevronLeft"></span>
+              </button>
+              <button type="button" id="btn-compose-next-step" class="compose-step-nav-btn" aria-label="次の項目">
+                <span data-icon="chevronRight"></span>
+              </button>
+            </div>
+          </div>
+
+          <div id="compose-persona-bar" class="persona-active-bar compose-persona-dark" hidden>
+            <div class="persona-active-info">
+              <span class="btn-ico" data-icon="user"></span>
+              <span class="persona-bar-label">ペルソナ:</span>
+              <select id="compose-persona-select" class="persona-select-sm" aria-label="使用するペルソナを切替" hidden></select>
+              <span id="compose-persona-single" class="persona-active-name"></span>
+            </div>
+            <button type="button" id="btn-compose-open-persona" class="btn btn-dark-glass btn-xs">設定</button>
+          </div>
+
+          <div class="compose-dock-body">
+            <div id="compose-fields" class="fields-stack compose-focus-fields"></div>
+            <div id="compose-calcs" class="calcs-stack compose-focus-calcs"></div>
+          </div>
+
+          <div class="compose-dock-foot">
+            <button type="button" id="btn-compose-advance" class="btn compose-advance-btn">
+              <span id="compose-advance-label">次へ</span>
+              <span class="btn-ico" data-icon="arrowRight"></span>
+            </button>
+            <button type="button" id="btn-execute-copy" class="btn compose-copy-btn">
+              <span class="btn-ico" data-icon="copy"></span>
+              <span id="compose-copy-label">コピーして完了へ</span>
+              <kbd class="kbd-hint">⌘↵</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FULL-TEXT REVIEW PANEL (Black Liquid Glass Full Preview after Fill-in) -->
+      <div id="compose-review-panel" class="compose-review-studio" hidden aria-label="全文プレビュー確認">
+        <div class="review-ambient-orbs" aria-hidden="true">
+          <span class="review-orb review-orb-a"></span>
+          <span class="review-orb review-orb-b"></span>
+          <span class="review-orb review-orb-c"></span>
+        </div>
+        <div class="review-glass-card">
+          <div class="review-card-head">
+            <div class="preview-title-group">
+              <span class="drum-live-dot" aria-hidden="true"></span>
+              <span class="drum-stage-label">FULL PREVIEW</span>
+              <span id="compose-review-status" class="status-pill status-ready">入力完了 ✓</span>
+            </div>
+            <div class="review-head-right">
+              <span id="compose-review-chars" class="review-char-pill">0文字</span>
+              <button type="button" id="btn-review-raw-screenshot" class="btn btn-dark-glass btn-xs" title="穴埋め前の #ジェム 付き座文をSNS用スクリーンショットにします">
+                <span class="btn-ico" data-icon="camera"></span>
+                <span><span class="drum-shot-prefix">座文</span>スクショ</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="compose-review-unfilled-bar" class="review-unfilled-bar" hidden>
+            <span class="review-unfilled-label">未入力へ1タップ移動</span>
+            <div id="compose-review-unfilled-chips" class="review-unfilled-chips"></div>
+          </div>
+
+          <div id="compose-review-preview" class="review-preview-body" aria-live="polite"></div>
+
+          <div id="compose-review-direct-wrap" class="review-direct-wrap" hidden>
+            <div class="review-direct-head">
+              <label for="compose-review-direct-input" class="field-label">直接微調整中（自由に文章を整えられます）</label>
+            </div>
+            <textarea id="compose-review-direct-input" class="textarea-input review-direct-textarea" rows="10"></textarea>
+          </div>
+        </div>
+
+        <!-- Bottom-Fixed Dark Liquid Glass 3-Action Dock -->
+        <div id="compose-review-dock" class="review-dock" aria-label="全文確認アクション">
+          <button type="button" id="btn-review-copy" class="btn review-copy-primary">
+            <span class="btn-ico" data-icon="copy"></span>
+            <span>コピーする</span>
+            <kbd class="kbd-hint">⌘↵</kbd>
+          </button>
+          <div class="review-dock-sub-row">
+            <button type="button" id="btn-review-back-fill" class="btn review-sub-btn">
+              <span class="btn-ico" data-icon="chevronLeft"></span>
+              <span>穴埋めを修正</span>
+            </button>
+            <button type="button" id="btn-review-direct-edit" class="btn review-sub-btn" aria-pressed="false">
+              <span class="btn-ico" data-icon="sliders"></span>
+              <span id="compose-review-direct-label">微調整</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Sticky Copy Bar (retained hidden in focus studio mode) -->
+      <div id="mobile-sticky-bar" class="mobile-sticky-bar" hidden>
+        <div class="mobile-sticky-inner">
+          <span id="mobile-missing-status" class="mobile-status-text">入力完了</span>
+          <button type="button" id="btn-mobile-execute-copy" class="btn btn-primary btn-sm">
+            <span class="btn-ico" data-icon="copy"></span>
+            <span>コピーする</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- EDIT PANEL -->
+      <div id="compose-edit-panel" class="stack-gap" hidden>
+        <div id="edit-preset-notice" class="info-banner" hidden>
+          定型タブのテンプレートを編集中です。元の定型タブは変更されず、保存すると「マイタブ」へ自動コピーされます。
+        </div>
+        <div class="card stack-gap-sm">
+          <div>
+            <div class="section-head" style="margin-bottom:6px;">
+              <label for="edit-label-input" class="field-label">ボタン名（最大20文字）</label>
+              <span id="edit-label-counter" class="char-counter">0 / 20 文字</span>
+            </div>
+            <input id="edit-label-input" type="text" class="text-input" maxlength="20" placeholder="例: 御見積・税込" />
+          </div>
+
+          <div class="palette-box">
+            <span class="palette-title">本文中の認識ジェム（タップでジェム名を編集・本文へ一括置換）</span>
+            <div class="palette-row" id="edit-detected-tags"></div>
+            <div id="edit-tag-rename-bar" class="tag-rename-bar" hidden>
+              <div class="tag-rename-head">
+                <span id="edit-tag-rename-target" class="tag-rename-target"></span>
+                <button type="button" id="btn-tag-rename-cancel" class="btn btn-ghost btn-xs">閉じる</button>
+              </div>
+              <div class="tag-rename-controls">
+                <input id="edit-tag-rename-input" type="text" class="text-input tag-rename-input" maxlength="60" placeholder="例: #担当者名 / @氏名 / #A/B" />
+                <button type="button" id="btn-tag-rename-apply" class="btn btn-primary btn-xs">本文へ置換</button>
+                <button type="button" id="btn-tag-rename-insert" class="btn btn-soft btn-xs">カーソルへ挿入</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-head">
+              <label for="edit-text-input" class="field-label">座文本体（#ジェム・@ペルソナ・計算式対応 / 最大1,000文字・30ジェム）</label>
+              <button type="button" id="btn-open-reserved-modal" class="btn btn-soft btn-xs">
+                <span class="btn-ico" data-icon="plus"></span>
+                <span>予約ジェム一覧（全40種）</span>
+              </button>
+            </div>
+            <div class="craft-mode-bar" role="tablist" aria-label="座文編集モード切替">
+              <button type="button" id="btn-craft-mode-input" class="craft-mode-btn active" role="tab" aria-selected="true">✏️ 文字入力</button>
+              <button type="button" id="btn-craft-mode-gem" class="craft-mode-btn" role="tab" aria-selected="false">💎 ジェム選択</button>
+              <span id="edit-craft-mode-note" class="craft-mode-note">キーボードで入力・貼付</span>
+            </div>
+            <div id="edit-craft-stage" class="craft-editor-stage">
+              <div id="edit-pill-backdrop" class="craft-pill-backdrop" aria-hidden="true"></div>
+              <textarea id="edit-text-input" class="textarea-input mono-textarea craft-textarea" rows="9" placeholder="#担当者 様&#10;お世話になっております。@所属 の @氏名 です。"></textarea>
+              <div id="edit-gem-select-layer" class="craft-gem-layer mono-textarea" hidden aria-label="ジェム選択モード（タップ・長押しスライドで語句を選択）"></div>
+              <div id="edit-loupe" class="craft-loupe craft-loupe-lv1" hidden role="status">
+                <span id="edit-loupe-badge" class="craft-loupe-badge">ZOOM</span>
+                <div id="edit-loupe-text" class="craft-loupe-text"></div>
+              </div>
+              <div id="edit-tag-popover" class="craft-popover" hidden role="toolbar" aria-label="選択語句をジェム化">
+                <div class="craft-pop-head">
+                  <span id="edit-popover-word" class="craft-popover-word"></span>
+                  <span id="edit-popover-chain" class="craft-popover-chain" hidden></span>
+                </div>
+                <div class="craft-pop-actions">
+                  <button type="button" id="btn-craft-hash" class="craft-pop-btn craft-pop-hash"># ジェム化</button>
+                  <button type="button" id="btn-craft-at" class="craft-pop-btn craft-pop-at">@ ジェム化</button>
+                </div>
+                <div id="edit-popover-nudge" class="craft-pop-nudge" hidden>
+                  <span class="craft-nudge-lbl">範囲微調整</span>
+                  <button type="button" id="btn-craft-start-prev" class="craft-nudge-btn" aria-label="始点を左へ1文字広げる">始◀</button>
+                  <button type="button" id="btn-craft-start-next" class="craft-nudge-btn" aria-label="始点を右へ1文字縮める">始▶</button>
+                  <button type="button" id="btn-craft-end-prev" class="craft-nudge-btn" aria-label="終点を左へ1文字縮める">終◀</button>
+                  <button type="button" id="btn-craft-end-next" class="craft-nudge-btn" aria-label="終点を右へ1文字広げる">終▶</button>
+                </div>
+              </div>
+              <div id="edit-zoom-ripple" class="craft-zoom-ripple" hidden aria-hidden="true"></div>
+              <div id="edit-zoom-sparks" class="craft-zoom-sparks" aria-hidden="true"></div>
+              <div id="edit-zoom-target" class="craft-zoom-target" hidden aria-hidden="true">
+                <span id="edit-zoom-pill" class="craft-zoom-pill"></span>
+                <span id="edit-zoom-badge" class="craft-zoom-badge"></span>
+              </div>
+            </div>
+            <div class="char-counter-row counter-split">
+              <span id="edit-tag-counter" class="char-counter">ジェム 0 / 30（重複なし）</span>
+              <span id="edit-text-counter" class="char-counter">0 / 1,000 文字</span>
+            </div>
+            <p id="edit-craft-hint" class="craft-hint-line">💡 文章を入力・貼付したあと「💎 ジェム選択」へ切り替えると、キーボードを出さずに語句をタップ／長押しスライドで連鎖ジェム化できます</p>
+            <div id="edit-craft-undo-bar" class="craft-undo-bar" hidden>
+              <span id="edit-craft-undo-text" class="craft-undo-text"></span>
+              <button type="button" id="btn-craft-undo" class="btn btn-ghost btn-xs">元に戻す</button>
+            </div>
+            <p id="edit-char-overflow-note" class="tag-overflow-note" hidden></p>
+            <p id="edit-tag-overflow-note" class="tag-overflow-note" hidden></p>
+          </div>
+
+          <div class="palette-box palette-box-persona">
+            <div class="palette-head-row">
+              <span class="palette-title">ペルソナ（@ジェム）から挿入 — <span id="edit-persona-name"></span></span>
+              <button type="button" id="btn-edit-open-persona" class="link-btn-sm">ペルソナ設定</button>
+            </div>
+            <div class="palette-row" id="edit-persona-palette"></div>
+          </div>
+
+          <div class="palette-box">
+            <span class="palette-title">演算子・書式パレット（タップで挿入）</span>
+            <div class="palette-row" id="edit-op-palette"></div>
+          </div>
+
+          <div id="edit-delete-confirm" class="delete-mode-banner" hidden>
+            <div class="delete-confirm-row">
+              <span class="delete-confirm-label">この座文を削除して空きスロットに戻しますか？</span>
+              <div class="btn-group">
+                <button type="button" id="btn-cancel-edit-delete" class="btn btn-ghost btn-xs">キャンセル</button>
+                <button type="button" id="btn-exec-edit-delete" class="btn btn-danger-solid btn-xs">削除する</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-footer-actions">
+            <button type="button" id="btn-delete-slot" class="btn btn-danger-ghost btn-sm">
+              <span class="btn-ico" data-icon="trash"></span>
+              <span>この座文を削除</span>
+            </button>
+            <div class="edit-footer-right">
+              <button type="button" id="btn-cancel-edit" class="btn btn-ghost">キャンセル</button>
+              <button type="button" id="btn-save-edit" class="btn btn-primary">保存して確認へ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. COPY DONE / GEM RESULT SCREEN ==================== -->
+    <section id="page-done" class="page done-result-studio" aria-label="コピー完了・GEMリザルト">
+      <div class="done-ambient-orbs" aria-hidden="true">
+        <span class="done-orb done-orb-a"></span>
+        <span class="done-orb done-orb-b"></span>
+        <span class="done-orb done-orb-c"></span>
+      </div>
+
+      <!-- Black Liquid Glass GEM Result Card -->
+      <div class="done-glass-card">
+        <div id="done-banner" class="done-banner done-success">
+          <div class="done-icon" id="done-icon"><span data-icon="check"></span></div>
+          <div class="done-banner-text">
+            <h2 class="done-heading" id="done-heading">クリップボードにコピーしました</h2>
+            <p class="done-sub" id="done-sub">そのまま貼り付けて使えます</p>
+          </div>
+        </div>
+
+        <div class="done-gem-stage" aria-label="獲得ジェム報酬">
+          <div class="done-gem-emblem" aria-hidden="true">
+            <span class="done-gem-glow"></span>
+            <span id="done-gem-emblem-ico" class="done-gem-ico-lg">💎</span>
+          </div>
+          <div class="done-gem-kicker">GEM REWARD</div>
+          <div id="done-gem-delta" class="done-gem-delta">+0 GEMS</div>
+          <div id="done-gem-breakdown" class="done-gem-breakdown" hidden></div>
+          <div id="done-unlock-banner" class="done-unlock-banner" hidden></div>
+        </div>
+
+        <div class="done-rank-box">
+          <div class="done-rank-row">
+            <div class="done-rank-id">
+              <span id="done-rank-icon" class="done-rank-ico" aria-hidden="true">💎</span>
+              <div>
+                <span class="done-rank-kicker">CURRENT RANK</span>
+                <strong id="done-rank-title" class="done-rank-title">見習い細工師</strong>
+              </div>
+            </div>
+            <div class="done-total-wrap">
+              <span class="done-rank-kicker">TOTAL GEMS</span>
+              <strong id="done-total-gems" class="done-total-val">0</strong>
+            </div>
+          </div>
+          <div class="done-progress-track" aria-hidden="true">
+            <div id="done-rank-bar" class="done-progress-fill" style="width:0%"></div>
+          </div>
+          <div class="done-rank-foot">
+            <span id="done-rank-next" class="done-rank-next">次の解放まであと 100 ジェム</span>
+            <button type="button" id="btn-done-open-gems" class="done-ledger-link">ジェム帳を見る ›</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="done-manual-box" class="done-sub-glass manual-copy-card" hidden>
+        <label for="done-manual-textarea" class="field-label">
+          Googleサイトの環境制限により自動コピーがブロックされました。下のテキストをタップしてコピーしてください。
+        </label>
+        <textarea id="done-manual-textarea" class="textarea-input review-direct-textarea" rows="5" readonly></textarea>
+        <button type="button" id="btn-select-all-manual" class="btn btn-dark-glass btn-sm">テキストを全選択する</button>
+      </div>
+
+      <div id="done-persona-notice" class="done-persona-glass" hidden>
+        <span class="btn-ico" data-icon="alertTriangle"></span>
+        <span id="done-persona-notice-text">この文章にはペルソナ情報が含まれています。宛先間違いやSNS公開範囲にご注意ください。</span>
+      </div>
+
+      <details class="done-text-details">
+        <summary class="done-text-summary">
+          <span>コピーした文章を確認</span>
+          <span id="done-text-chars" class="review-char-pill">0文字</span>
+        </summary>
+        <pre id="done-preview" class="done-preview-pre"></pre>
+      </details>
+
+      <!-- Bottom-Fixed Dark Liquid Glass Result Dock -->
+      <div class="done-dock" aria-label="リザルト画面アクション">
+        <button type="button" id="btn-done-back-select" class="btn done-primary-btn">
+          <span class="btn-ico" data-icon="grid"></span>
+          <span>座文一覧へ戻る</span>
+        </button>
+        <div class="done-dock-sub-row">
+          <button type="button" id="btn-copy-again" class="btn review-sub-btn">
+            <span class="btn-ico" data-icon="copy"></span>
+            <span>もう一度コピー</span>
+          </button>
+          <button type="button" id="btn-done-back-compose" class="btn review-sub-btn">
+            <span class="btn-ico" data-icon="chevronLeft"></span>
+            <span>穴埋めを修正</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. TUTORIAL SCREEN ==================== -->
+    <section id="page-tutorial" class="page" aria-label="使い方チュートリアル">
+      <header class="page-header">
+        <div class="page-header-left">
+          <h2 class="page-title">実践チュートリアル</h2>
+          <span class="step-badge" id="tutorial-progress-text">Step 1 / 8</span>
+          <span class="count-pill" id="tutorial-done-count">体験済み 0 / 8</span>
+        </div>
+        <button type="button" id="btn-tutorial-autofill" class="btn btn-amber btn-sm">
+          <span class="btn-ico" data-icon="sparkles"></span>
+          <span>お手本を自動入力</span>
+        </button>
+      </header>
+
+      <div class="progress-track"><div class="progress-fill" id="tutorial-progress-bar"></div></div>
+      <div class="tutorial-tabs" id="tutorial-tabs" role="tablist"></div>
+
+      <!-- Lesson Guide Card (Tags + Tips + Mission) -->
+      <div class="card tutorial-guide-card">
+        <div class="tutorial-guide-head">
+          <div class="tutorial-title-wrap">
+            <span class="tab-chip" id="tutorial-category-chip"></span>
+            <h3 class="section-title" id="tutorial-step-title"></h3>
+          </div>
+          <div class="tutorial-tag-chips" id="tutorial-tag-chips"></div>
+        </div>
+        <p class="muted-text" id="tutorial-step-sub"></p>
+        <div class="tutorial-callout-grid">
+          <div class="callout-box callout-tip">
+            <span class="callout-label">💡 ポイント</span>
+            <p class="callout-text" id="tutorial-tips-text"></p>
+          </div>
+          <div class="callout-box callout-mission">
+            <span class="callout-label">🎯 やってみよう！</span>
+            <p class="callout-text" id="tutorial-mission-text"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-workspace">
+        <div class="split-left stack-gap-sm">
+          <div class="card stack-gap-sm">
+            <div class="section-head">
+              <h3 class="section-title">1. お手本の #座文（しくみを見てみよう）</h3>
+              <div class="btn-group">
+                <button type="button" id="btn-tutorial-reset-tpl" class="link-btn-sm" hidden>座文を元に戻す</button>
+                <button type="button" id="btn-tutorial-toggle-edit" class="btn btn-soft btn-xs" aria-pressed="false">
+                  <span class="btn-ico" data-icon="edit"></span>
+                  <span>座文を編集</span>
+                </button>
+              </div>
+            </div>
+
+            <pre id="tutorial-source-view" class="tutorial-code-box"></pre>
+
+            <div id="tutorial-edit-wrap" class="stack-gap-sm" hidden>
+              <div class="section-head" style="margin-bottom:0;">
+                <label for="tutorial-template-input" class="field-label">自由に書き換えて結果を確認できます</label>
+                <button type="button" id="btn-tutorial-open-reserved" class="btn btn-soft btn-xs">
+                  <span class="btn-ico" data-icon="plus"></span>
+                  <span>予約ジェム一覧（全40種）</span>
+                </button>
+              </div>
+              <textarea id="tutorial-template-input" class="textarea-input mono-textarea" rows="6" maxlength="1000"></textarea>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h3 class="section-title">2. ここを入力・タップしてみよう</h3>
+              <button type="button" id="btn-tutorial-clear-vals" class="link-btn-sm">入力をリセット</button>
+            </div>
+            <div id="tutorial-fields" class="fields-stack"></div>
+            <div id="tutorial-calcs" class="calcs-stack"></div>
+          </div>
+        </div>
+
+        <div class="split-right">
+          <div class="card sticky-preview stack-gap-sm">
+            <div class="section-head">
+              <div class="preview-title-group">
+                <h3 class="section-title">3. 完成する文章（リアルタイム）</h3>
+                <span id="tutorial-missing-badge" class="status-pill status-ready">準備完了</span>
+              </div>
+              <button type="button" id="btn-tutorial-save" class="btn btn-soft btn-xs">
+                <span class="btn-ico" data-icon="plus"></span>
+                <span>マイ座文に追加</span>
+              </button>
+            </div>
+            <div id="tutorial-preview" class="preview-box preview-rich"></div>
+            <button type="button" id="btn-tutorial-copy-try" class="btn btn-primary btn-block">
+              <span class="btn-ico" data-icon="copy"></span>
+              <span>できあがった文章をコピーしてみる</span>
+            </button>
+            <div class="tutorial-footer">
+              <button type="button" id="btn-tutorial-prev" class="btn btn-ghost btn-sm">
+                <span class="btn-ico" data-icon="chevronLeft"></span>
+                <span>前へ</span>
+              </button>
+              <button type="button" id="btn-tutorial-next" class="btn btn-soft btn-sm">
+                <span>次のレッスン</span>
+                <span class="btn-ico" data-icon="arrowRight"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. ONE-TIME MODE SCREEN ==================== -->
+    <section id="page-onetime" class="page" aria-label="ワンタイムモード">
+      <header class="page-header">
+        <div class="page-header-left">
+          <h2 class="page-title">ワンタイムモード</h2>
+          <span class="pill-teal">保存なし・1回使い切り</span>
+        </div>
+      </header>
+
+      <div id="onetime-input-card" class="card stack-gap-sm">
+        <div class="section-head">
+          <label for="onetime-template-input" class="field-label">受け取った #座文 を貼り付けてください</label>
+          <button type="button" id="btn-onetime-sample" class="link-btn-sm">サンプルを入れる</button>
+        </div>
+        <textarea id="onetime-template-input" class="textarea-input mono-textarea" rows="7" maxlength="1000" placeholder="#担当者 様&#10;#今日[M/D] のご報告です..."></textarea>
+        <button type="button" id="btn-onetime-start" class="btn btn-teal btn-lg btn-block">
+          <span>この座文で穴埋めを開始</span>
+          <span class="btn-ico" data-icon="arrowRight"></span>
+        </button>
+      </div>
+
+      <div id="onetime-fill-card" class="split-workspace" hidden>
+        <div class="split-left">
+          <div class="card">
+            <div class="section-head">
+              <h3 class="section-title">穴埋めフォーム（保存されません）</h3>
+              <button type="button" id="btn-onetime-unlock" class="btn btn-ghost btn-xs">
+                <span class="btn-ico" data-icon="edit"></span>
+                <span>貼り直す</span>
+              </button>
+            </div>
+            <div id="onetime-persona-bar" class="persona-active-bar" hidden>
+              <div class="persona-active-info">
+                <span class="btn-ico" data-icon="user"></span>
+                <span class="persona-bar-label">ペルソナ:</span>
+                <select id="onetime-persona-select" class="persona-select-sm" aria-label="使用するペルソナを切替" hidden></select>
+                <span id="onetime-persona-single" class="persona-active-name"></span>
+              </div>
+              <button type="button" id="btn-onetime-open-persona" class="btn btn-soft btn-xs">設定</button>
+            </div>
+            <div id="onetime-fields" class="fields-stack"></div>
+            <div id="onetime-calcs" class="calcs-stack"></div>
+          </div>
+        </div>
+        <div class="split-right">
+          <div class="card sticky-preview">
+            <div class="section-head">
+              <h3 class="section-title">ライブプレビュー</h3>
+              <button type="button" id="btn-onetime-raw-screenshot" class="btn btn-indigo btn-xs" title="穴埋め前の #ジェム 付き座文をSNS用スクリーンショットにします">
+                <span class="btn-ico" data-icon="camera"></span>
+                <span><span class="drum-shot-prefix">座文</span>スクショ</span>
+              </button>
+            </div>
+            <div id="onetime-preview" class="preview-box preview-rich"></div>
+            <div class="action-bar">
+              <button type="button" id="btn-onetime-copy" class="btn btn-teal btn-lg btn-block">
+                <span class="btn-ico" data-icon="copy"></span>
+                <span>コピーして完了へ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. AI SUPPORT SCREEN ==================== -->
+    <section id="page-ai" class="page" aria-label="AIサポートモード">
+      <header class="page-header">
+        <div class="page-header-left">
+          <h2 class="page-title">AIサポートモード</h2>
+          <span class="pill-indigo">APIキー不要・コピペ連携</span>
+        </div>
+      </header>
+
+      <div class="card stack-gap-sm">
+        <h3 class="section-title">STEP 1：元の文章を貼り付け（任意）</h3>
+        <label for="ai-source-input" class="field-label">普段使っているメールやチャット文（空欄のままプロンプトだけ作ることもできます）</label>
+        <textarea id="ai-source-input" class="textarea-input" rows="5" placeholder="例: 株式会社〇〇 佐藤様 いつもお世話になっております。単価1200円×5個のお見積りをお送りします..."></textarea>
+      </div>
+
+      <div class="card stack-gap-sm">
+        <h3 class="section-title">STEP 2：AI変換プロンプトをコピーしてAIへ送る</h3>
+        <div class="btn-group wrap">
+          <button type="button" id="btn-ai-copy-prompt" class="btn btn-indigo">
+            <span class="btn-ico" data-icon="copy"></span>
+            <span>プロンプトをコピー</span>
+          </button>
+          <button type="button" id="btn-ai-toggle-prompt" class="btn btn-ghost btn-sm" aria-pressed="false">プロンプト全文を確認</button>
+        </div>
+        <pre id="ai-prompt-preview" class="preview-box mono-preview" hidden></pre>
+        <div class="ai-links-row" id="ai-service-links"></div>
+      </div>
+
+      <div class="card stack-gap-sm">
+        <h3 class="section-title">STEP 3：AIが作った #座文 を貼り付けて使う</h3>
+        <label for="ai-result-title" class="field-label">保存時のタイトル（マイ座文に保存する場合）</label>
+        <input id="ai-result-title" type="text" class="text-input" maxlength="20" placeholder="例: AI作成座文" />
+        <label for="ai-result-input" class="field-label">AIの出力結果</label>
+        <textarea id="ai-result-input" class="textarea-input mono-textarea" rows="6" maxlength="1000" placeholder="AIから返ってきた #座文 をここに貼り付けてください"></textarea>
+        <div class="btn-group wrap">
+          <button type="button" id="btn-ai-use-onetime" class="btn btn-teal">
+            <span class="btn-ico" data-icon="zap"></span>
+            <span>ワンタイムで使う</span>
+          </button>
+          <button type="button" id="btn-ai-save-slot" class="btn btn-primary">
+            <span class="btn-ico" data-icon="plus"></span>
+            <span>マイ座文に保存</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- 0. Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <h3 id="settings-modal-title" class="modal-title">設定・データ管理</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="settings-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-gap">
+        <div class="settings-section">
+          <span class="settings-heading">ご利用プラン</span>
+          <div class="plan-summary-card">
+            <div class="plan-summary-info">
+              <div class="plan-badge-row">
+                <span id="settings-plan-badge" class="plan-badge">Free</span>
+                <span id="settings-plan-quota" class="plan-quota-text">マイタブ 1/1 ・ ペルソナ 1/1</span>
+              </div>
+              <p class="plan-summary-desc">定型タブ（6タブ・54件）は無料のまま無制限に利用できます。</p>
+            </div>
+            <button type="button" id="btn-settings-upgrade" class="btn btn-pro btn-xs">
+              <span class="btn-ico" data-icon="sparkles"></span>
+              <span>枠を増やす</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-section" id="settings-persona-section">
+          <div class="settings-heading-row">
+            <span class="settings-heading">ペルソナ設定（@ジェム自動反映）</span>
+            <span id="settings-persona-quota" class="persona-quota-pill">1 / 1 件</span>
+          </div>
+          <div class="persona-panel-card">
+            <p class="persona-panel-hint">
+              座文に <code>@氏名</code>・<code>@所属</code> などの7項目を書くと自動反映されます。各項目名（<code>@〜</code>）はタップして任意にリネームでき（空欄にすると初期項目名に戻ります）、7枠目（初期：<code>@署名</code>）は複数行入力に対応しています。
+            </p>
+            <div class="persona-switcher-row">
+              <div id="persona-switcher-pills" class="persona-pills" role="tablist" aria-label="ペルソナ切替"></div>
+              <button type="button" id="btn-persona-add" class="btn btn-pro btn-xs">
+                <span class="btn-ico" data-icon="plus"></span>
+                <span>ペルソナ追加</span>
+              </button>
+            </div>
+            <div class="persona-name-row">
+              <label for="persona-active-name-input" class="persona-sub-label">ペルソナ名</label>
+              <input id="persona-active-name-input" type="text" class="text-input persona-name-input" maxlength="20" placeholder="例: 仕事用 / 活動者用" />
+              <button type="button" id="btn-persona-delete" class="btn btn-danger-ghost btn-xs" hidden>削除</button>
+            </div>
+            <div id="persona-entries-list" class="persona-entries-list"></div>
+            <div class="persona-footer-row">
+              <span id="persona-save-status" class="persona-save-status">入力内容は自動保存されます（固定7項目・項目名リネーム可）</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <span class="settings-heading">データ管理</span>
+          <div class="settings-list">
+            <button type="button" id="btn-settings-io" class="settings-row">
+              <span class="settings-ico settings-ico-blue" data-icon="io"></span>
+              <span class="settings-text">
+                <span class="settings-title">マイタブのバックアップ・復元・共有（入出力）</span>
+                <span class="settings-desc">マイタブの座文をテキストで書き出し／読み込み（Ver.0.9.2互換・定型タブは自動保護）</span>
+              </span>
+              <span class="settings-chevron" data-icon="chevronRight"></span>
+            </button>
+
+            <button type="button" id="btn-settings-tabs" class="settings-row">
+              <span class="settings-ico settings-ico-indigo" data-icon="sliders"></span>
+              <span class="settings-text">
+                <span class="settings-title">マイタブ管理</span>
+                <span class="settings-desc">マイタブの名前変更・枠数確認（Proプランで最大10タブまで拡張）</span>
+              </span>
+              <span class="settings-chevron" data-icon="chevronRight"></span>
+            </button>
+
+            <button type="button" id="btn-settings-reserved" class="settings-row">
+              <span class="settings-ico settings-ico-blue" data-icon="sparkles"></span>
+              <span class="settings-text">
+                <span class="settings-title">予約ジェム一覧（全40種・閲覧専用）</span>
+                <span class="settings-desc">現在使える全ジェム構文をカテゴリ別にいつでも確認</span>
+              </span>
+              <span class="settings-chevron" data-icon="chevronRight"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <span class="settings-heading">初期化・メンテナンス</span>
+          <div class="settings-list">
+            <button type="button" id="btn-settings-clear-history" class="settings-row">
+              <span class="settings-ico settings-ico-amber" data-icon="trash"></span>
+              <span class="settings-text">
+                <span class="settings-title">入力履歴チップをクリア</span>
+                <span class="settings-desc">変数入力の履歴候補のみ消去します（座文は残ります）</span>
+              </span>
+              <span class="settings-chevron" data-icon="chevronRight"></span>
+            </button>
+            <div id="confirm-clear-history" class="settings-confirm-box" hidden>
+              <p class="settings-confirm-text">すべての入力履歴チップを消去しますか？（座文は保持されます）</p>
+              <div class="btn-group">
+                <button type="button" id="btn-cancel-clear-history" class="btn btn-ghost btn-xs">キャンセル</button>
+                <button type="button" id="btn-exec-clear-history" class="btn btn-danger-ghost btn-xs">履歴をクリア</button>
+              </div>
+            </div>
+
+            <button type="button" id="btn-settings-reset-defaults" class="settings-row settings-row-danger">
+              <span class="settings-ico settings-ico-red" data-icon="rotateCcw"></span>
+              <span class="settings-text">
+                <span class="settings-title">マイタブを初期化（空に戻す）</span>
+                <span class="settings-desc">マイタブを初期状態（空のマイタブ1）に戻します（定型タブはそのまま残ります）</span>
+              </span>
+              <span class="settings-chevron" data-icon="chevronRight"></span>
+            </button>
+            <div id="confirm-reset-defaults" class="settings-confirm-box settings-confirm-danger" hidden>
+              <p class="settings-confirm-text">すべてのマイタブを削除し、空の「マイタブ1」へ戻します（定型タブは変更されません）。必要なら先に「入出力」でバックアップしてください。</p>
+              <div class="btn-group">
+                <button type="button" id="btn-cancel-reset-defaults" class="btn btn-ghost btn-xs">キャンセル</button>
+                <button type="button" id="btn-exec-reset-defaults" class="btn btn-danger-solid btn-xs">マイタブを初期化する</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-meta-wrap">
+          <img src="./assets/app-icon.jpg" alt="" class="settings-meta-icon" width="26" height="26" />
+          <div class="settings-meta" id="settings-meta-info"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Tab Management Modal -->
+  <div id="tab-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="tab-modal-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="tab-modal-title" class="modal-title">マイタブ管理（最大10タブ）</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="tab-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-gap-sm">
+        <form id="tab-add-form" class="inline-form">
+          <label for="tab-new-name" class="sr-only">新しいマイタブ名</label>
+          <input id="tab-new-name" type="text" class="text-input" maxlength="14" placeholder="新しいマイタブ名（最大14文字）" />
+          <button type="submit" class="btn btn-primary btn-sm">追加</button>
+        </form>
+        <div id="tab-upgrade-callout" class="upgrade-callout" hidden>
+          <div class="upgrade-callout-text">
+            <strong>マイタブ上限（1 / 1 タブ）に達しています</strong>
+            <span>無料プランではマイタブは1タブ（9枠）までです。将来のProプラン／タブ枠追加で最大10タブ（90枠）まで拡張できます。</span>
+          </div>
+          <button type="button" id="btn-tab-open-upgrade" class="btn btn-pro btn-xs">
+            <span class="btn-ico" data-icon="sparkles"></span>
+            <span>拡張プランを見る</span>
+          </button>
+        </div>
+        <ul id="tab-manage-list" class="manage-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Text I/O Modal -->
+  <div id="io-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="io-modal-title">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <h3 id="io-modal-title" class="modal-title">バックアップ・復元・共有（Ver.0.9.2互換）</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="io-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-gap-sm">
+        <div class="io-tabs">
+          <button type="button" id="io-tab-export" class="io-tab active">書き出し（エクスポート）</button>
+          <button type="button" id="io-tab-import" class="io-tab">読み込み（インポート）</button>
+        </div>
+
+        <div id="io-export-pane" class="stack-gap-sm">
+          <p class="muted-text">全タブ・全座文をプレーンテキストで書き出します。メモ帳やLINE Keepに貼ってバックアップできます。</p>
+          <label for="io-export-text" class="sr-only">エクスポートテキスト</label>
+          <textarea id="io-export-text" class="textarea-input mono-textarea" rows="10" readonly></textarea>
+          <div class="btn-group wrap">
+            <button type="button" id="btn-io-copy-export" class="btn btn-primary">
+              <span class="btn-ico" data-icon="copy"></span>
+              <span>全文をコピー</span>
+            </button>
+            <button type="button" id="btn-io-select-export" class="btn btn-ghost btn-sm">全選択</button>
+          </div>
+        </div>
+
+        <div id="io-import-pane" class="stack-gap-sm" hidden>
+          <label for="io-import-text" class="field-label">エクスポートしたテキスト（または Ver.0.9.2 のバックアップ）を貼り付け</label>
+          <textarea id="io-import-text" class="textarea-input mono-textarea" rows="9" placeholder="=== タブ: 社内チャット ===&#10;[1] 確認依頼&#10;#担当者 さん..."></textarea>
+          <p id="io-import-summary" class="muted-text"></p>
+          <div class="btn-group wrap">
+            <button type="button" id="btn-io-import-append" class="btn btn-primary">既存に追加して取り込む</button>
+            <button type="button" id="btn-io-import-replace" class="btn btn-danger-ghost">すべて置換して取り込む</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Time / Hour Picker Modal -->
+  <div id="time-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="time-modal-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="time-modal-title" class="modal-title">時刻を選択</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="time-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-gap-sm" id="time-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 4. Reserved Tag Catalog Modal -->
+  <div id="reserved-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="reserved-modal-title">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <h3 id="reserved-modal-title" class="modal-title">予約ジェム一覧（全40種・タップで本文へ挿入）</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="reserved-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="reserved-catalog-list" class="catalog-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Upgrade / Plan Modal (Future Paid Expansion Hook) -->
+  <div id="upgrade-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="upgrade-modal-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="upgrade-modal-title" class="modal-title">Proプラン（タブ枠・複数ペルソナ拡張）</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="upgrade-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-gap-sm">
+        <p class="muted-text">
+          現在の無料プラン（Free）では、定型タブ6種（54件）に加えて <strong>マイタブ 1タブ（9枠）</strong>・<strong>ペルソナ 1件</strong> をご利用いただけます。
+          仕事用・推し活用などの複数ペルソナ切替や、マイタブ枠の拡張に対応した Pro プランを準備中です。
+        </p>
+
+        <div class="plan-compare-grid">
+          <div class="plan-col plan-col-current">
+            <span class="plan-col-tag">現在のプラン</span>
+            <h4 class="plan-col-title">Free</h4>
+            <ul class="plan-feature-list">
+              <li>定型タブ 6種（54件）</li>
+              <li>マイタブ <strong>1タブ（9枠）</strong></li>
+              <li>ペルソナ <strong>1件（@ジェム自動反映）</strong></li>
+              <li>予約ジェム全40種・計算・GPS連携</li>
+            </ul>
+          </div>
+          <div class="plan-col plan-col-pro">
+            <span class="plan-col-tag plan-col-tag-pro">近日公開</span>
+            <h4 class="plan-col-title">Pro / 枠追加</h4>
+            <ul class="plan-feature-list">
+              <li>Freeの全機能</li>
+              <li>マイタブ <strong>最大10タブ（90枠）</strong></li>
+              <li>ペルソナ <strong>最大10件（ワンタップ切替）</strong></li>
+              <li>仕事・副業・推し活など用途別管理</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="upgrade-notice-box">
+          課金・ライセンス解放機能は現在準備中です。公開後はこちらの画面からスムーズにマイタブ枠・複数ペルソナを追加できるようになります。
+        </div>
+
+        <button type="button" class="btn btn-primary btn-block" data-close-modal="upgrade-modal">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. SNS Screenshot & Standalone QR Modal -->
+  <div id="sns-image-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="sns-image-modal-title">
+    <div class="modal-panel modal-xl">
+      <div class="modal-head">
+        <h3 id="sns-image-modal-title" class="modal-title">SNS投稿用 座文スクショ・QR画像（PNG）</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="sns-image-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body sns-modal-body">
+        <div class="sns-modal-layout">
+          <div class="sns-modal-controls stack-gap-sm">
+            <div class="io-tabs" role="tablist" aria-label="出力画像タイプ切替">
+              <button type="button" id="sns-tab-text" class="io-tab active" role="tab" aria-selected="true">座文スクショ</button>
+              <button type="button" id="sns-tab-qr" class="io-tab" role="tab" aria-selected="false">単体QR画像</button>
+            </div>
+
+            <div class="sns-controls-stack">
+              <div id="sns-size-row" class="sns-controls-row">
+                <span class="sns-control-label">サイズ</span>
+                <div id="sns-size-pills" class="pill-group" role="tablist" aria-label="SNSサイズ切替"></div>
+              </div>
+              <div class="sns-controls-row">
+                <span class="sns-control-label">テーマ</span>
+                <div id="sns-theme-pills" class="pill-group" role="tablist" aria-label="背景テーマ切替"></div>
+              </div>
+            </div>
+
+            <div id="sns-truncated-notice" class="info-banner" hidden>
+              長文のため選択サイズに収まらない後半を「...」で省略しています。全文を1枚に収める場合は「全文(自動)」を選択してください。
+            </div>
+
+            <div id="sns-qr-notice" class="info-banner" hidden>
+              座文を圧縮格納した単体QR画像（1080×1080）です。共有したい場合のみ、2枚目画像としてSNSへ投稿できます。
+            </div>
+
+            <div id="sns-qr-error" class="persona-warn-banner" hidden>
+              <span class="btn-ico" data-icon="alertTriangle"></span>
+              <span id="sns-qr-error-text"></span>
+            </div>
+
+            <div id="sns-phenomenon-banner" class="sns-phenomenon-banner" hidden>
+              <span class="btn-ico" data-icon="sparkles"></span>
+              <span id="sns-phenomenon-text"></span>
+            </div>
+
+            <div class="sns-meta-stack">
+              <span id="sns-image-meta" class="muted-text">1080 × 1350 px PNG</span>
+              <span class="muted-text">スマホは画像を長押しでも保存できます</span>
+            </div>
+
+            <div class="btn-group wrap sns-action-row">
+              <a id="btn-sns-download" class="btn btn-primary btn-block" download="rewrite-sns.png" href="#">
+                <span class="btn-ico" data-icon="download"></span>
+                <span id="btn-sns-download-label">PNG画像を保存</span>
+              </a>
+              <button type="button" id="btn-sns-copy-img" class="btn btn-soft btn-block">
+                <span class="btn-ico" data-icon="copy"></span>
+                <span>画像をコピー</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sns-preview-wrap">
+            <div id="sns-preview-stage" class="sns-preview-stage">
+              <img id="sns-preview-img" class="sns-preview-img" alt="SNS投稿用画像プレビュー" />
+            </div>
+            <button type="button" id="btn-sns-zoom-toggle" class="sns-zoom-fab" aria-pressed="false" hidden>🔍 拡大表示</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Persona Copy Privacy Warning Modal -->
+  <div id="persona-copy-warn-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="persona-warn-title">
+    <div class="modal-panel">
+      <div class="modal-head persona-warn-head">
+        <div class="persona-warn-title-wrap">
+          <span class="persona-warn-ico" data-icon="alertTriangle"></span>
+          <h3 id="persona-warn-title" class="modal-title">個人情報（ペルソナ）の取り扱いにご注意ください</h3>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-modal="persona-copy-warn-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-gap-sm">
+        <p class="persona-warn-desc">
+          コピーしようとしている文章に、<strong>ペルソナから変換された個人情報</strong>が含まれています。
+          送信先の誤りやSNSへの誤投稿・情報流出がないか、貼り付け前に必ずご確認ください。
+        </p>
+        <div class="persona-warn-box">
+          <span class="persona-warn-box-label">検出されたペルソナ項目</span>
+          <div id="persona-warn-items" class="persona-warn-chips"></div>
+        </div>
+        <div class="btn-group wrap persona-warn-actions">
+          <button type="button" id="btn-persona-warn-cancel" class="btn btn-ghost">キャンセル</button>
+          <button type="button" id="btn-persona-warn-proceed" class="btn btn-warn-solid">
+            <span class="btn-ico" data-icon="copy"></span>
+            <span>注意を確認してコピーする</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7b. Unfilled Gems Copy Confirmation Modal -->
+  <div id="unfilled-copy-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="unfilled-copy-title">
+    <div class="modal-panel">
+      <div class="modal-head unfilled-modal-head">
+        <div class="persona-warn-title-wrap">
+          <span class="persona-warn-ico" data-icon="alertTriangle"></span>
+          <h3 id="unfilled-copy-title" class="modal-title">未入力のジェムがあります</h3>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-modal="unfilled-copy-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-gap-sm">
+        <p class="persona-warn-desc">
+          ジェムをタップするとその入力欄へ1タップで移動できます。不要な場合は未入力ジェム（<code>#</code> / <code>@</code>）を除いてコピーできます。
+        </p>
+        <div class="unfilled-jump-box">
+          <span class="persona-warn-box-label">未入力ジェム（タップで移動）</span>
+          <div id="unfilled-copy-chips" class="unfilled-jump-chips"></div>
+        </div>
+        <div class="unfilled-modal-actions">
+          <button type="button" id="btn-unfilled-jump-first" class="btn btn-primary btn-block">
+            <span class="btn-ico" data-icon="arrowRight"></span>
+            <span id="unfilled-jump-first-label">未入力へ戻る</span>
+          </button>
+          <button type="button" id="btn-unfilled-strip-copy" class="btn btn-amber btn-block">
+            <span class="btn-ico" data-icon="copy"></span>
+            <span>未入力を除いてコピー</span>
+          </button>
+          <button type="button" id="btn-unfilled-raw-copy" class="btn btn-ghost btn-sm btn-block">そのままコピー</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Gem Ledger & Milestone Unlocks Modal -->
+  <div id="gem-ledger-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="gem-ledger-title">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <h3 id="gem-ledger-title" class="modal-title">💎 ジェム帳・アンロック</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="gem-ledger-modal" aria-label="閉じる">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body stack-gap">
+        <div class="gem-hero-card">
+          <div class="gem-hero-top">
+            <div class="gem-rank-wrap">
+              <span id="gem-rank-icon" class="gem-rank-icon" aria-hidden="true">💎</span>
+              <div>
+                <span class="gem-rank-kicker">CURRENT RANK</span>
+                <div id="gem-rank-title" class="gem-rank-title">見習い細工師</div>
+              </div>
+            </div>
+            <div class="gem-total-wrap">
+              <span class="gem-total-kicker">総ジェム数</span>
+              <div id="gem-total-num" class="gem-total-num">0</div>
+            </div>
+          </div>
+          <div class="gem-progress-track">
+            <div id="gem-rank-bar" class="gem-progress-fill" style="width:0%"></div>
+          </div>
+          <div id="gem-rank-next" class="gem-rank-next">次の称号まであと 100 ジェム</div>
+        </div>
+
+        <div class="gem-stats-grid">
+          <div class="gem-stat-tile">
+            <span class="gem-stat-label">作成ジェム</span>
+            <strong id="gem-stat-crafted" class="gem-stat-val">0</strong>
+            <span class="gem-stat-sub">ジェム化・挿入</span>
+          </div>
+          <div class="gem-stat-tile">
+            <span class="gem-stat-label">変換ジェム</span>
+            <strong id="gem-stat-converted" class="gem-stat-val">0</strong>
+            <span class="gem-stat-sub">穴埋め・コピー時</span>
+          </div>
+          <div class="gem-stat-tile">
+            <span class="gem-stat-label">最高連鎖記録</span>
+            <strong id="gem-stat-chain" class="gem-stat-val">0</strong>
+            <span class="gem-stat-sub">1回の連鎖ジェム化</span>
+          </div>
+          <div id="gem-stat-loupe-tile" class="gem-stat-tile gem-stat-loupe">
+            <span class="gem-stat-label">🔍 ジェムルーペ</span>
+            <strong id="gem-stat-loupe" class="gem-stat-val">Lv.1</strong>
+            <span id="gem-stat-loupe-sub" class="gem-stat-sub">スタンダード</span>
+          </div>
+        </div>
+
+        <div class="stack-gap-sm">
+          <div class="section-head" style="margin-bottom:0;">
+            <h4 class="section-title">アンロック特典（総ジェム数で自動解放）</h4>
+            <span id="gem-unlock-summary" class="count-pill">0 / 5 解放</span>
+          </div>
+          <div id="gem-unlock-list" class="gem-unlock-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile iOS 26 Liquid Glass Floating Dock -->
+  <nav class="liquid-dock" aria-label="クイックナビゲーション">
+    <div class="liquid-dock-inner">
+      <button type="button" class="dock-item" data-nav="select">
+        <span class="dock-ico" data-icon="grid"></span>
+        <span class="dock-label">座文</span>
+      </button>
+      <button type="button" class="dock-item" data-nav="onetime">
+        <span class="dock-ico" data-icon="zap"></span>
+        <span class="dock-label">ワンタイム</span>
+      </button>
+      <button type="button" class="dock-item" data-nav="ai">
+        <span class="dock-ico" data-icon="sparkles"></span>
+        <span class="dock-label">AI支援</span>
+      </button>
+      <button type="button" class="dock-item" data-nav="tutorial">
+        <span class="dock-ico" data-icon="book"></span>
+        <span class="dock-label">体験</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./lib/safe-storage.js"></script>
+  <script src="./lib/tag-engine.js"></script>
+  <script src="./lib/plan-entitlements.js"></script>
+  <script src="./lib/persona-store.js"></script>
+  <script src="./lib/templates-store.js"></script>
+  <script src="./lib/text-io.js"></script>
+  <script src="./lib/ai-prompt.js"></script>
+  <script src="./lib/location-helper.js"></script>
+  <script src="./lib/native-bridge.js"></script>
+  <script src="./lib/qr-encoder.js"></script>
+  <script src="./lib/qr-share.js"></script>
+  <script src="./lib/sns-image.js"></script>
+  <script src="./lib/zabun-craft.js"></script>
+  <script src="./lib/gem-ledger.js"></script>
+  <script src="./lib/compose-drum.js"></script>
+  <script src="./lib/drum-sound.js"></script>
+  <script src="./lib/durable-store.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

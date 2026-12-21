@@ -1,0 +1,17 @@
+{
+  "appId": "io.github.sennindori.rewrite",
+  "appName": "#RE:WRITE",
+  "webDir": "dist/web",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#050812"
+    }
+  }
+}

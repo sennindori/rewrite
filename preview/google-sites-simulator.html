@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Sites Embed Simulator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .gs-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    .gs-topbar h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .gs-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .gs-btn {
+      padding: 6px 12px;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      background: #334155;
+      color: #f8fafc;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .gs-btn.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+    .gs-btn-copy {
+      background: #059669;
+      border-color: #10b981;
+      font-weight: 600;
+    }
+    .gs-stage {
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .gs-site-shell {
+      width: 100%;
+      max-width: 1120px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      transition: max-width 0.2s ease;
+    }
+    .gs-site-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+    }
+    .gs-site-header strong { font-size: 0.95rem; }
+    .gs-site-header span { font-size: 0.8rem; color: #64748b; }
+    .gs-embed-wrap {
+      padding: 16px;
+      background: #ffffff;
+    }
+    iframe {
+      width: 100%;
+      height: 680px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      display: block;
+      background: #f8fafc;
+    }
+    .gs-status {
+      font-size: 0.84rem;
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+  <header class="gs-topbar">
+    <h1>Googleサイト埋め込みシミュレーター（ローカル検証用）</h1>
+    <div class="gs-controls">
+      <button type="button" class="gs-btn active" data-width="1120px">PC (1120px)</button>
+      <button type="button" class="gs-btn" data-width="768px">タブレット (768px)</button>
+      <button type="button" class="gs-btn" data-width="390px">スマホ (390px)</button>
+      <label style="font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;">
+        高さ:
+        <input id="height-slider" type="range" min="400" max="1000" value="680" />
+        <span id="height-val">680px</span>
+      </label>
+      <button type="button" id="copy-embed-btn" class="gs-btn gs-btn-copy">埋め込みHTMLをコピー</button>
+    </div>
+  </header>
+
+  <main class="gs-stage">
+    <div class="gs-site-shell" id="site-shell">
+      <div class="gs-site-header">
+        <strong>Google Sites 公開ページ（シミュレーション枠）</strong>
+        <span>sandbox="allow-scripts allow-forms allow-downloads allow-popups allow-same-origin"</span>
+      </div>
+      <div class="gs-embed-wrap">
+        <iframe
+          id="app-frame"
+          title="Google Sites Embedded App Preview"
+          src="../dist/google-sites-embed.html"
+          sandbox="allow-scripts allow-forms allow-downloads allow-popups allow-same-origin"
+        ></iframe>
+      </div>
+    </div>
+    <p id="copy-status" class="gs-status">表示元: dist/google-sites-embed.html（ビルド済みの単一HTML）</p>
+  </main>
+
+  <script>
+    (function () {
+      var shell = document.getElementById('site-shell');
+      var frame = document.getElementById('app-frame');
+      var slider = document.getElementById('height-slider');
+      var heightVal = document.getElementById('height-val');
+      var copyBtn = document.getElementById('copy-embed-btn');
+      var status = document.getElementById('copy-status');
+      var widthBtns = document.querySelectorAll('[data-width]');
+
+      widthBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          widthBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          shell.style.maxWidth = btn.getAttribute('data-width');
+        });
+      });
+
+      slider.addEventListener('input', function () {
+        frame.style.height = slider.value + 'px';
+        heightVal.textContent = slider.value + 'px';
+      });
+
+      copyBtn.addEventListener('click', function () {
+        fetch('../dist/google-sites-embed.html')
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            return navigator.clipboard.writeText(html).then(function () {
+              status.textContent = 'コピーしました！Googleサイトの「埋め込む > 埋め込みコード」にそのまま貼り付けできます（' + html.length + '文字）';
+            });
+          })
+          .catch(function (err) {
+            status.textContent = 'コピーに失敗しました: ' + err.message;
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "current_task": "#RE:WRITE Ver.0.4.3 端末永続保護（IndexedDB＋storage.persist＋Capacitor Filesystem自動ミラー＆自動復元）",
+  "iteration": 163,
+  "consecutive_same_error": 0,
+  "last_error_signature": null,
+  "last_verified_at": "2026-12-22T07:49:49+09:00",
+  "gates": {
+    "build": "pass",
+    "js_syntax": "pass",
+    "unit_tests": "pass",
+    "google_sites_audit": "pass"
+  },
+  "bundle_bytes": 668714
+}

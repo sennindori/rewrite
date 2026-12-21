@@ -1,0 +1,121 @@
+name: Build Android (Debug APK / Signed Release AAB)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "src/**"
+      - "presets/**"
+      - "android/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-android.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "android/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Build artifact type"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      REWRITE_JS_RUNTIME: node
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "gradle"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK packages (API 37 / Build-Tools 36.0.0)
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;36.0.0"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Verify web bundle & unit tests
+        run: ./scripts/verify.sh
+
+      - name: Build web assets & sync Android Capacitor project
+        run: |
+          npm run build:web
+          npx cap sync android
+
+      - name: Build Debug APK
+        if: ${{ inputs.build_type != 'release' && !startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          chmod +x android/gradlew
+          ./android/gradlew -p android assembleDebug
+
+      - name: Upload Debug APK
+        if: ${{ inputs.build_type != 'release' && !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewrite-android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Build Signed Release AAB
+        if: ${{ inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          REWRITE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          REWRITE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          REWRITE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "ERROR: ANDROID_KEYSTORE_BASE64 secret is not configured. See REMOTE_AGENT_SETUP.md." >&2
+            exit 1
+          fi
+          KEYSTORE_FILE="${RUNNER_TEMP}/rewrite-release.jks"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          export REWRITE_KEYSTORE_PATH="$KEYSTORE_FILE"
+          chmod +x android/gradlew
+          ./android/gradlew -p android bundleRelease
+
+      - name: Upload Signed Release AAB
+        if: ${{ inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewrite-android-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30

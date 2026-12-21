@@ -1,0 +1,30 @@
+.DS_Store
+node_modules/
+dist/web/
+
+# Secrets & environment files
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.pem
+*.key
+google-services.json
+GoogleService-Info.plist
+
+# iOS build artifacts
+ios/App/Pods/
+ios/DerivedData/
+ios/build/
+ios/App/App/public/
+
+# Android build artifacts
+android/.gradle/
+android/.kotlin/
+android/app/build/
+android/build/
+android/local.properties
+android/app/src/main/assets/public/
