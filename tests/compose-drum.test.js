@@ -245,3 +245,18 @@ test('ComposeDrum: interpolateLineMetrics stops on any line and resolveFocusInde
   assert.equal(ComposeDrum.getLineStartCharOffset(sample, 99), 14);
   assert.equal(ComposeDrum.getLineStartCharOffset('', 3), 0);
 });
+
+test('ComposeDrum: 3-state preview mode cycles live -> full -> direct -> live cleanly', function () {
+  assert.equal(ComposeDrum.getComposeViewMode({ fullView: false, directEdit: false }), 'live');
+  assert.equal(ComposeDrum.getComposeViewMode({ fullView: true, directEdit: false }), 'full');
+  assert.equal(ComposeDrum.getComposeViewMode({ fullView: false, directEdit: true }), 'direct');
+  assert.equal(ComposeDrum.getComposeViewMode({ fullView: true, directEdit: true }), 'direct');
+
+  assert.equal(ComposeDrum.getNextComposeViewMode('live'), 'full');
+  assert.equal(ComposeDrum.getNextComposeViewMode('full'), 'direct');
+  assert.equal(ComposeDrum.getNextComposeViewMode('direct'), 'live');
+
+  assert.equal(ComposeDrum.getComposeViewModeMeta('live').buttonLabel, '全文表示');
+  assert.equal(ComposeDrum.getComposeViewModeMeta('full').buttonLabel, '微調整');
+  assert.equal(ComposeDrum.getComposeViewModeMeta('direct').buttonLabel, 'プレビュー');
+});

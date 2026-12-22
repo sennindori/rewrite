@@ -406,9 +406,61 @@
     return valid[0];
   }
 
+  var COMPOSE_VIEW_MODES = ['live', 'full', 'direct'];
+
+  function getComposeViewMode(state) {
+    if (state && state.directEdit) return 'direct';
+    if (state && state.fullView) return 'full';
+    return 'live';
+  }
+
+  function getNextComposeViewMode(mode) {
+    var idx = COMPOSE_VIEW_MODES.indexOf(mode);
+    if (idx === -1) return 'full';
+    return COMPOSE_VIEW_MODES[(idx + 1) % COMPOSE_VIEW_MODES.length];
+  }
+
+  function getComposeViewModeMeta(mode) {
+    if (mode === 'full') {
+      return {
+        mode: 'full',
+        nextMode: 'direct',
+        buttonLabel: '微調整',
+        icon: 'sliders',
+        ariaLabel: '微調整に切替（現在：全文表示）',
+        title: '現在：全文表示 ／ タップで微調整へ切替',
+        toast: '全文表示に切り替えました'
+      };
+    }
+    if (mode === 'direct') {
+      return {
+        mode: 'direct',
+        nextMode: 'live',
+        buttonLabel: 'プレビュー',
+        icon: 'rotateCcw',
+        ariaLabel: 'ライブプレビューに戻す（現在：微調整中）',
+        title: '現在：微調整中 ／ タップでライブプレビューへ戻す',
+        toast: '微調整モードに切り替えました'
+      };
+    }
+    return {
+      mode: 'live',
+      nextMode: 'full',
+      buttonLabel: '全文表示',
+      icon: 'list',
+      ariaLabel: '全文表示に切替（現在：ライブプレビュー）',
+      title: 'タップで切替：ライブプレビュー → 全文表示 → 微調整',
+      toast: 'ライブプレビューに戻しました'
+    };
+  }
+
   return {
     DRUM_WHEEL_THRESHOLD: DRUM_WHEEL_THRESHOLD,
     DRUM_DRAG_THRESHOLD: DRUM_DRAG_THRESHOLD,
+    COMPOSE_VIEW_MODES: COMPOSE_VIEW_MODES,
+    getComposeViewMode: getComposeViewMode,
+    getNextComposeViewMode: getNextComposeViewMode,
+    getComposeViewModeMeta: getComposeViewModeMeta,
     buildDrumLines: buildDrumLines,
     findFocusLineIndex: findFocusLineIndex,
     findFocusLineIndexOrNull: findFocusLineIndexOrNull,

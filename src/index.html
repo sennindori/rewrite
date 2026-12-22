@@ -20,7 +20,7 @@
       <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
         <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
         <span class="brand-name">#RE:WRITE</span>
-        <span class="brand-ver">0.4.5</span>
+        <span class="brand-ver">0.4.6</span>
       </button>
 
       <nav class="nav-pills" aria-label="画面切替">
@@ -395,17 +395,13 @@
               <button type="button" id="btn-toggle-drum-sound" class="btn btn-dark-glass btn-xs drum-sound-btn" aria-pressed="true" aria-label="ダイヤル音のON/OFF" title="ダイヤル音: ON（タップで消音）">
                 <span class="btn-ico" id="drum-sound-icon" data-icon="volumeOn"></span>
               </button>
-              <button type="button" id="btn-compose-fullview" class="btn btn-dark-glass btn-xs" aria-pressed="false" aria-label="全体表示に切替" title="ドラム表示と全文表示を切り替え">
-                <span class="btn-ico" data-icon="list"></span>
-                <span class="drum-btn-label">全体</span>
+              <button type="button" id="btn-compose-view-mode" class="btn btn-dark-glass btn-xs" aria-pressed="false" data-mode="live" aria-label="全文表示に切替（現在：ライブプレビュー）" title="タップで切替：ライブプレビュー → 全文表示 → 微調整">
+                <span class="btn-ico" id="compose-view-mode-icon" data-icon="list"></span>
+                <span class="drum-btn-label" id="compose-view-mode-label">全文表示</span>
               </button>
               <button type="button" id="btn-compose-raw-screenshot" class="btn btn-dark-glass btn-xs" aria-label="座文スクショを作成" title="穴埋め前の #ジェム 付き座文をSNS用スクリーンショットにします">
                 <span class="btn-ico" data-icon="camera"></span>
                 <span class="drum-btn-label"><span class="drum-shot-prefix">座文</span>スクショ</span>
-              </button>
-              <button type="button" id="btn-toggle-direct-edit" class="btn btn-dark-glass btn-xs" aria-pressed="false" aria-label="文章を微調整" title="文章を直接微調整">
-                <span class="btn-ico" data-icon="sliders"></span>
-                <span class="drum-btn-label">微調整</span>
               </button>
             </div>
           </div>

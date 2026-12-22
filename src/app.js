@@ -2311,6 +2311,25 @@
     }
   }
 
+  function syncComposeViewModeButton() {
+    var btn = $('btn-compose-view-mode');
+    if (!btn) return;
+    var mode = ComposeDrum.getComposeViewMode(ui.compose);
+    var meta = ComposeDrum.getComposeViewModeMeta(mode);
+    btn.setAttribute('data-mode', mode);
+    btn.setAttribute('aria-pressed', mode !== 'live' ? 'true' : 'false');
+    btn.setAttribute('aria-label', meta.ariaLabel);
+    btn.title = meta.title;
+    btn.classList.toggle('active', mode !== 'live');
+    var lbl = $('compose-view-mode-label');
+    if (lbl) lbl.textContent = meta.buttonLabel;
+    var ico = $('compose-view-mode-icon');
+    if (ico) {
+      clearEl(ico);
+      ico.appendChild(createSvgIcon(meta.icon));
+    }
+  }
+
   function positionComposeDrum(animate, preserveCurrentLine) {
     var viewport = $('compose-drum-viewport');
     var reel = $('compose-preview');
@@ -2318,11 +2337,7 @@
 
     var isFull = Boolean(ui.compose && ui.compose.fullView);
     viewport.classList.toggle('is-fullview', isFull);
-    var fullBtn = $('btn-compose-fullview');
-    if (fullBtn) {
-      fullBtn.setAttribute('aria-pressed', isFull ? 'true' : 'false');
-      fullBtn.classList.toggle('active', isFull);
-    }
+    syncComposeViewModeButton();
 
     var fields = (ui.compose && ui.compose.extractedFields) || [];
     var activeIdx = ComposeDrum.clampFocusIndex(ui.compose.focusIdx, fields.length);
@@ -2910,8 +2925,7 @@
 
     $('compose-drum-viewport').hidden = ui.compose.directEdit;
     $('compose-direct-wrap').hidden = !ui.compose.directEdit;
-    $('btn-toggle-direct-edit').setAttribute('aria-pressed', ui.compose.directEdit ? 'true' : 'false');
-    $('btn-toggle-direct-edit').classList.toggle('active', ui.compose.directEdit);
+    syncComposeViewModeButton();
 
     ui.compose.lastRendered = rendered;
     renderComposeDrumPreview(rendered, false);
@@ -4410,7 +4424,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.5 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.6 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5649,17 +5663,57 @@
       showToast(next ? 'ダイヤル音をONにしました' : 'ダイヤル音を消音にしました');
     });
   }
-  if ($('btn-compose-fullview')) {
-    $('btn-compose-fullview').addEventListener('click', function () {
-      ui.compose.fullView = !ui.compose.fullView;
-      if (ui.compose.directEdit && ui.compose.fullView) {
+  if ($('btn-compose-view-mode')) {
+    $('btn-compose-view-mode').addEventListener('click', function () {
+      var curMode = ComposeDrum.getComposeViewMode(ui.compose);
+      var nextMode = ComposeDrum.getNextComposeViewMode(curMode);
+      var targetLineIdx = Math.max(0, Math.round(drumPhysics.current || 0));
+
+      if (nextMode === 'full') {
+        ui.compose.fullView = true;
         ui.compose.directEdit = false;
-        $('compose-drum-viewport').hidden = false;
-        $('compose-direct-wrap').hidden = true;
-        $('btn-toggle-direct-edit').setAttribute('aria-pressed', 'false');
-        $('btn-toggle-direct-edit').classList.remove('active');
+        renderCompose();
+        showToast(ComposeDrum.getComposeViewModeMeta('full').toast);
+        return;
       }
-      positionComposeDrum(false);
+
+      if (nextMode === 'direct') {
+        ui.compose.fullView = false;
+        ui.compose.directEdit = true;
+        renderCompose();
+        var ta = $('compose-direct-input');
+        if (ta) {
+          var offset = ComposeDrum.getLineStartCharOffset(ta.value, targetLineIdx);
+          try {
+            ta.focus({ preventScroll: true });
+          } catch (_) {
+            ta.focus();
+          }
+          if (typeof ta.setSelectionRange === 'function') {
+            ta.setSelectionRange(offset, offset);
+          }
+          var scrollCaretIntoView = function () {
+            var lh = 24;
+            if (typeof window.getComputedStyle === 'function') {
+              var parsed = parseFloat(window.getComputedStyle(ta).lineHeight);
+              if (Number.isFinite(parsed) && parsed > 0) lh = parsed;
+            }
+            ta.scrollTop = Math.max(0, Math.round((targetLineIdx - 1) * lh));
+          };
+          scrollCaretIntoView();
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(scrollCaretIntoView);
+          }
+        }
+        showToast(ComposeDrum.getComposeViewModeMeta('direct').toast);
+        return;
+      }
+
+      ui.compose.fullView = false;
+      ui.compose.directEdit = false;
+      resetMobileViewportZoom(false);
+      renderCompose();
+      showToast(ComposeDrum.getComposeViewModeMeta('live').toast);
     });
   }
 
@@ -5834,40 +5888,6 @@
       ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
     }
     openSnsImageModal(ui.onetime.template, 'ワンタイム #座文 QR', ui.onetime.phenomenonRoll);
-  });
-  $('btn-toggle-direct-edit').addEventListener('click', function () {
-    var targetLineIdx = Math.max(0, Math.round(drumPhysics.current || 0));
-    ui.compose.directEdit = !ui.compose.directEdit;
-    if (!ui.compose.directEdit) {
-      resetMobileViewportZoom(false);
-    }
-    renderCompose();
-    if (ui.compose.directEdit) {
-      var ta = $('compose-direct-input');
-      if (ta) {
-        var offset = ComposeDrum.getLineStartCharOffset(ta.value, targetLineIdx);
-        try {
-          ta.focus({ preventScroll: true });
-        } catch (_) {
-          ta.focus();
-        }
-        if (typeof ta.setSelectionRange === 'function') {
-          ta.setSelectionRange(offset, offset);
-        }
-        var scrollCaretIntoView = function () {
-          var lh = 24;
-          if (typeof window.getComputedStyle === 'function') {
-            var parsed = parseFloat(window.getComputedStyle(ta).lineHeight);
-            if (Number.isFinite(parsed) && parsed > 0) lh = parsed;
-          }
-          ta.scrollTop = Math.max(0, Math.round((targetLineIdx - 1) * lh));
-        };
-        scrollCaretIntoView();
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(scrollCaretIntoView);
-        }
-      }
-    }
   });
   $('compose-direct-input').addEventListener('input', function () {
     ui.compose.directText = $('compose-direct-input').value;
