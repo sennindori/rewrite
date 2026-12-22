@@ -17,9 +17,10 @@
      - モノリシックな約 383 KB 構成から、DOM非依存の `src/lib/` モジュール＋ユニットテスト群へクリーンに再設計。
 
 ## 2. 動作・公開前提
-- **公開先**: Googleサイト（単一HTML `dist/google-sites-embed.html` の埋め込みコード / ページ全体への埋め込み）
-- **動作環境**: 外部API不要・ビルドツール不要（Vanilla HTML / CSS / JS、完全クライアントサイド）
-- **永続化**: `SafeStorage` 互換モード（iframe制限時はメモリ自動フォールバック、通常時は既存4キーへ直接永続化）
+- **公開先（現行主軸）**: GitHub Pages（`dist/web/` を `main` push で自動公開、`https://sennindori.github.io/rewrite/`）＋ **本公開直前に独自ドメインへ切替**（`CNAME` 配置＋`QrShare.PUBLIC_SITE_URL` 1行更新のみで移行可能な相対パス設計）。単一HTML（`dist/google-sites-embed.html`）もプレビュー・互換用に維持。
+- **PWA / ネイティブ対応**: `manifest.webmanifest`（相対パス）＋ Network-First `sw.js` によるホーム画面追加・オフライン起動に対応し、`dist/web/` を Capacitor（iOS / Android）とも共通利用する。
+- **動作環境**: 外部API不要・ビルドツール不要（Vanilla HTML / CSS / JS、完全クライアントサイド）。GPS・クリップボード・QR共有（`share.html` → `./index.html#share=...` 直接取り込み）は同一サイト内で完結。
+- **永続化**: `SafeStorage` ＋ `DurableStore`（`localStorage` + `IndexedDB` + `storage.persist()` + Capacitor Filesystem 自動ミラー）
 
 ## 3. モジュール設計（`src/lib/` — 100% DOM非依存・ユニットテスト対象）
 1. `safe-storage.js`: Googleサイト iframe 対応ストレージラッパー（プレフィックスあり/なし両対応・生文字列/JSON安全読み書き）

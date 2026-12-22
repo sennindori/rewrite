@@ -22,6 +22,7 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -41,7 +42,11 @@ const server = http.createServer((req, res) => {
     res.end('Bad Request\n');
     return;
   }
-  if (!rel) rel = 'preview/google-sites-simulator.html';
+  if (!rel) {
+    res.writeHead(302, { Location: '/dist/web/index.html' });
+    res.end();
+    return;
+  }
 
   const target = path.resolve(ROOT, rel);
   if (target !== ROOT && !target.startsWith(ROOT + path.sep)) {
@@ -51,7 +56,16 @@ const server = http.createServer((req, res) => {
   }
 
   fs.stat(target, (err, stat) => {
-    if (err || !stat.isFile()) {
+    let fileTarget = target;
+    if (!err && stat.isDirectory()) {
+      const idx = path.join(target, 'index.html');
+      if (fs.existsSync(idx)) {
+        fileTarget = idx;
+      } else {
+        err = new Error('Directory index not found');
+      }
+    }
+    if (err || (!stat.isFile() && fileTarget === target)) {
       const body = Buffer.from(`Not Found: ${rawUrl}\n`, 'utf8');
       res.writeHead(404, {
         'Content-Type': 'text/plain; charset=utf-8',
@@ -61,13 +75,13 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    fs.readFile(target, (readErr, body) => {
+    fs.readFile(fileTarget, (readErr, body) => {
       if (readErr) {
         res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Internal Server Error\n');
         return;
       }
-      const ext = path.extname(target).toLowerCase();
+      const ext = path.extname(fileTarget).toLowerCase();
       res.writeHead(200, {
         'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
         'Cache-Control': 'no-store',
@@ -84,8 +98,9 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
 server.listen(port, host, () => {
   console.log('============================================================');
   console.log(' Local Preview Server Started (Node.js)');
-  console.log(`   Google Sites Simulator : http://${host}:${port}/preview/google-sites-simulator.html`);
-  console.log(`   Standalone Bundle      : http://${host}:${port}/dist/google-sites-embed.html`);
+  console.log(`   GitHub Pages / Web App : http://${host}:${port}/dist/web/index.html`);
+  console.log(`   QR Share Page          : http://${host}:${port}/dist/web/share.html`);
+  console.log(`   Legacy Sites Simulator : http://${host}:${port}/preview/google-sites-simulator.html`);
   console.log('   Press Ctrl+C to stop.');
   console.log('============================================================');
 });

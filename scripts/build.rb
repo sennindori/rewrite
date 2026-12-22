@@ -154,10 +154,11 @@ def compact_js(js)
   out.strip
 end
 
-# Inline local <link rel="stylesheet" href="...">
+# Inline local <link rel="stylesheet" href="..."> and omit external local PWA manifest/icon links in single-HTML bundle
 html = html.gsub(/<link\b([^>]*?)>/i) do |tag|
   attrs = Regexp.last_match(1)
   is_stylesheet = attrs =~ /\brel\s*=\s*["']stylesheet["']/i
+  is_pwa_link = attrs =~ /\brel\s*=\s*["'](?:manifest|apple-touch-icon|icon)["']/i
   href_match = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i)
   if is_stylesheet && href_match && local_asset?(href_match[1])
     href = href_match[1]
@@ -170,6 +171,8 @@ html = html.gsub(/<link\b([^>]*?)>/i) do |tag|
       missing_files << href
       tag
     end
+  elsif is_pwa_link && href_match && local_asset?(href_match[1])
+    ''
   else
     tag
   end

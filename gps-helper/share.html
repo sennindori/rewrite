@@ -139,7 +139,7 @@
       </div>
       <h1>共有された #座文 を受け取りました</h1>
       <p class="sub">
-        下の座文（台座となる文章）をコピーして、#RE:WRITE の「ワンタイムモード」または「マイタブ編集」へ貼り付けると、そのまま穴埋め・自動計算して使えます。
+        下の「#RE:WRITE でそのまま使う」を押すと、ワンタイムモードへ自動入力された状態でそのまま穴埋め・自動計算できます。
       </p>
     </section>
 
@@ -150,20 +150,19 @@
       </div>
       <textarea id="raw-output" readonly placeholder="QRコードから座文を復元しています..."></textarea>
       <div class="btn-row">
-        <button type="button" id="btn-copy" class="btn btn-primary">座文をコピーする</button>
-        <a id="btn-open-app" class="btn btn-soft" href="https://sites.google.com/view/hashtagrewrite/front" target="_blank" rel="noopener noreferrer">
-          #RE:WRITE を開く ↗
+        <a id="btn-open-app" class="btn btn-primary" href="./index.html">
+          #RE:WRITE でそのまま使う
         </a>
+        <button type="button" id="btn-copy" class="btn btn-soft">座文をコピーする</button>
       </div>
       <div id="status-msg" class="status" role="status" aria-live="polite"></div>
     </section>
 
     <section class="card">
-      <div class="meta-row"><span>使い方（3ステップ）</span></div>
+      <div class="meta-row"><span>使い方</span></div>
       <ol class="steps">
-        <li>上の「座文をコピーする」をタップして #座文 をコピーします。</li>
-        <li>「#RE:WRITE を開く」からアプリを開きます。</li>
-        <li>「ワンタイムモード」に貼り付けてすぐ使うか、「マイタブ」に保存して繰り返し使えます。</li>
+        <li>上の「#RE:WRITE でそのまま使う」をタップすると、ワンタイムモードに座文が入った状態で開きます。</li>
+        <li>繰り返し使いたい場合は、座文をコピーして「マイタブ」へ保存できます。</li>
       </ol>
     </section>
   </main>
@@ -177,6 +176,7 @@
       var metaEl = document.getElementById('meta-info');
       var statusEl = document.getElementById('status-msg');
       var copyBtn = document.getElementById('btn-copy');
+      var openAppBtn = document.getElementById('btn-open-app');
 
       function base64UrlToBytes(str) {
         var clean = String(str || '').replace(/[^A-Za-z0-9\-_]/g, '');
@@ -243,25 +243,30 @@
       }
 
       function loadFromHash() {
-        decodeHash(window.location.hash).then(
+        var rawHash = String(window.location.hash || '').trim().replace(/^#/, '');
+        decodeHash(rawHash).then(
           function (text) {
             outEl.value = text;
             metaEl.textContent = text.length + ' 文字';
             statusEl.textContent = '';
             statusEl.className = 'status';
+            if (openAppBtn && rawHash) {
+              openAppBtn.setAttribute('href', './index.html#share=' + rawHash);
+            }
           },
           function (err) {
             outEl.value = '';
             metaEl.textContent = '復元エラー';
             statusEl.textContent = err && err.message ? err.message : '座文の復元に失敗しました。';
             statusEl.className = 'status err';
+            if (openAppBtn) {
+              openAppBtn.setAttribute('href', './index.html');
+            }
           }
         );
       }
 
-      copyBtn.addEventListener('click', function () {
-        var text = outEl.value;
-        if (!text) return;
+      function fallbackCopy(text) {
         outEl.focus();
         outEl.select();
         outEl.setSelectionRange(0, text.length);
@@ -272,22 +277,30 @@
           ok = false;
         }
         if (ok) {
-          statusEl.textContent = '座文をコピーしました！「#RE:WRITE を開く」から貼り付けてご利用ください。';
+          statusEl.textContent = '座文をコピーしました！';
           statusEl.className = 'status';
-          return;
+        } else {
+          statusEl.textContent = '上のテキスト枠を長押しして手動コピーしてください。';
+          statusEl.className = 'status err';
         }
+      }
+
+      copyBtn.addEventListener('click', function () {
+        var text = outEl.value;
+        if (!text) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(
             function () {
-              statusEl.textContent = '座文をコピーしました！「#RE:WRITE を開く」から貼り付けてご利用ください。';
+              statusEl.textContent = '座文をコピーしました！';
               statusEl.className = 'status';
             },
             function () {
-              statusEl.textContent = '上のテキスト枠を長押しして手動コピーしてください。';
-              statusEl.className = 'status err';
+              fallbackCopy(text);
             }
           );
+          return;
         }
+        fallbackCopy(text);
       });
 
       window.addEventListener('hashchange', loadFromHash);
