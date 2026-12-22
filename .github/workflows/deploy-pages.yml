@@ -2,7 +2,7 @@ name: Deploy Web App (GitHub Pages)
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     paths:
       - "src/**"
       - "gps-helper/**"
