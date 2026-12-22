@@ -1,7 +1,9 @@
 (function (root) {
   'use strict';
 
-  var SHARE_BASE_URL = 'https://sennindori.github.io/rewrite/share.html';
+  // 本公開時の独自ドメイン切替時は、この1行のみ独自ドメイン（末尾スラッシュ付き）へ更新する
+  var PUBLIC_SITE_URL = 'https://sennindori.github.io/rewrite/';
+  var SHARE_BASE_URL = PUBLIC_SITE_URL + 'share.html';
   var MAX_QR_URL_BYTES = 2953;
 
   var B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -136,8 +138,30 @@
     };
   }
 
+  function resolveShareBaseUrl(locationHref, fallbackUrl) {
+    var fallback = String(fallbackUrl || SHARE_BASE_URL);
+    var href = typeof locationHref === 'string' && locationHref
+      ? locationHref
+      : (typeof window !== 'undefined' && window.location && window.location.href ? String(window.location.href) : '');
+    if (!href) return fallback;
+    if (!/^https?:\/\//i.test(href)) return fallback;
+    if (/googleusercontent\.com/i.test(href)) return fallback;
+    if (/^https:\/\/localhost(?::\d+)?(?:\/|$)/i.test(href)) return fallback;
+
+    var stripped = href.split('#')[0].split('?')[0];
+    var slashIdx = stripped.lastIndexOf('/');
+    if (slashIdx < 8) return fallback;
+    return stripped.slice(0, slashIdx + 1) + 'share.html';
+  }
+
+  function extractSharePayloadFromHash(hashStr) {
+    var raw = String(hashStr || '').trim().replace(/^#/, '');
+    if (raw.indexOf('share=') !== 0) return '';
+    return raw.slice(6).trim();
+  }
+
   function buildShareUrlAsync(text, baseUrl) {
-    var base = String(baseUrl || SHARE_BASE_URL);
+    var base = String(baseUrl || resolveShareBaseUrl());
     var rawBytes = utf8ToUint8(text);
     var rawPayload = 'u.' + bytesToBase64Url(rawBytes);
 
@@ -196,8 +220,11 @@
   }
 
   root.QrShare = {
+    PUBLIC_SITE_URL: PUBLIC_SITE_URL,
     SHARE_BASE_URL: SHARE_BASE_URL,
     MAX_QR_URL_BYTES: MAX_QR_URL_BYTES,
+    resolveShareBaseUrl: resolveShareBaseUrl,
+    extractSharePayloadFromHash: extractSharePayloadFromHash,
     bytesToBase64Url: bytesToBase64Url,
     base64UrlToBytes: base64UrlToBytes,
     encodePayloadSync: encodePayloadSync,

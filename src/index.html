@@ -4,7 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#050812" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="#RE:WRITE" />
   <title>#RE:WRITE — 書くを、繰り返さない。</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -14,7 +20,7 @@
       <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
         <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
         <span class="brand-name">#RE:WRITE</span>
-        <span class="brand-ver">0.4.3</span>
+        <span class="brand-ver">0.4.4</span>
       </button>
 
       <nav class="nav-pills" aria-label="画面切替">
@@ -717,7 +723,7 @@
 
       <div id="done-manual-box" class="done-sub-glass manual-copy-card" hidden>
         <label for="done-manual-textarea" class="field-label">
-          Googleサイトの環境制限により自動コピーがブロックされました。下のテキストをタップしてコピーしてください。
+          ブラウザの制限により自動コピーがブロックされました。下のテキストをタップしてコピーしてください。
         </label>
         <textarea id="done-manual-textarea" class="textarea-input review-direct-textarea" rows="5" readonly></textarea>
         <button type="button" id="btn-select-all-manual" class="btn btn-dark-glass btn-sm">テキストを全選択する</button>

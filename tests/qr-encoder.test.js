@@ -260,5 +260,42 @@ test('QrShare: Base64url round-trips UTF-8 Japanese + emoji + #tags cleanly', fu
   for (var i = 0; i < origBytes.length; i++) {
     assert.equal(bytes[i], origBytes[i]);
   }
-  assert.ok(QrShare.SHARE_BASE_URL.indexOf('https://sennindori.github.io/rewrite/share.html') === 0);
+  assert.ok(QrShare.SHARE_BASE_URL.indexOf('https://') === 0);
+  assert.ok(/\/share\.html$/.test(QrShare.SHARE_BASE_URL));
+});
+
+test('QrShare: resolves share.html URL dynamically across GitHub Pages subpath, custom domain root, and native fallbacks', function () {
+  assert.equal(
+    QrShare.resolveShareBaseUrl('https://sennindori.github.io/rewrite/'),
+    'https://sennindori.github.io/rewrite/share.html'
+  );
+  assert.equal(
+    QrShare.resolveShareBaseUrl('https://sennindori.github.io/rewrite/index.html#compose'),
+    'https://sennindori.github.io/rewrite/share.html'
+  );
+  assert.equal(
+    QrShare.resolveShareBaseUrl('https://rewrite-app.jp/'),
+    'https://rewrite-app.jp/share.html'
+  );
+  assert.equal(
+    QrShare.resolveShareBaseUrl('https://rewrite-app.jp/index.html?v=1#top'),
+    'https://rewrite-app.jp/share.html'
+  );
+  assert.equal(
+    QrShare.resolveShareBaseUrl('capacitor://localhost/index.html'),
+    QrShare.SHARE_BASE_URL
+  );
+  assert.equal(
+    QrShare.resolveShareBaseUrl('https://localhost/index.html'),
+    QrShare.SHARE_BASE_URL
+  );
+  assert.equal(
+    QrShare.resolveShareBaseUrl('https://123-atari-embeds.googleusercontent.com/embeds/123'),
+    QrShare.SHARE_BASE_URL
+  );
+
+  assert.equal(QrShare.extractSharePayloadFromHash('#share=u.abc123'), 'u.abc123');
+  assert.equal(QrShare.extractSharePayloadFromHash('#share=z.XYZ-_9'), 'z.XYZ-_9');
+  assert.equal(QrShare.extractSharePayloadFromHash('#compose'), '');
+  assert.equal(QrShare.extractSharePayloadFromHash(''), '');
 });

@@ -183,3 +183,9 @@
 - [x] 設定・データ管理モーダル内に閲覧専用の「予約ジェム一覧（全38種・閲覧専用）」ボタンを追加し、どの画面からでも全ジェム構文をカテゴリ別参照できるよう改善（Ver.0.3.8）
 - [x] 将来のストアアプリ公開（App Store / Google Play）向けに Capacitor 9（iOS SPM / Android Gradle）基盤を実装：ネイティブ連携ブリッジ `src/lib/native-bridge.js`（クリップボード・アプリ内直接GPS・画像共有シート・触覚フィードバック・Android戻るボタン・ステータスバー）＋セーフエリアCSS＋`dist/web/` ビルド＋`ios/`・`android/` プロジェクト生成＆権限設定＋運用ガイド `CAPACITOR_SETUP.md`（Ver.0.3.9）
 - [x] `scripts/build.rb` に本番バンドル向けの安全な CSS/JS 空白圧縮を追加（< 512 KB）し、警告ゼロを維持する
+
+## Phase 27: Ver.0.4.4 GitHub Pages 単独運用・PWA対応・独自ドメイン無改修切替基盤
+- [x] `scripts/build-web.rb` と `.github/workflows/deploy-pages.yml` を整備し、`dist/web/`（本体・`share.html`・`gps-helper.html`・`manifest.webmanifest`・`sw.js`・`.nojekyll`・任意 `CNAME`）を GitHub Pages へ自動公開する構成へ一本化
+- [x] `src/lib/qr-share.js` に動的ベースURL解決（`resolveShareBaseUrl`）と `#share=` 抽出を追加し、`share.html` から同一オリジンでワンタイムモードへ直接取り込める連携を実装（ユニットテスト追加）
+- [x] `src/app.js` の `#現在地` を標準 `navigator.geolocation` 直接取得優先（制限iframeのみ `gps-helper.html` フォールバック）、クリップボードコピーを `navigator.clipboard` 優先へ最適化
+- [x] PWA マニフェスト（相対パス）・アイコン（192px / 512px）・Network-First Service Worker（`sw.js`）を追加し、`scripts/verify.rb` に `dist/web/` 必須ファイルおよびサブパス破壊防止の相対パス監査を追加（Ver.0.4.4）

@@ -56,17 +56,21 @@ def glob_rel(pattern)
 end
 
 # ------------------------------------------------------------------------------
-# Gate 1: Build
+# Gate 1: Build (GitHub Pages / Capacitor dist/web + Standalone HTML)
 # ------------------------------------------------------------------------------
+web_out, web_err, web_status = Open3.capture3('ruby', File.join(ROOT, 'scripts', 'build-web.rb'), chdir: ROOT)
 build_out, build_err, build_status = Open3.capture3('ruby', File.join(ROOT, 'scripts', 'build.rb'), chdir: ROOT)
-if build_status.success? && File.exist?(bundle_path) && File.size(bundle_path) > 0
+if web_status.success? && build_status.success? && File.exist?(bundle_path) && File.size(bundle_path) > 0
   results['build'] = {
     'status' => 'pass',
     'bytes' => File.size(bundle_path),
-    'message' => build_out.strip
+    'message' => [web_out.strip, build_out.strip].reject(&:empty?).join(' | ')
   }
 else
-  err_msg = (build_err.empty? ? build_out : build_err).strip
+  err_msgs = []
+  err_msgs << (web_err.empty? ? web_out : web_err).strip unless web_status.success?
+  err_msgs << (build_err.empty? ? build_out : build_err).strip unless build_status.success?
+  err_msg = err_msgs.reject(&:empty?).join(' ; ')
   results['build'] = { 'status' => 'fail', 'errors' => [err_msg] }
   all_errors << "build: #{err_msg}"
 end
@@ -284,6 +288,32 @@ glob_rel('src/**/*.js').each do |rpath|
     if line =~ /\.innerHTML\s*=/
       audit_warnings << "#{rpath}:#{lineno}: innerHTML assignment detected (prefer textContent to avoid XSS)"
     end
+  end
+end
+
+# Verify GitHub Pages / PWA dist/web/ required files and subpath-safe relative paths
+required_web_files = %w[
+  dist/web/index.html
+  dist/web/share.html
+  dist/web/manifest.webmanifest
+  dist/web/sw.js
+  dist/web/.nojekyll
+  dist/web/assets/icon-192.png
+  dist/web/assets/icon-512.png
+]
+required_web_files.each do |rel_web|
+  unless File.file?(File.join(ROOT, rel_web))
+    audit_errors << "Missing required GitHub Pages/PWA file: #{rel_web}"
+  end
+end
+
+%w[src/index.html gps-helper/share.html].each do |html_rel|
+  html_full = File.join(ROOT, html_rel)
+  next unless File.file?(html_full)
+
+  content = File.read(html_full, encoding: 'UTF-8')
+  content.scan(/\b(?:href|src)\s*=\s*["'](\/[^\/"'][^"']*)["']/i).flatten.each do |abs_path|
+    audit_errors << "#{html_rel}: Root-absolute path '#{abs_path}' breaks GitHub Pages subpath (/rewrite/); use relative './...'"
   end
 end
 

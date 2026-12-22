@@ -446,19 +446,17 @@
     }, 2400);
   }
 
-  function launchGpsHelper(onResult) {
-    if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative()) {
-      showToast('現在地を取得中...');
-      NativeBridge.getCurrentPosition().then(function (res) {
-        if (res && res.ok) {
-          if (typeof onResult === 'function') onResult(res);
-        } else {
-          showToast((res && res.error) || '現在地を取得できませんでした');
-        }
-      });
-      return true;
-    }
-    var checked = LocationHelper.validateHelperUrl(GPS_HELPER_URL);
+  function openGpsHelperPopup(onResult) {
+    var helperUrl = GPS_HELPER_URL;
+    try {
+      if (window.location && /^https?:$/i.test(window.location.protocol) && !/googleusercontent\.com/i.test(window.location.hostname || '')) {
+        var stripped = String(window.location.href || '').split('#')[0].split('?')[0];
+        var slashIdx = stripped.lastIndexOf('/');
+        if (slashIdx >= 8) helperUrl = stripped.slice(0, slashIdx + 1) + 'gps-helper.html';
+      }
+    } catch (_e) {}
+
+    var checked = LocationHelper.validateHelperUrl(helperUrl);
     if (!checked.ok || !checked.url) {
       showToast('現在地GPSヘルパーを利用できません');
       return false;
@@ -481,6 +479,63 @@
     }
     showToast('GPSヘルパーを開きました（位置情報を許可してください）');
     return true;
+  }
+
+  function launchGpsHelper(onResult) {
+    if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative()) {
+      showToast('現在地を取得中...');
+      NativeBridge.getCurrentPosition().then(function (res) {
+        if (res && res.ok) {
+          if (typeof onResult === 'function') onResult(res);
+        } else {
+          showToast((res && res.error) || '現在地を取得できませんでした');
+        }
+      });
+      return true;
+    }
+    if (typeof navigator !== 'undefined' && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function') {
+      showToast('現在地を取得中...');
+      try {
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            var coords = pos && pos.coords ? pos.coords : {};
+            var mapUrl = LocationHelper.buildCoordMapUrl(coords.latitude, coords.longitude);
+            if (!mapUrl) {
+              showToast('取得した位置情報が不正です');
+              return;
+            }
+            if (typeof onResult === 'function') {
+              onResult({
+                ok: true,
+                lat: coords.latitude,
+                lng: coords.longitude,
+                accuracy: Number.isFinite(coords.accuracy) ? Math.round(coords.accuracy) : null,
+                url: mapUrl
+              });
+            }
+          },
+          function (err) {
+            var msg = err && err.message ? String(err.message) : '';
+            if (/permissions?\s*policy|disallowed|origin/i.test(msg)) {
+              openGpsHelperPopup(onResult);
+              return;
+            }
+            if (err && err.code === 1) {
+              showToast('位置情報の利用が許可されていません。ブラウザの設定を確認してください');
+            } else if (err && err.code === 3) {
+              showToast('現在地の取得がタイムアウトしました。再度お試しください');
+            } else {
+              showToast('現在地を取得できませんでした');
+            }
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+        );
+        return true;
+      } catch (_geoErr) {
+        return openGpsHelperPopup(onResult);
+      }
+    }
+    return openGpsHelperPopup(onResult);
   }
 
   window.addEventListener('message', function (event) {
@@ -606,7 +661,7 @@
     return copyTextWebFallback(str);
   }
 
-  function copyTextWebFallback(str) {
+  function copyTextViaExecCommand(str) {
     var execOk = false;
     try {
       var ta = document.createElement('textarea');
@@ -625,23 +680,22 @@
     } catch (_err) {
       execOk = false;
     }
+    return execOk;
+  }
 
-    if (execOk) {
-      return Promise.resolve(true);
-    }
-
+  function copyTextWebFallback(str) {
     if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
       try {
         return navigator.clipboard.writeText(str).then(
           function () { return true; },
-          function () { return false; }
+          function () { return copyTextViaExecCommand(str); }
         );
       } catch (_err2) {
-        return Promise.resolve(false);
+        return Promise.resolve(copyTextViaExecCommand(str));
       }
     }
 
-    return Promise.resolve(false);
+    return Promise.resolve(copyTextViaExecCommand(str));
   }
 
   function syncGlobalNav(pageName) {
@@ -1019,8 +1073,8 @@
     renderHeroSlider();
 
     $('top-storage-status').textContent = storage.isPersistent()
-      ? 'データは端末内保存（※GPS・QR共有時は外部補助ページを利用）'
-      : '一時メモリ保存（※GPS・QR共有時は外部補助ページを利用）';
+      ? 'データは端末内保存（ログイン不要・ブラウザ内保存）'
+      : '一時メモリ保存（ログイン不要・プライベート閲覧中）';
   }
 
   // ==================== 2. SELECT SCREEN ====================
@@ -4329,7 +4383,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.3 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.4 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -6619,7 +6673,31 @@
     }
   });
 
+  function handleShareHashImport(hashStr) {
+    if (typeof QrShare === 'undefined' || !QrShare.extractSharePayloadFromHash) return false;
+    var payload = QrShare.extractSharePayloadFromHash(hashStr);
+    if (!payload) return false;
+
+    QrShare.decodePayloadAsync(payload).then(function (decoded) {
+      if (!decoded || !decoded.ok || !decoded.text) {
+        showToast((decoded && decoded.error) || 'QR共有の座文を読み込めませんでした');
+        return;
+      }
+      var tpl = String(decoded.text);
+      ui.onetime.template = tpl;
+      ui.onetime.rolledTemplate = tpl;
+      ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
+      ui.onetime.values = TagEngine.getDefaultValues(tpl, null, getActivePersonaMap());
+      ui.onetime.locked = true;
+      navigate('onetime');
+      renderOnetime();
+      showToast('QR共有の座文をワンタイムモードへ読み込みました');
+    });
+    return true;
+  }
+
   window.addEventListener('hashchange', function () {
+    if (handleShareHashImport(window.location.hash)) return;
     var hash = (window.location.hash || '').replace(/^#/, '');
     var valid = ['top', 'select', 'compose', 'done', 'tutorial', 'onetime', 'ai'];
     if (valid.indexOf(hash) !== -1 && hash !== ui.page) {
@@ -6687,11 +6765,20 @@
   renderNavGemChip(0);
   renderTop();
   syncGlobalNav('top');
+  handleShareHashImport(window.location && window.location.hash ? window.location.hash : '');
   if (durableStore) {
     durableStore.hydrate();
     window.addEventListener('pagehide', function () { durableStore.flush(); });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') durableStore.flush();
+    });
+  }
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator &&
+      window.location && (/^https:$/i.test(window.location.protocol) || /^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname || '')) &&
+      !/googleusercontent\.com/i.test(window.location.hostname || '') &&
+      !(typeof NativeBridge !== 'undefined' && NativeBridge.isNative())) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
     });
   }
 })();

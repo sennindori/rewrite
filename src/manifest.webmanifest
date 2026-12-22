@@ -1,0 +1,26 @@
+{
+  "name": "#RE:WRITE — 書くを、繰り返さない。",
+  "short_name": "#RE:WRITE",
+  "description": "#ジェム・選択肢・日時・四則演算で、繰り返し使う文章を素早く仕上げる座文作成ツール",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050812",
+  "theme_color": "#050812",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
