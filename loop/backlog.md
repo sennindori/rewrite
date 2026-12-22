@@ -189,3 +189,7 @@
 - [x] `src/lib/qr-share.js` に動的ベースURL解決（`resolveShareBaseUrl`）と `#share=` 抽出を追加し、`share.html` から同一オリジンでワンタイムモードへ直接取り込める連携を実装（ユニットテスト追加）
 - [x] `src/app.js` の `#現在地` を標準 `navigator.geolocation` 直接取得優先（制限iframeのみ `gps-helper.html` フォールバック）、クリップボードコピーを `navigator.clipboard` 優先へ最適化
 - [x] PWA マニフェスト（相対パス）・アイコン（192px / 512px）・Network-First Service Worker（`sw.js`）を追加し、`scripts/verify.rb` に `dist/web/` 必須ファイルおよびサブパス破壊防止の相対パス監査を追加（Ver.0.4.4）
+
+## Phase 28: Ver.0.4.5 座文鑑別書セキュリティ演出強化 ＆ 致命的操作の確認ポップアップ統一
+- [x] `src/lib/sns-image.js` の鑑別書（3テーマ・全4サイズ）に、右下の立体エンボス金箔押しシール（28山ギザ縁・多段メタリックゴールド・白金スペキュラ反射）、偽造防止の微細ギヨシェ波紋＋マイクロプリント線＋中央16花弁ロゼット透かし、および端末固有ID（`RWID-XXXX-XXXX`、`SafeStorage`＋`DurableStore`永続化）の虹色ホログラム風セキュリティバッジを実装（ユニットテスト 80/80 PASS）
+- [x] 誤タップで致命的となる全11操作（穴埋め入力リセット・体験入力/座文リセット・未保存編集破棄・ワンタイム座文差し替え・マイタブ削除・ペルソナ削除・座文削除・一括置換インポート・履歴クリア・マイタブ初期化）に共通の確認ポップアップモーダル（`#action-confirm-modal`）を導入（Ver.0.4.5）

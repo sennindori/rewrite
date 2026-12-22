@@ -20,7 +20,7 @@
       <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
         <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
         <span class="brand-name">#RE:WRITE</span>
-        <span class="brand-ver">0.4.4</span>
+        <span class="brand-ver">0.4.5</span>
       </button>
 
       <nav class="nav-pills" aria-label="画面切替">
@@ -1462,6 +1462,26 @@
             <span id="gem-unlock-summary" class="count-pill">0 / 5 解放</span>
           </div>
           <div id="gem-unlock-list" class="gem-unlock-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACTION CONFIRMATION POPUP ==================== -->
+  <div id="action-confirm-modal" class="modal-backdrop" hidden role="alertdialog" aria-modal="true" aria-labelledby="action-confirm-title" aria-describedby="action-confirm-msg">
+    <div class="modal-panel confirm-popup-card">
+      <div class="modal-head">
+        <div class="confirm-popup-head">
+          <span id="action-confirm-icon" class="confirm-popup-icon" aria-hidden="true">⚠️</span>
+          <h3 id="action-confirm-title" class="modal-title">操作の確認</h3>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="action-confirm-modal" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="action-confirm-msg" class="confirm-popup-msg"></p>
+        <div class="confirm-popup-actions">
+          <button type="button" id="btn-action-confirm-cancel" class="btn btn-ghost">キャンセル</button>
+          <button type="button" id="btn-action-confirm-ok" class="btn btn-danger-solid">実行する</button>
         </div>
       </div>
     </div>

@@ -914,6 +914,33 @@
     syncModalScrollLock();
   }
 
+  var pendingConfirmCallback = null;
+
+  function openConfirmModal(opts) {
+    var cfg = opts || {};
+    var modalEl = $('action-confirm-modal');
+    if (!modalEl) {
+      if (typeof cfg.onConfirm === 'function') cfg.onConfirm();
+      return;
+    }
+    var iconEl = $('action-confirm-icon');
+    var titleEl = $('action-confirm-title');
+    var msgEl = $('action-confirm-msg');
+    var cancelBtn = $('btn-action-confirm-cancel');
+    var okBtn = $('btn-action-confirm-ok');
+
+    if (iconEl) iconEl.textContent = cfg.icon || (cfg.danger === false ? '❓' : '⚠️');
+    if (titleEl) titleEl.textContent = cfg.title || '操作の確認';
+    if (msgEl) msgEl.textContent = cfg.message || 'この操作を実行しますか？';
+    if (cancelBtn) cancelBtn.textContent = cfg.cancelLabel || 'キャンセル';
+    if (okBtn) {
+      okBtn.textContent = cfg.confirmLabel || '実行する';
+      okBtn.className = cfg.danger === false ? 'btn btn-primary' : 'btn btn-danger-solid';
+    }
+    pendingConfirmCallback = typeof cfg.onConfirm === 'function' ? cfg.onConfirm : null;
+    openModal('action-confirm-modal');
+  }
+
   // ==================== RICH PREVIEW RENDERER ====================
   function renderRichPreview(container, rendered, fieldsContainer) {
     clearEl(container);
@@ -4383,7 +4410,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.4 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.5 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -4639,20 +4666,32 @@
         delBtn.textContent = '削除';
         delBtn.disabled = storeState.myTabs.length <= 1;
         delBtn.addEventListener('click', function () {
-          var res = TemplatesStore.deleteTab(storeState.myTabs, tab.id);
-          if (!res.ok) {
-            showToast(res.error);
-            return;
+          var filledCnt = 0;
+          for (var si = 0; si < tab.slots.length; si++) {
+            if (tab.slots[si] && (tab.slots[si].label || tab.slots[si].text)) filledCnt += 1;
           }
-          storeState.myTabs = res.tabs;
-          storeState.tabs = storeState.myTabs;
-          if (storeState.activeMyTabId === tab.id) {
-            storeState.activeMyTabId = storeState.myTabs[0].id;
-          }
-          persistStore();
-          showToast('マイタブを削除しました');
-          renderTabModal();
-          if (ui.page === 'select') renderSelect();
+          openConfirmModal({
+            title: 'マイタブを削除しますか？',
+            message: 'マイタブ「' + tab.name + '」' + (filledCnt > 0 ? '（登録済みの座文 ' + filledCnt + ' 件を含む）' : '') + 'を削除します。\nこの操作は元に戻せません。',
+            confirmLabel: '削除する',
+            danger: true,
+            onConfirm: function () {
+              var res = TemplatesStore.deleteTab(storeState.myTabs, tab.id);
+              if (!res.ok) {
+                showToast(res.error);
+                return;
+              }
+              storeState.myTabs = res.tabs;
+              storeState.tabs = storeState.myTabs;
+              if (storeState.activeMyTabId === tab.id) {
+                storeState.activeMyTabId = storeState.myTabs[0].id;
+              }
+              persistStore();
+              showToast('マイタブを削除しました');
+              renderTabModal();
+              if (ui.page === 'select') renderSelect();
+            }
+          });
         });
 
         li.appendChild(input);
@@ -5003,11 +5042,13 @@
       }
       var phenProb = GemLedger.getPhenomenonProbability(gemState);
       var incSecret = GemLedger.hasSecretPhenomenon(gemState);
+      var certUserId = SnsImage.getOrCreateUserId(storage);
       var canvas = document.createElement('canvas');
       var res = SnsImage.renderToCanvas(canvas, ui.snsImage.text || '', {
         sizeId: ui.snsImage.sizeId,
         themeId: ui.snsImage.themeId,
         showWatermark: true,
+        userId: certUserId,
         phenomenonRoll: ui.snsImage.phenomenonRoll,
         phenomenonProbability: phenProb,
         includeSecretPhenomenon: incSecret
@@ -5281,17 +5322,26 @@
   });
   $('btn-persona-delete').addEventListener('click', function () {
     var active = PersonaStore.getActivePersona(personaState);
-    var prevMap = getActivePersonaMap();
-    var res = PersonaStore.deletePersona(personaState, active.id);
-    if (!res.ok) {
-      showToast(res.error);
-      return;
-    }
-    personaState = res.state;
-    persistPersona();
-    renderPersonaSettings();
-    syncWorkspaceAfterPersonaChange(prevMap, true);
-    showToast('ペルソナを削除しました');
+    if (!active) return;
+    openConfirmModal({
+      title: 'ペルソナを削除しますか？',
+      message: 'ペルソナ「' + (active.name || '名称未設定') + '」の登録情報をすべて削除します。\nこの操作は元に戻せません。',
+      confirmLabel: '削除する',
+      danger: true,
+      onConfirm: function () {
+        var prevMap = getActivePersonaMap();
+        var res = PersonaStore.deletePersona(personaState, active.id);
+        if (!res.ok) {
+          showToast(res.error);
+          return;
+        }
+        personaState = res.state;
+        persistPersona();
+        renderPersonaSettings();
+        syncWorkspaceAfterPersonaChange(prevMap, true);
+        showToast('ペルソナを削除しました');
+      }
+    });
   });
   $('btn-compose-open-persona').addEventListener('click', function () { openSettingsModal(true); });
   $('btn-edit-open-persona').addEventListener('click', function () { openSettingsModal(true); });
@@ -5332,7 +5382,19 @@
   }
   $('btn-settings-clear-history').addEventListener('click', function () {
     $('confirm-reset-defaults').hidden = true;
-    $('confirm-clear-history').hidden = !$('confirm-clear-history').hidden;
+    $('confirm-clear-history').hidden = true;
+    openConfirmModal({
+      title: '入力履歴チップをクリアしますか？',
+      message: '保存されているすべての入力履歴チップを消去します。\n（登録済みの座文やペルソナは保持されます）',
+      confirmLabel: '履歴をクリア',
+      danger: true,
+      onConfirm: function () {
+        storeState = TemplatesStore.clearVarHistory(storage, storeState);
+        closeModal('settings-modal');
+        showToast('入力履歴チップをすべてクリアしました');
+        if (ui.page === 'compose') renderCompose();
+      }
+    });
   });
   $('btn-cancel-clear-history').addEventListener('click', function () {
     $('confirm-clear-history').hidden = true;
@@ -5346,7 +5408,21 @@
   });
   $('btn-settings-reset-defaults').addEventListener('click', function () {
     $('confirm-clear-history').hidden = true;
-    $('confirm-reset-defaults').hidden = !$('confirm-reset-defaults').hidden;
+    $('confirm-reset-defaults').hidden = true;
+    openConfirmModal({
+      title: 'マイタブをすべて初期化しますか？',
+      message: 'すべてのマイタブと登録済み座文を削除し、空の「マイタブ1」へ戻します（定型タブは保持されます）。\n必要であれば先に「入出力」でバックアップしてください。',
+      confirmLabel: 'マイタブを初期化する',
+      danger: true,
+      onConfirm: function () {
+        storeState = TemplatesStore.resetMyTabs(storage, storeState);
+        ui.searchQuery = '';
+        $('select-search-input').value = '';
+        closeModal('settings-modal');
+        showToast('マイタブを空の初期状態に戻しました（定型タブはそのまま保持）');
+        navigate('select');
+      }
+    });
   });
   $('btn-cancel-reset-defaults').addEventListener('click', function () {
     $('confirm-reset-defaults').hidden = true;
@@ -5476,15 +5552,23 @@
     renderCompose();
   });
   $('btn-reset-values').addEventListener('click', function () {
-    cancelComposeAutoAdvance();
-    var info = getCurrentSlot();
-    ui.compose.values = TagEngine.getDefaultValues(info.slot.text, null, getActivePersonaMap());
-    ui.compose.directEdit = false;
-    ui.compose.reviewMode = false;
-    ui.compose.focusIdx = 0;
-    ui.compose.fullView = false;
-    renderCompose();
-    showToast('入力をリセットしました');
+    openConfirmModal({
+      title: '入力をリセットしますか？',
+      message: '現在入力している穴埋め内容と微調整をすべて初期状態に戻します。',
+      confirmLabel: 'リセットする',
+      danger: true,
+      onConfirm: function () {
+        cancelComposeAutoAdvance();
+        var info = getCurrentSlot();
+        ui.compose.values = TagEngine.getDefaultValues(info.slot.text, null, getActivePersonaMap());
+        ui.compose.directEdit = false;
+        ui.compose.reviewMode = false;
+        ui.compose.focusIdx = 0;
+        ui.compose.fullView = false;
+        renderCompose();
+        showToast('入力をリセットしました');
+      }
+    });
   });
   if ($('btn-compose-prev-step')) {
     $('btn-compose-prev-step').addEventListener('click', function () {
@@ -6039,14 +6123,30 @@
     openModal('reserved-modal');
   });
   $('btn-cancel-edit').addEventListener('click', function () {
-    cancelCraftUi(true);
     var info = getCurrentSlot();
-    if (!info.slot.label && !info.slot.text) {
-      navigate('select');
-    } else {
-      ui.compose.editMode = false;
-      renderCompose();
+    var curLabel = $('edit-label-input') ? $('edit-label-input').value : '';
+    var curText = $('edit-text-input') ? $('edit-text-input').value : '';
+    var hasUnsaved = curLabel !== (info.slot.label || '') || curText !== (info.slot.text || '');
+    var doCancelEdit = function () {
+      cancelCraftUi(true);
+      if (!info.slot.label && !info.slot.text) {
+        navigate('select');
+      } else {
+        ui.compose.editMode = false;
+        renderCompose();
+      }
+    };
+    if (hasUnsaved) {
+      openConfirmModal({
+        title: '編集内容を破棄しますか？',
+        message: '保存していない変更があります。このまま戻ると編集内容は失われます。',
+        confirmLabel: '破棄して戻る',
+        danger: true,
+        onConfirm: doCancelEdit
+      });
+      return;
     }
+    doCancelEdit();
   });
   $('btn-save-edit').addEventListener('click', function () {
     cancelCraftUi(true);
@@ -6099,8 +6199,17 @@
       showToast('定型タブは削除できません');
       return;
     }
-    $('compose-delete-confirm').hidden = !$('compose-delete-confirm').hidden;
-    scheduleDrumRelayout(true);
+    $('compose-delete-confirm').hidden = true;
+    openConfirmModal({
+      title: 'この座文を削除しますか？',
+      message: '座文「' + (info.slot.label || '無題の座文') + '」をマイタブから削除します。\nこの操作は元に戻せません。',
+      confirmLabel: '削除する',
+      danger: true,
+      onConfirm: function () {
+        deleteMySlot(ui.compose.tabId, ui.compose.slotIdx);
+        navigate('select');
+      }
+    });
   });
   $('btn-cancel-compose-delete').addEventListener('click', function () {
     $('compose-delete-confirm').hidden = true;
@@ -6119,10 +6228,17 @@
       showToast('定型タブは削除できません');
       return;
     }
-    $('edit-delete-confirm').hidden = false;
-    if (typeof $('edit-delete-confirm').scrollIntoView === 'function') {
-      $('edit-delete-confirm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+    $('edit-delete-confirm').hidden = true;
+    openConfirmModal({
+      title: 'この座文を削除しますか？',
+      message: '座文「' + (info.slot.label || '無題の座文') + '」をマイタブから削除します。\nこの操作は元に戻せません。',
+      confirmLabel: '削除する',
+      danger: true,
+      onConfirm: function () {
+        deleteMySlot(ui.compose.tabId, ui.compose.slotIdx);
+        navigate('select');
+      }
+    });
   });
   $('btn-cancel-edit-delete').addEventListener('click', function () {
     $('edit-delete-confirm').hidden = true;
@@ -6293,16 +6409,32 @@
     showToast('お手本データを入力しました');
   });
   $('btn-tutorial-clear-vals').addEventListener('click', function () {
-    ui.tutorial.values = TagEngine.getDefaultValues(ui.tutorial.template, null, getActivePersonaMap());
-    renderTutorial();
-    showToast('入力を初期状態に戻しました');
+    openConfirmModal({
+      title: '入力をリセットしますか？',
+      message: '現在の入力内容を初期状態に戻します。',
+      confirmLabel: 'リセットする',
+      danger: true,
+      onConfirm: function () {
+        ui.tutorial.values = TagEngine.getDefaultValues(ui.tutorial.template, null, getActivePersonaMap());
+        renderTutorial();
+        showToast('入力を初期状態に戻しました');
+      }
+    });
   });
   $('btn-tutorial-reset-tpl').addEventListener('click', function () {
-    var step = TemplatesStore.TUTORIAL_STEPS[ui.tutorial.stepIdx];
-    ui.tutorial.template = step.template;
-    ui.tutorial.values = TagEngine.getDefaultValues(step.template, null, getActivePersonaMap());
-    renderTutorial();
-    showToast('座文を元のサンプルに戻しました');
+    openConfirmModal({
+      title: '座文を元に戻しますか？',
+      message: '編集したチュートリアル座文を元のサンプルへ戻します。',
+      confirmLabel: '元に戻す',
+      danger: true,
+      onConfirm: function () {
+        var step = TemplatesStore.TUTORIAL_STEPS[ui.tutorial.stepIdx];
+        ui.tutorial.template = step.template;
+        ui.tutorial.values = TagEngine.getDefaultValues(step.template, null, getActivePersonaMap());
+        renderTutorial();
+        showToast('座文を元のサンプルに戻しました');
+      }
+    });
   });
   $('btn-tutorial-toggle-edit').addEventListener('click', function () {
     ui.tutorial.editOpen = !ui.tutorial.editOpen;
@@ -6369,6 +6501,29 @@
     renderOnetime();
   });
   $('btn-onetime-unlock').addEventListener('click', function () {
+    var vals = ui.onetime.values || {};
+    var defaults = TagEngine.getDefaultValues(ui.onetime.template, null, getActivePersonaMap());
+    var hasUserInput = false;
+    var keys = Object.keys(vals);
+    for (var i = 0; i < keys.length; i++) {
+      if (String(vals[keys[i]] || '') !== String(defaults[keys[i]] || '')) {
+        hasUserInput = true;
+        break;
+      }
+    }
+    if (hasUserInput) {
+      openConfirmModal({
+        title: '座文を差し替えますか？',
+        message: '現在の穴埋め入力内容はクリアされます。座文の貼り付け画面へ戻りますか？',
+        confirmLabel: '差し替える',
+        danger: true,
+        onConfirm: function () {
+          ui.onetime.locked = false;
+          renderOnetime();
+        }
+      });
+      return;
+    }
     ui.onetime.locked = false;
     renderOnetime();
   });
@@ -6633,7 +6788,32 @@
   }
 
   $('btn-io-import-append').addEventListener('click', function () { runImport('append'); });
-  $('btn-io-import-replace').addEventListener('click', function () { runImport('replace'); });
+  $('btn-io-import-replace').addEventListener('click', function () {
+    openConfirmModal({
+      title: '現在のマイタブをすべて置換しますか？',
+      message: '現在保存されているすべてのマイタブと座文が、インポート内容で上書きされます。\nこの操作は元に戻せません。',
+      confirmLabel: 'すべて置換する',
+      danger: true,
+      onConfirm: function () {
+        runImport('replace');
+      }
+    });
+  });
+
+  if ($('btn-action-confirm-cancel')) {
+    $('btn-action-confirm-cancel').addEventListener('click', function () {
+      pendingConfirmCallback = null;
+      closeModal('action-confirm-modal');
+    });
+  }
+  if ($('btn-action-confirm-ok')) {
+    $('btn-action-confirm-ok').addEventListener('click', function () {
+      var cb = pendingConfirmCallback;
+      pendingConfirmCallback = null;
+      closeModal('action-confirm-modal');
+      if (typeof cb === 'function') cb();
+    });
+  }
 
   // Reset any residual mobile viewport zoom after leaving an input/textarea/select
   document.addEventListener('focusout', function (e) {

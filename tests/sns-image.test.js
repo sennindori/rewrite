@@ -208,3 +208,16 @@ test('SnsImage: rolls each gem independently so total >=1-hit rate equals P_tota
   assert.ok(observedRate > 0.038 && observedRate < 0.062, 'Observed certificate hit rate should be ~5%, got ' + observedRate);
   assert.ok(multiHits >= 1, 'Multi-gem hits should occur naturally across trials');
 });
+
+test('SnsImage: certificate hologram User ID generates valid format and persists via SafeStorage', function () {
+  var id1 = SnsImage.generateUserId();
+  assert.ok(/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id1), 'Generated User ID must match RWID-XXXX-XXXX: ' + id1);
+  assert.equal(SnsImage.formatUserId('rwid-ab12-cd34'), 'RWID-AB12-CD34');
+  assert.ok(/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(SnsImage.formatUserId('invalid')));
+
+  var mem = SafeStorage.create({ namespace: 'test_cert_uid_' });
+  var persisted1 = SnsImage.getOrCreateUserId(mem);
+  var persisted2 = SnsImage.getOrCreateUserId(mem);
+  assert.equal(persisted1, persisted2, 'User ID must remain stable across repeated calls on same storage');
+  assert.ok(/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(persisted1));
+});

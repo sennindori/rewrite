@@ -13,6 +13,8 @@
   var PILL_RADIUS = 20;
   var FOOTER_HEIGHT = 60;
   var PHENOMENON_PROBABILITY = 0.05;
+  var USER_ID_STORAGE_KEY = 'ht_cert_user_id_v1';
+  var USER_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   var SIZE_PRESETS = {
     sns_4_5: {
@@ -373,6 +375,40 @@
     };
   }
 
+  function generateUserId() {
+    var partA = '';
+    var partB = '';
+    var len = USER_ID_ALPHABET.length;
+    for (var i = 0; i < 4; i++) {
+      partA += USER_ID_ALPHABET[Math.floor(Math.random() * len)];
+      partB += USER_ID_ALPHABET[Math.floor(Math.random() * len)];
+    }
+    return 'RWID-' + partA + '-' + partB;
+  }
+
+  function formatUserId(raw) {
+    var cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').trim();
+    if (/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(cleaned)) return cleaned;
+    return generateUserId();
+  }
+
+  function getOrCreateUserId(storage) {
+    if (storage && typeof storage.getRaw === 'function') {
+      var existing = String(storage.getRaw(USER_ID_STORAGE_KEY, '') || '').replace(/^"|"$/g, '').trim();
+      if (/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(existing)) {
+        return existing;
+      }
+      var created = generateUserId();
+      if (typeof storage.setRaw === 'function') {
+        storage.setRaw(USER_ID_STORAGE_KEY, created);
+      } else if (typeof storage.set === 'function') {
+        storage.set(USER_ID_STORAGE_KEY, created);
+      }
+      return created;
+    }
+    return generateUserId();
+  }
+
   function classifyTokenGem(tok) {
     if (tok.type === 'calc' || tok.kind === 'tax') return 'emerald';
     if (tok.kind === 'persona') return 'ruby';
@@ -725,8 +761,8 @@
     var showWatermark = opts.showWatermark !== false;
     var footerH = showWatermark ? (preset.footerHeight || FOOTER_HEIGHT) : 0;
 
-    var gemHeaderH = isGem ? (isWide ? 112 : (isSquare ? 236 : 258)) : 0;
-    var gemFooterH = isGem ? (isWide ? 132 : (isSquare ? 204 : 210)) : 0;
+    var gemHeaderH = isGem ? (isWide ? 136 : (isSquare ? 240 : 264)) : 0;
+    var gemFooterH = isGem ? (isWide ? 136 : (isSquare ? 206 : 212)) : 0;
     var gemBoxPadY = isGem ? (isWide ? 18 : 26) : 0;
 
     var measureText = typeof measureFn === 'function' ? measureFn : createFallbackMeasure(fontSize);
@@ -1066,7 +1102,344 @@
     ctx.restore();
   }
 
-  function drawGemReportBackground(ctx, layout, nowDate, serialNum, theme) {
+  function drawAntiCounterfeitPattern(ctx, layout, theme) {
+    var w = layout.width;
+    var h = layout.height;
+    var pad = layout.outerPad;
+    var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
+    var waveStrokeA = isDark ? 'rgba(232, 197, 107, 0.068)' : 'rgba(158, 125, 62, 0.062)';
+    var waveStrokeB = isDark ? 'rgba(125, 211, 252, 0.042)' : 'rgba(120, 92, 42, 0.042)';
+    var microFill = isDark ? 'rgba(232, 197, 107, 0.24)' : 'rgba(130, 100, 46, 0.28)';
+
+    // 1. Fine interlocking guilloche sine-wave mesh across the certificate field
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad + 2, pad + 2, w - (pad + 2) * 2, h - (pad + 2) * 2);
+    ctx.clip();
+
+    var stepY = 18;
+    var amp = 7.5;
+    var freq = 0.022;
+    ctx.lineWidth = 0.7;
+    for (var y = pad - 10; y < h - pad + 20; y += stepY) {
+      ctx.strokeStyle = waveStrokeA;
+      ctx.beginPath();
+      for (var x = pad; x <= w - pad; x += 14) {
+        var wy = y + Math.sin(x * freq + y * 0.045) * amp;
+        if (x === pad) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = waveStrokeB;
+      ctx.beginPath();
+      for (var x2 = pad; x2 <= w - pad; x2 += 14) {
+        var wy2 = y + Math.cos(x2 * (freq * 1.15) - y * 0.035) * (amp * 0.75);
+        if (x2 === pad) ctx.moveTo(x2, wy2);
+        else ctx.lineTo(x2, wy2);
+      }
+      ctx.stroke();
+    }
+
+    // 2. Microprint security border lines (top & bottom inside inner border)
+    var microUnit = '• RE:WRITE AUTHENTIC ZABUN SECURITY REPORT • VERIFIED ORIGINAL ';
+    var microLine = microUnit + microUnit + microUnit + microUnit + microUnit;
+    ctx.font = '600 7px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillStyle = microFill;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(microLine, pad + 18, pad + 7);
+    ctx.fillText(microLine, pad + 18, h - pad - 7);
+    ctx.restore();
+  }
+
+  function drawCertificateWatermarkRosette(ctx, boxX, boxY, boxW, boxH, theme) {
+    var cx = boxX + boxW / 2;
+    var cy = boxY + boxH / 2;
+    var maxR = Math.min(boxW, boxH) * 0.38;
+    var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
+    var rosetteStroke = isDark ? 'rgba(232, 197, 107, 0.075)' : 'rgba(158, 125, 62, 0.075)';
+    var rosetteInner = isDark ? 'rgba(232, 197, 107, 0.055)' : 'rgba(158, 125, 62, 0.055)';
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(boxX + 8, boxY + 8, boxW - 16, boxH - 16);
+    ctx.clip();
+
+    // Fine 16-petal guilloche spirograph rosette watermark
+    ctx.strokeStyle = rosetteStroke;
+    ctx.lineWidth = 0.85;
+    var petals = 16;
+    ctx.beginPath();
+    for (var deg = 0; deg <= 360; deg += 1.5) {
+      var rad = (deg * Math.PI) / 180;
+      var r = maxR * (0.72 + 0.24 * Math.cos(petals * rad));
+      var px = cx + Math.cos(rad) * r;
+      var py = cy + Math.sin(rad) * r;
+      if (deg === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.strokeStyle = rosetteInner;
+    ctx.beginPath();
+    for (var deg2 = 0; deg2 <= 360; deg2 += 1.5) {
+      var rad2 = (deg2 * Math.PI) / 180;
+      var r2 = maxR * (0.52 + 0.2 * Math.sin(petals * rad2));
+      var px2 = cx + Math.cos(rad2) * r2;
+      var py2 = cy + Math.sin(rad2) * r2;
+      if (deg2 === 0) ctx.moveTo(px2, py2);
+      else ctx.lineTo(px2, py2);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    // Fine concentric security rings
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * 0.98, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * 0.34, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Subtle central watermark typography
+    ctx.font = '700 ' + Math.max(14, Math.round(maxR * 0.16)) + 'px "Hiragino Mincho ProN", Georgia, serif';
+    ctx.fillStyle = isDark ? 'rgba(232, 197, 107, 0.07)' : 'rgba(158, 125, 62, 0.075)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('RE:WRITE', cx, cy - maxR * 0.08);
+    ctx.font = '600 ' + Math.max(9, Math.round(maxR * 0.085)) + 'px ui-monospace, Menlo, monospace';
+    ctx.fillText('AUTHENTIC SECURITY PAPER', cx, cy + maxR * 0.12);
+    ctx.restore();
+  }
+
+  function drawHologramUserId(ctx, x, y, w, h, userId, theme, isWide) {
+    var sansFont = '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif';
+    var monoFont = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+    var r = 6;
+    var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
+
+    ctx.save();
+    // 1. Prismatic metallic holographic base foil
+    traceRoundedRect(ctx, x, y, w, h, r);
+    var holoGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+    holoGrad.addColorStop(0.00, '#93E5F8');
+    holoGrad.addColorStop(0.18, '#C8B6FF');
+    holoGrad.addColorStop(0.36, '#FBC2EB');
+    holoGrad.addColorStop(0.54, '#FEF08A');
+    holoGrad.addColorStop(0.72, '#86EFAC');
+    holoGrad.addColorStop(0.88, '#7DD3FC');
+    holoGrad.addColorStop(1.00, '#DDD6FE');
+    ctx.fillStyle = holoGrad;
+    ctx.fill();
+
+    // 2. Clip inside badge for diffraction micro-lines & angled spectral glares
+    ctx.save();
+    traceRoundedRect(ctx, x, y, w, h, r);
+    ctx.clip();
+
+    // Fine 45-degree diffraction grating lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 0.8;
+    for (var gx = x - h; gx < x + w + h; gx += 4.5) {
+      ctx.beginPath();
+      ctx.moveTo(gx, y + h);
+      ctx.lineTo(gx + h, y);
+      ctx.stroke();
+    }
+
+    // Two sharp holographic light-refraction shimmer bands
+    var band1 = ctx.createLinearGradient(x + w * 0.18, y, x + w * 0.42, y + h);
+    band1.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    band1.addColorStop(0.5, 'rgba(255, 255, 255, 0.58)');
+    band1.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = band1;
+    ctx.fillRect(x, y, w, h);
+
+    var band2 = ctx.createLinearGradient(x + w * 0.66, y, x + w * 0.84, y + h);
+    band2.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    band2.addColorStop(0.5, 'rgba(255, 255, 255, 0.45)');
+    band2.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = band2;
+    ctx.fillRect(x, y, w, h);
+
+    // Subtle security micro-dots on left prism emblem area
+    var ex = x + 15;
+    var ey = y + h / 2;
+    var er = isWide ? 6.5 : 7.5;
+    ctx.beginPath();
+    ctx.moveTo(ex, ey - er);
+    ctx.lineTo(ex + er * 0.82, ey);
+    ctx.lineTo(ex, ey + er);
+    ctx.lineTo(ex - er * 0.82, ey);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.62)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Inner iridescent bevel highlight
+    traceRoundedRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, r - 1);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Crisp metallic outer security border
+    traceRoundedRect(ctx, x, y, w, h, r);
+    ctx.strokeStyle = isDark ? 'rgba(248, 250, 252, 0.55)' : 'rgba(100, 116, 139, 0.52)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 4. High-contrast embossed security label + User ID text
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    var labelX = x + 29;
+    ctx.font = '800 ' + (isWide ? 8 : 9) + 'px ' + sansFont;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';
+    ctx.fillText('HOLOGRAM ID', labelX, y + h / 2 - (isWide ? 4.5 : 5.5));
+
+    ctx.font = '800 ' + (isWide ? 11.5 : 13) + 'px ' + monoFont;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.fillText(userId, labelX + 0.6, y + h / 2 + (isWide ? 5.6 : 6.6));
+    ctx.fillStyle = '#0F172A';
+    ctx.fillText(userId, labelX, y + h / 2 + (isWide ? 5 : 6));
+    ctx.restore();
+  }
+
+  function drawGoldFoilStamp(ctx, cx, cy, radius, isDarkSurface) {
+    var sansFont = '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif';
+    var teeth = 28;
+    var outerR = radius;
+    var innerToothR = radius * 0.91;
+
+    function traceSerratedSeal() {
+      ctx.beginPath();
+      for (var i = 0; i < teeth * 2; i++) {
+        var r = i % 2 === 0 ? outerR : innerToothR;
+        var a = (i * Math.PI) / teeth - Math.PI / 2;
+        var px = cx + Math.cos(a) * r;
+        var py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    ctx.save();
+    // 1. Embossed drop shadow on certificate paper
+    ctx.shadowColor = isDarkSurface ? 'rgba(0, 0, 0, 0.65)' : 'rgba(92, 63, 12, 0.36)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 2.5;
+    ctx.shadowOffsetY = 3.5;
+
+    // 2. Multi-stop hot-stamped metallic gold foil gradient
+    traceSerratedSeal();
+    var foilGrad = ctx.createLinearGradient(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
+    foilGrad.addColorStop(0.00, '#FFF8C9');
+    foilGrad.addColorStop(0.18, '#ECC65A');
+    foilGrad.addColorStop(0.36, '#9B6F14');
+    foilGrad.addColorStop(0.52, '#FCE484');
+    foilGrad.addColorStop(0.70, '#7B5309');
+    foilGrad.addColorStop(0.86, '#E2B643');
+    foilGrad.addColorStop(1.00, '#FFF2AE');
+    ctx.fillStyle = foilGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Crisp metallic rim highlight & recessed inner ring
+    ctx.save();
+    traceSerratedSeal();
+    ctx.strokeStyle = '#6E4A08';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Clip inside seal for specular foil glare & concentric embossing
+    traceSerratedSeal();
+    ctx.clip();
+
+    // Radial brushed-metal sheen
+    var radSheen = ctx.createRadialGradient(cx - outerR * 0.28, cy - outerR * 0.28, outerR * 0.08, cx, cy, outerR);
+    radSheen.addColorStop(0, 'rgba(255, 253, 232, 0.52)');
+    radSheen.addColorStop(0.55, 'rgba(255, 235, 160, 0.05)');
+    radSheen.addColorStop(1, 'rgba(90, 58, 4, 0.28)');
+    ctx.fillStyle = radSheen;
+    ctx.fillRect(cx - outerR, cy - outerR, outerR * 2, outerR * 2);
+
+    // Diagonal sharp specular foil reflection band
+    var glare = ctx.createLinearGradient(cx - outerR * 0.9, cy - outerR * 0.3, cx + outerR * 0.5, cy + outerR * 0.8);
+    glare.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+    glare.addColorStop(0.42, 'rgba(255, 255, 255, 0)');
+    glare.addColorStop(0.50, 'rgba(255, 255, 255, 0.58)');
+    glare.addColorStop(0.58, 'rgba(255, 255, 255, 0)');
+    glare.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glare;
+    ctx.fillRect(cx - outerR, cy - outerR, outerR * 2, outerR * 2);
+
+    // Inner embossed rings (dark deboss + bright bevel)
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR * 0.78, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(84, 54, 6, 0.65)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx - 0.6, cy - 0.6, outerR * 0.76, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 251, 220, 0.62)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    // Guilloche dotted inner circle
+    ctx.beginPath();
+    ctx.setLineDash([2.2, 2.2]);
+    ctx.arc(cx, cy, outerR * 0.67, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(92, 60, 8, 0.52)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Top small diamond crest inside gold foil
+    var dSize = outerR * 0.14;
+    var dy = cy - outerR * 0.38;
+    ctx.beginPath();
+    ctx.moveTo(cx, dy - dSize);
+    ctx.lineTo(cx + dSize * 0.85, dy);
+    ctx.lineTo(cx, dy + dSize);
+    ctx.lineTo(cx - dSize * 0.85, dy);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 250, 214, 0.86)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(84, 54, 6, 0.72)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Debossed / embossed gold typography
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var mainSize = Math.max(8, Math.round(outerR * 0.25));
+    var subSize = Math.max(6.5, Math.round(outerR * 0.175));
+
+    ctx.font = '800 ' + mainSize + 'px ' + sansFont;
+    ctx.fillStyle = 'rgba(255, 252, 224, 0.75)';
+    ctx.fillText('RE:WRITE', cx + 0.6, cy - outerR * 0.04 + 0.7);
+    ctx.fillStyle = '#4A2F04';
+    ctx.fillText('RE:WRITE', cx, cy - outerR * 0.04);
+
+    ctx.font = '800 ' + subSize + 'px ' + sansFont;
+    ctx.fillStyle = 'rgba(255, 252, 224, 0.72)';
+    ctx.fillText('CERTIFIED', cx + 0.5, cy + outerR * 0.23 + 0.6);
+    ctx.fillStyle = '#563706';
+    ctx.fillText('CERTIFIED', cx, cy + outerR * 0.23);
+
+    ctx.font = '700 ' + Math.max(5.5, Math.round(outerR * 0.13)) + 'px ' + sansFont;
+    ctx.fillStyle = 'rgba(86, 55, 6, 0.78)';
+    ctx.fillText('★ AUTHENTIC ★', cx, cy + outerR * 0.45);
+    ctx.restore();
+  }
+
+  function drawGemReportBackground(ctx, layout, nowDate, serialNum, theme, userId) {
     var w = layout.width;
     var h = layout.height;
     var pad = layout.outerPad;
@@ -1086,6 +1459,9 @@
     bgGrad.addColorStop(1, cp.bgOut || '#F2E7CE');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
+
+    // 1b. Anti-counterfeit micro-guilloche wave mesh & microprint security lines
+    drawAntiCounterfeitPattern(ctx, layout, theme);
 
     // 2. Ornate Guilloché-inspired double frame
     ctx.strokeStyle = goldSoft;
@@ -1228,14 +1604,19 @@
     ctx.fillText(reportNo, bcX + bcW / 2, metaTop + metaH - 6);
     ctx.textAlign = 'left';
 
-    // 5. SETTING ANALYSIS Frame
+    // 5. SETTING ANALYSIS Frame + Hologram Security User ID Badge
     var boxTop = pad + layout.gemHeaderH;
     var boxBottom = h - pad - layout.gemFooterH;
     var boxH = Math.max(120, boxBottom - boxTop);
 
     ctx.font = '700 14px ' + sansFont;
     ctx.fillStyle = gold;
-    ctx.fillText('SETTING ANALYSIS / 座文構成', innerL, boxTop - 12);
+    ctx.fillText('SETTING ANALYSIS / 座文構成', innerL, boxTop - 15);
+
+    var certUserId = formatUserId(userId);
+    var holoW = layout.isWide ? 174 : 196;
+    var holoH = layout.isWide ? 24 : 28;
+    drawHologramUserId(ctx, innerR - holoW, boxTop - holoH - 5, holoW, holoH, certUserId, theme, layout.isWide);
 
     traceRoundedRect(ctx, innerL, boxTop, innerW, boxH, 10);
     ctx.fillStyle = cp.frameBg || '#FFFDF9';
@@ -1248,6 +1629,9 @@
     ctx.strokeStyle = goldPale;
     ctx.lineWidth = 1;
     ctx.stroke();
+
+    // Anti-counterfeit central guilloche rosette watermark inside analysis frame
+    drawCertificateWatermarkRosette(ctx, innerL, boxTop, innerW, boxH, theme);
 
     // 6. Bottom 2-Column Specification & Phenomenon Panel
     var footTop = boxBottom + (layout.isWide ? 14 : 22);
@@ -1368,37 +1752,27 @@
       }
     }
 
-    // 7. Bottom Footer & Gold Seal
+    // 7. Bottom Footer & Embossed Gold Foil Stamp (bottom-right)
     ctx.textAlign = 'center';
     ctx.font = '700 13px ' + sansFont;
     ctx.fillStyle = gold;
     ctx.fillText(
       (layout.truncated ? '...（以下省略）  •  ' : '') + '#RE:WRITE • REPORT FOR TEXT ARCHIVE AND SUSTAINABILITY',
-      w / 2,
-      h - pad - 14
+      w / 2 - (layout.isWide ? 24 : 30),
+      h - pad - 18
     );
 
-    // Subtle embossed gold seal on bottom-right corner
-    if (!layout.isWide) {
-      var sx = innerR - 30;
-      var sy = h - pad - 24;
-      ctx.save();
-      ctx.strokeStyle = cp.sealStroke || 'rgba(158, 125, 62, 0.55)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(sx, sy, 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(sx, sy, 17, 0, Math.PI * 2); ctx.stroke();
-      ctx.font = '800 8px ' + sansFont;
-      ctx.fillStyle = cp.sealFill || 'rgba(158, 125, 62, 0.72)';
-      ctx.textAlign = 'center';
-      ctx.fillText('RE:WRITE', sx, sy - 3);
-      ctx.fillText('CERTIFIED', sx, sy + 7);
-      ctx.restore();
-    }
+    var isDarkCert = Boolean(theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal'));
+    var sealR = layout.isWide ? 26 : 36;
+    var sealCx = innerR - sealR - 4;
+    var sealCy = h - pad - sealR - 6;
+    drawGoldFoilStamp(ctx, sealCx, sealCy, sealR, isDarkCert);
     ctx.textAlign = 'left';
 
     return {
       textStartX: innerL + 26,
-      textStartY: boxTop + layout.gemBoxPadY
+      textStartY: boxTop + layout.gemBoxPadY,
+      userId: certUserId
     };
   }
 
@@ -1445,11 +1819,13 @@
     var pillH = isGem ? (isWide ? 32 : 36) : PILL_HEIGHT;
     var pillTopOffset = Math.floor((layout.lineHeight - pillH) / 2);
 
+    var resolvedUserId = '';
     if (isGem) {
       var serial = (opts.phenomenonRoll && opts.phenomenonRoll.serial) || 14;
-      var origin = drawGemReportBackground(ctx, layout, opts.nowDate || new Date(), serial, theme);
+      var origin = drawGemReportBackground(ctx, layout, opts.nowDate || new Date(), serial, theme, opts.userId);
       textStartX = origin.textStartX;
       textStartY = origin.textStartY;
+      resolvedUserId = origin.userId || '';
     } else {
       if (theme.id === 'dark' || isTerm) {
         // Obsidian / Terminal Liquid Glass canvas with ambient refraction orbs
@@ -1635,7 +2011,8 @@
       gemCounts: layout.gemCounts,
       totalGems: layout.totalGems,
       phenomenon: layout.phenomenon,
-      phenomena: layout.phenomena
+      phenomena: layout.phenomena,
+      userId: resolvedUserId
     };
   }
 
@@ -1790,6 +2167,7 @@
     MIN_HEIGHT: MIN_HEIGHT,
     MAX_HEIGHT: MAX_HEIGHT,
     PHENOMENON_PROBABILITY: PHENOMENON_PROBABILITY,
+    USER_ID_STORAGE_KEY: USER_ID_STORAGE_KEY,
     GEM_SPECS: GEM_SPECS,
     PHENOMENA: PHENOMENA,
     SIZE_PRESETS: SIZE_PRESETS,
@@ -1800,6 +2178,9 @@
     getTheme: getTheme,
     calcPerGemProbability: calcPerGemProbability,
     createPhenomenonRoll: createPhenomenonRoll,
+    generateUserId: generateUserId,
+    formatUserId: formatUserId,
+    getOrCreateUserId: getOrCreateUserId,
     wrapTextLines: wrapTextLines,
     computeLayout: computeLayout,
     buildFilename: buildFilename,
