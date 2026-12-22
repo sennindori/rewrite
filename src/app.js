@@ -226,7 +226,14 @@
     camera: ['M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z', 'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
     list: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
     download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
-    alertTriangle: ['M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z', 'M12 9v4', 'M12 17h.01']
+    alertTriangle: ['M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z', 'M12 9v4', 'M12 17h.01'],
+    live: [
+      'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      'M8.46 15.54a5 5 0 0 1 0-7.08',
+      'M15.54 8.46a5 5 0 0 1 0 7.08',
+      'M5.64 18.36a9 9 0 0 1 0-12.72',
+      'M18.36 5.64a9 9 0 0 1 0 12.72'
+    ]
   };
 
   // Hero Feature Slides (append new features or changelog highlights here)
@@ -4424,7 +4431,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.6 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.7 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 

@@ -436,8 +436,8 @@
       return {
         mode: 'direct',
         nextMode: 'live',
-        buttonLabel: 'プレビュー',
-        icon: 'rotateCcw',
+        buttonLabel: 'ライブ',
+        icon: 'live',
         ariaLabel: 'ライブプレビューに戻す（現在：微調整中）',
         title: '現在：微調整中 ／ タップでライブプレビューへ戻す',
         toast: '微調整モードに切り替えました'

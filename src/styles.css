@@ -7324,3 +7324,21 @@ body.modal-open .done-dock {
 .confirm-popup-actions .btn {
   min-width: 112px;
 }
+
+/* ==================== LIVE PREVIEW ICON ACCENT ==================== */
+#btn-compose-view-mode[data-mode="direct"] .btn-ico {
+  color: #fb7185;
+  filter: drop-shadow(0 0 6px rgba(251, 113, 133, 0.55));
+  animation: liveIconPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes liveIconPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.08);
+  }
+}

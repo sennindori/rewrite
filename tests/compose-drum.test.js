@@ -258,5 +258,6 @@ test('ComposeDrum: 3-state preview mode cycles live -> full -> direct -> live cl
 
   assert.equal(ComposeDrum.getComposeViewModeMeta('live').buttonLabel, '全文表示');
   assert.equal(ComposeDrum.getComposeViewModeMeta('full').buttonLabel, '微調整');
-  assert.equal(ComposeDrum.getComposeViewModeMeta('direct').buttonLabel, 'プレビュー');
+  assert.equal(ComposeDrum.getComposeViewModeMeta('direct').buttonLabel, 'ライブ');
+  assert.equal(ComposeDrum.getComposeViewModeMeta('direct').icon, 'live');
 });
