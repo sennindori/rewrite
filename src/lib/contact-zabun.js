@@ -4,7 +4,7 @@
   // Optional 1-line integrations:
   // - ENDPOINT_URL: GAS Web App / Formspree / custom POST endpoint for silent in-app submission
   // - SUPPORT_EMAIL: destination email address for mailto: launch
-  var ENDPOINT_URL = '';
+  var ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzAUjW788eBVkPnWR3vyWkR4wTRirrz121JyaGXFm3s1ECSQyfB94cgfb_AtGtQlo-Q/exec';
   var SUPPORT_EMAIL = 'hirothesungazer@gmail.com';
   var GITHUB_ISSUES_URL = 'https://github.com/sennindori/rewrite/issues/new';
 
