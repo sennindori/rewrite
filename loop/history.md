@@ -194,3 +194,5 @@
 | 2026-12-23T00:06:40+00:00 | 168 | passed | pass | pass | pass | pass | 676.02 KB | All gates passed |
 | 2026-12-23T00:33:48+00:00 | 169 | blocked_needs_human | pass | pass | fail | fail | 700.44 KB | unit_tests: QrDecoder: decodes synthetic RGBA QR images across V1, V7+, and high |
 | 2026-12-23T00:35:41+00:00 | 170 | passed | pass | pass | pass | pass | 699.69 KB | All gates passed |
+| 2026-12-23T00:58:34+00:00 | 171 | blocked_needs_human | pass | pass | pass | fail | 701.7 KB | google_sites_audit: Bundle size 701.7 KB exceeds limit 700.0 KB |
+| 2026-12-23T01:00:05+00:00 | 172 | passed | pass | pass | pass | pass | 696.61 KB | All gates passed |

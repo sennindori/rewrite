@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME = 'rewrite-app-v0.4.9';
+var CACHE_NAME = 'rewrite-app-v0.4.10';
 var CORE_ASSETS = [
   './',
   './index.html',

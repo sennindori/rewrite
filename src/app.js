@@ -716,7 +716,9 @@
 
   function syncGlobalNav(pageName) {
     var navBtns = document.querySelectorAll('[data-nav]');
-    var activeNav = pageName === 'compose' || pageName === 'done' ? 'select' : pageName;
+    var activeNav = pageName === 'compose' || pageName === 'done'
+      ? (ui.compose && ui.compose.scope === 'onetime' ? 'onetime' : 'select')
+      : pageName;
     for (var i = 0; i < navBtns.length; i++) {
       navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-nav') === activeNav);
     }
@@ -2051,13 +2053,76 @@
     navigate('compose');
   }
 
+  function openOnetimeCompose(template, titleLabel, toastMsg) {
+    var cleanTpl = String(template || '');
+    if (cleanTpl.length > TemplatesStore.MAX_SLOT_TEXT) {
+      cleanTpl = cleanTpl.slice(0, TemplatesStore.MAX_SLOT_TEXT);
+    }
+    var roll;
+    if (cleanTpl === ui.onetime.rolledTemplate && ui.onetime.phenomenonRoll) {
+      roll = ui.onetime.phenomenonRoll;
+    } else {
+      roll = SnsImage.createPhenomenonRoll();
+      ui.onetime.rolledTemplate = cleanTpl;
+      ui.onetime.phenomenonRoll = roll;
+    }
+    ui.onetime.template = cleanTpl;
+    ui.onetime.locked = false;
+
+    var initialExt = TagEngine.extractFields(cleanTpl);
+    ui.compose = {
+      scope: 'onetime',
+      tabId: '__onetime__',
+      slotIdx: 0,
+      onetimeLabel: titleLabel || 'ワンタイム座文',
+      onetimeTemplate: cleanTpl,
+      editMode: false,
+      reviewMode: !initialExt.fields || initialExt.fields.length === 0,
+      directEdit: false,
+      directText: '',
+      overrideTemplate: null,
+      values: TagEngine.getDefaultValues(cleanTpl, null, getActivePersonaMap()),
+      phenomenonRoll: roll,
+      earnedFieldKeys: Object.create(null),
+      sessionFillGems: 0,
+      focusIdx: 0,
+      fullView: false,
+      lastFocusLine: 0,
+      autoAdvanceTimer: null,
+      extractedFields: initialExt.fields || [],
+      lastRendered: null
+    };
+    $('temp-memo-input').value = '';
+    $('temp-memo-box').hidden = true;
+    $('btn-toggle-memo').setAttribute('aria-pressed', 'false');
+    navigate('compose');
+    if (initialExt.overflowTagCount > 0) {
+      showToast('ジェム上限（重複なし' + TagEngine.MAX_UNIQUE_TAGS + '個）を超えた ' + initialExt.overflowTagCount + ' 種は通常テキストとして扱われます');
+    } else if (toastMsg) {
+      showToast(toastMsg);
+    }
+  }
+
   function getCurrentSlot() {
+    if (ui.compose.scope === 'onetime') {
+      return {
+        scope: 'onetime',
+        isPreset: false,
+        isOnetime: true,
+        tab: { id: '__onetime__', name: 'ワンタイム' },
+        slot: {
+          label: ui.compose.onetimeLabel || 'ワンタイム座文',
+          text: ui.compose.overrideTemplate !== null ? ui.compose.overrideTemplate : (ui.compose.onetimeTemplate || '')
+        }
+      };
+    }
     var scope = ui.compose.scope === 'my' ? 'my' : 'preset';
     var tab = getTabByScopeAndId(scope, ui.compose.tabId);
     var baseSlot = tab.slots[ui.compose.slotIdx] || TemplatesStore.createEmptySlot();
     return {
       scope: scope,
       isPreset: scope === 'preset',
+      isOnetime: false,
       tab: tab,
       slot: {
         label: baseSlot.label,
@@ -2819,12 +2884,17 @@
     var tab = info.tab;
     var slot = info.slot;
     var isPreset = info.isPreset;
+    var isOnetime = Boolean(info.isOnetime);
 
     var inFocusMode = ui.page === 'compose' && !ui.compose.editMode;
     var inReviewMode = inFocusMode && Boolean(ui.compose.reviewMode);
 
-    $('compose-tab-chip').textContent = (isPreset ? '定型: ' : 'マイ: ') + tab.name;
-    $('compose-title').textContent = '[' + (ui.compose.slotIdx + 1) + '] ' + (slot.label || '新規座文');
+    $('compose-tab-chip').textContent = isOnetime ? 'ワンタイム' : ((isPreset ? '定型: ' : 'マイ: ') + tab.name);
+    $('compose-title').textContent = isOnetime ? (slot.label || 'ワンタイム座文') : ('[' + (ui.compose.slotIdx + 1) + '] ' + (slot.label || '新規座文'));
+    var backBtnSpans = $('btn-compose-back') ? $('btn-compose-back').querySelectorAll('span') : [];
+    if (backBtnSpans.length >= 2) {
+      backBtnSpans[1].textContent = isOnetime ? '貼り直す' : '一覧';
+    }
     $('compose-use-panel').hidden = ui.compose.editMode || inReviewMode;
     if ($('compose-review-panel')) {
       $('compose-review-panel').hidden = !inReviewMode;
@@ -2838,19 +2908,19 @@
     $('compose-delete-confirm').hidden = true;
     $('edit-delete-confirm').hidden = true;
     var hasSlotContent = Boolean(slot.label || slot.text);
-    $('btn-compose-delete').hidden = isPreset || !hasSlotContent;
+    $('btn-compose-delete').hidden = isPreset || isOnetime || !hasSlotContent;
 
     var editBtnLabel = $('btn-enter-edit').querySelectorAll('span')[1];
     if (editBtnLabel) {
-      editBtnLabel.textContent = isPreset ? '編集（マイタブ保存）' : '編集';
+      editBtnLabel.textContent = (isPreset || isOnetime) ? '編集（マイタブ保存）' : '編集';
     }
 
     if (ui.compose.editMode) {
       cancelComposeAutoAdvance();
       stopDrumAnimationLoop();
-      $('edit-preset-notice').hidden = !isPreset;
-      $('btn-delete-slot').hidden = isPreset || !hasSlotContent;
-      $('btn-save-edit').textContent = isPreset ? 'マイタブへ複製して保存' : '保存して確認へ';
+      $('edit-preset-notice').hidden = !(isPreset || isOnetime);
+      $('btn-delete-slot').hidden = isPreset || isOnetime || !hasSlotContent;
+      $('btn-save-edit').textContent = isOnetime ? 'マイタブへ保存' : (isPreset ? 'マイタブへ複製して保存' : '保存して確認へ');
       $('edit-label-input').value = slot.label;
       $('edit-text-input').value = slot.text;
       cancelCraftUi(true);
@@ -4366,38 +4436,8 @@
 
   // ==================== 6. ONE-TIME SCREEN ====================
   function renderOnetime() {
-    $('onetime-input-card').hidden = ui.onetime.locked;
-    $('onetime-fill-card').hidden = !ui.onetime.locked;
-    $('onetime-template-input').value = ui.onetime.template;
-
-    if (!ui.onetime.locked) return;
-
-    var otExt = TagEngine.extractFields(ui.onetime.template);
-    var hasOtPersona = otExt.fields.some(function (f) { return f.kind === 'persona'; });
-    renderPersonaActiveBar('onetime-persona-bar', 'onetime-persona-select', 'onetime-persona-single', hasOtPersona);
-
-    var rendered = renderDynamicForm({
-      prefix: 'ot',
-      template: ui.onetime.template,
-      values: ui.onetime.values,
-      fieldsContainer: $('onetime-fields'),
-      calcsContainer: $('onetime-calcs'),
-      showHistory: false,
-      onChange: function (textOnly) {
-        if (textOnly) {
-          var latest = updateCalcCardsOnly(ui.onetime.template, ui.onetime.values, $('onetime-calcs'));
-          renderRichPreview($('onetime-preview'), latest, $('onetime-fields'));
-        } else {
-          renderOnetime();
-        }
-      },
-      onSwapCalc: function (calcStart) {
-        ui.onetime.template = TagEngine.swapCalcOperands(ui.onetime.template, calcStart);
-        renderOnetime();
-      }
-    });
-
-    renderRichPreview($('onetime-preview'), rendered, $('onetime-fields'));
+    if ($('onetime-input-card')) $('onetime-input-card').hidden = false;
+    if ($('onetime-template-input')) $('onetime-template-input').value = ui.onetime.template || '';
   }
 
   // ==================== 7. AI SUPPORT SCREEN ====================
@@ -4440,7 +4480,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.9 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.10 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5397,17 +5437,9 @@
   });
   $('btn-compose-open-persona').addEventListener('click', function () { openSettingsModal(true); });
   $('btn-edit-open-persona').addEventListener('click', function () { openSettingsModal(true); });
-  $('btn-onetime-open-persona').addEventListener('click', function () { openSettingsModal(true); });
   $('compose-persona-select').addEventListener('change', function () {
     var prevMap = getActivePersonaMap();
     personaState = PersonaStore.setActivePersona(personaState, $('compose-persona-select').value);
-    persistPersona();
-    syncWorkspaceAfterPersonaChange(prevMap, true);
-    showToast('ペルソナを「' + PersonaStore.getActivePersona(personaState).name + '」に切り替えました');
-  });
-  $('onetime-persona-select').addEventListener('change', function () {
-    var prevMap = getActivePersonaMap();
-    personaState = PersonaStore.setActivePersona(personaState, $('onetime-persona-select').value);
     persistPersona();
     syncWorkspaceAfterPersonaChange(prevMap, true);
     showToast('ペルソナを「' + PersonaStore.getActivePersona(personaState).name + '」に切り替えました');
@@ -5585,7 +5617,38 @@
   });
 
   // Compose screen bindings
-  $('btn-compose-back').addEventListener('click', function () { navigate('select'); });
+  $('btn-compose-back').addEventListener('click', function () {
+    if (ui.compose && ui.compose.scope === 'onetime') {
+      var info = getCurrentSlot();
+      var vals = ui.compose.values || {};
+      var defaults = TagEngine.getDefaultValues(info.slot.text, null, getActivePersonaMap());
+      var hasInput = false;
+      var keys = Object.keys(vals);
+      for (var i = 0; i < keys.length; i++) {
+        if (String(vals[keys[i]] || '') !== String(defaults[keys[i]] || '')) {
+          hasInput = true;
+          break;
+        }
+      }
+      if (hasInput) {
+        openConfirmModal({
+          title: '座文を貼り直しますか？',
+          message: '現在入力している穴埋め内容はクリアされます。ワンタイム入力画面へ戻りますか？',
+          confirmLabel: '貼り直す',
+          danger: true,
+          onConfirm: function () {
+            ui.onetime.locked = false;
+            navigate('onetime');
+          }
+        });
+        return;
+      }
+      ui.onetime.locked = false;
+      navigate('onetime');
+      return;
+    }
+    navigate('select');
+  });
   $('btn-toggle-memo').addEventListener('click', function () {
     var box = $('temp-memo-box');
     box.hidden = !box.hidden;
@@ -5921,12 +5984,6 @@
     }
     openSnsImageModal(info.slot.text, info.slot.label || '共有用 #座文 QR', ui.compose.phenomenonRoll);
   });
-  $('btn-onetime-raw-screenshot').addEventListener('click', function () {
-    if (!ui.onetime.phenomenonRoll) {
-      ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
-    }
-    openSnsImageModal(ui.onetime.template, 'ワンタイム #座文 QR', ui.onetime.phenomenonRoll);
-  });
   $('compose-direct-input').addEventListener('input', function () {
     ui.compose.directText = $('compose-direct-input').value;
   });
@@ -6221,8 +6278,8 @@
     var finalLabel = label || text.trim().split('\n')[0].slice(0, 14);
     var info = getCurrentSlot();
 
-    if (info.isPreset) {
-      // Preset tab is immutable: always copy modified template into My Tabs
+    if (info.isPreset || info.isOnetime) {
+      // Preset tab & one-time zabun: save into an empty slot in My Tabs
       var copied = saveTemplateToEmptySlot(finalLabel, text);
       if (!copied) return;
       ui.compose.scope = 'my';
@@ -6236,7 +6293,11 @@
         slotKey: 'my:' + copied.tabId + ':' + copied.slotIdx,
         phenomenonRoll: ui.compose.phenomenonRoll
       };
-      showToast('マイタブ「' + copied.tabName + '」[' + (copied.slotIdx + 1) + ']へ複製保存しました（定型タブは変更なし）');
+      showToast(
+        info.isOnetime
+          ? 'マイタブ「' + copied.tabName + '」[' + (copied.slotIdx + 1) + ']へ保存しました'
+          : 'マイタブ「' + copied.tabName + '」[' + (copied.slotIdx + 1) + ']へ複製保存しました（定型タブは変更なし）'
+      );
       renderCompose();
       return;
     }
@@ -6580,81 +6641,7 @@
       showToast('座文を貼り付けてください');
       return;
     }
-    var nextTpl = $('onetime-template-input').value;
-    if (nextTpl !== ui.onetime.rolledTemplate || !ui.onetime.phenomenonRoll) {
-      ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
-      ui.onetime.rolledTemplate = nextTpl;
-    }
-    ui.onetime.template = nextTpl;
-    var otExtracted = TagEngine.extractFields(ui.onetime.template);
-    if (otExtracted.overflowTagCount > 0) {
-      showToast('ジェム上限（重複なし' + TagEngine.MAX_UNIQUE_TAGS + '個）を超えた ' + otExtracted.overflowTagCount + ' 種は通常テキストとして扱われます');
-    }
-    ui.onetime.values = TagEngine.getDefaultValues(ui.onetime.template, null, getActivePersonaMap());
-    ui.onetime.locked = true;
-    renderOnetime();
-  });
-  $('btn-onetime-unlock').addEventListener('click', function () {
-    var vals = ui.onetime.values || {};
-    var defaults = TagEngine.getDefaultValues(ui.onetime.template, null, getActivePersonaMap());
-    var hasUserInput = false;
-    var keys = Object.keys(vals);
-    for (var i = 0; i < keys.length; i++) {
-      if (String(vals[keys[i]] || '') !== String(defaults[keys[i]] || '')) {
-        hasUserInput = true;
-        break;
-      }
-    }
-    if (hasUserInput) {
-      openConfirmModal({
-        title: '座文を差し替えますか？',
-        message: '現在の穴埋め入力内容はクリアされます。座文の貼り付け画面へ戻りますか？',
-        confirmLabel: '差し替える',
-        danger: true,
-        onConfirm: function () {
-          ui.onetime.locked = false;
-          renderOnetime();
-        }
-      });
-      return;
-    }
-    ui.onetime.locked = false;
-    renderOnetime();
-  });
-  $('btn-onetime-copy').addEventListener('click', function () {
-    var renderedObj = TagEngine.renderTemplate(ui.onetime.template, ui.onetime.values, { personaValues: getActivePersonaMap() });
-    var otExt = TagEngine.extractFields(ui.onetime.template);
-    var otUnfilled = TagEngine.getUnfilledItems(renderedObj, otExt.fields);
-    var otGems = GemLedger.countGemsInTemplate(ui.onetime.template, TagEngine);
-    var proceedOnetime = function (finalText, strippedCnt) {
-      guardCopyWithPersonaWarning(finalText, function () {
-        completeCopyFlow(finalText, 'onetime', otGems, 0, strippedCnt || 0);
-      });
-    };
-    if (otUnfilled.length > 0) {
-      openUnfilledCopyModal({
-        items: otUnfilled,
-        rawText: renderedObj.text,
-        strippedText: TagEngine.buildTextWithoutUnfilled(renderedObj),
-        onJump: function (item) {
-          var fieldsEl = $('onetime-fields');
-          if (!fieldsEl || !item.key) return;
-          var target = fieldsEl.querySelector('[data-field-key="' + item.key.replace(/"/g, '') + '"]');
-          if (target) {
-            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            var input = target.querySelector('input, textarea, button');
-            if (input && typeof input.focus === 'function') {
-              input.focus();
-            }
-          }
-        },
-        onCopy: function (finalText, wasStripped) {
-          proceedOnetime(finalText, wasStripped ? otUnfilled.length : 0);
-        }
-      });
-      return;
-    }
-    proceedOnetime(renderedObj.text, 0);
+    openOnetimeCompose($('onetime-template-input').value, 'ワンタイム座文');
   });
 
   // AI Support bindings
@@ -6677,10 +6664,8 @@
       showToast('AIが生成した #座文 を貼り付けてください');
       return;
     }
-    ui.onetime.template = $('ai-result-input').value;
-    ui.onetime.values = TagEngine.getDefaultValues(ui.onetime.template, null, getActivePersonaMap());
-    ui.onetime.locked = true;
-    navigate('onetime');
+    var aiTitle = ($('ai-result-title') && $('ai-result-title').value.trim()) || 'AIワンタイム座文';
+    openOnetimeCompose($('ai-result-input').value, aiTitle);
   });
   $('btn-ai-save-slot').addEventListener('click', function () {
     var resText = $('ai-result-input').value.trim();
@@ -6948,18 +6933,7 @@
   });
 
   function openOnetimeWithImportedZabun(tpl, toastMsg) {
-    var cleanTpl = String(tpl || '');
-    if (cleanTpl.length > TemplatesStore.MAX_SLOT_TEXT) {
-      cleanTpl = cleanTpl.slice(0, TemplatesStore.MAX_SLOT_TEXT);
-    }
-    ui.onetime.template = cleanTpl;
-    ui.onetime.rolledTemplate = cleanTpl;
-    ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
-    ui.onetime.values = TagEngine.getDefaultValues(cleanTpl, null, getActivePersonaMap());
-    ui.onetime.locked = true;
-    navigate('onetime');
-    renderOnetime();
-    showToast(toastMsg || 'QRコードから座文を読み込みました');
+    openOnetimeCompose(tpl, 'QR読込座文', toastMsg || 'QRコードから座文を読み込みました');
   }
 
   function decodeQrFromImageElement(img) {
