@@ -2,18 +2,21 @@ load('src/lib/safe-storage.js');
 load('src/lib/tag-engine.js');
 load('src/lib/templates-store.js');
 
-test('TemplatesStore: provides 6 default tabs x 9 slots = 54 templates with clean choice parsing', function () {
+test('TemplatesStore: provides 7 curated default tabs (20 slots each, 77 zabuns) with clean choice parsing', function () {
   var tabs = TemplatesStore.createDefaultTabs();
-  assert.equal(tabs.length, 6);
+  assert.equal(tabs.length, 7);
   assert.deepEqual(
     tabs.map(function (t) { return t.name; }),
-    ['ビジネス', '教育', 'ゲーム', '推し活', '言い出しにくいこと①', '言い出しにくいこと②']
+    ['ビジネス', 'バイト・現場', '幹事・割り勘', '売買・交換', '教育・家庭', '断り・謝罪・催促', 'ゲーム']
   );
   var totalSlots = 0;
   for (var i = 0; i < tabs.length; i++) {
-    assert.equal(tabs[i].slots.length, 9);
-    for (var s = 0; s < 9; s++) {
+    assert.equal(tabs[i].slots.length, 20);
+    var populatedInTab = 0;
+    for (var s = 0; s < 20; s++) {
       var slot = tabs[i].slots[s];
+      if (!slot.label && !slot.text) continue;
+      populatedInTab += 1;
       assert.ok(slot.label.length > 0, 'slot label should not be empty');
       assert.ok(slot.text.length > 0, 'slot text should not be empty');
       var ext = TagEngine.extractFields(slot.text);
@@ -21,8 +24,7 @@ test('TemplatesStore: provides 6 default tabs x 9 slots = 54 templates with clea
       assert.equal(ext.overflowTagCount, 0, 'slot should stay within 30 unique gems: ' + slot.label);
       var rendered = TagEngine.renderTemplate(slot.text, TagEngine.getDefaultValues(slot.text));
       assert.ok(typeof rendered.text === 'string' && rendered.text.length > 0);
-      // Verify no choice gem broke halfway leaving stray "/選択肢" fragments in plain text across ALL 6 tabs
-      // (ignores date slashes like 12/17 or 2026/12/31 and natural slash labels like ランク/帯, 交通/宿泊費)
+      // Verify no choice gem broke halfway leaving stray "/選択肢" fragments in plain text across ALL 7 tabs
       var stripped = rendered.text
         .replace(/#複数\[[^\]]+\](?:\[[^\]]*\])?/g, '')
         .replace(/\d{1,4}\/\d{1,2}(\/\d{1,2})?/g, '')
@@ -48,11 +50,12 @@ test('TemplatesStore: provides 6 default tabs x 9 slots = 54 templates with clea
       }
       totalSlots += 1;
     }
+    assert.equal(populatedInTab, 11, 'Tab [' + tabs[i].name + '] should have 11 curated zabuns');
   }
-  assert.equal(totalSlots, 54);
+  assert.equal(totalSlots, 77);
 });
 
-test('TemplatesStore: loads and saves compatible Ver.0.9.2 localStorage keys', function () {
+test('TemplatesStore: loads and saves compatible Ver.0.9.2 localStorage keys (auto-pads 9->20 slots)', function () {
   var backing = {
     ht_tabs_data_v1: JSON.stringify([
       {
@@ -81,10 +84,12 @@ test('TemplatesStore: loads and saves compatible Ver.0.9.2 localStorage keys', f
 
   var safe = SafeStorage.createRaw(mockStorage);
   var loaded = TemplatesStore.loadAll(safe);
-  assert.equal(loaded.presetTabs.length, 6);
+  assert.equal(loaded.presetTabs.length, 7);
   assert.equal(loaded.myTabs.length, 1);
   assert.equal(loaded.myTabs[0].id, 'tab-old-1');
-  assert.equal(loaded.myTabs[0].slots.length, 9);
+  assert.equal(loaded.myTabs[0].slots.length, 20);
+  assert.equal(loaded.myTabs[0].slots[0].label, '挨拶');
+  assert.equal(loaded.myTabs[0].slots[19].label, '');
   assert.equal(loaded.activeMyTabId, 'tab-old-1');
   assert.deepEqual(loaded.varHistory['担当者'], ['山田', '佐藤']);
   assert.equal(loaded.extModules.module1.enabled, true);
@@ -114,13 +119,13 @@ test('TemplatesStore: keeps presetTabs immutable and saves modified preset templ
   assert.equal(presetsAgain[0].slots[0].label, origTitle);
   assert.equal(presetsAgain[0].slots[0].text, origText);
 
-  // Fill all 9 slots of mytab-1 -> 10th copy auto-creates mytab-2
+  // Fill all 20 slots of mytab-1 -> 21st copy auto-creates mytab-2
   var tabs = saved.myTabs;
-  for (var i = 1; i < 9; i++) {
+  for (var i = 1; i < 20; i++) {
     tabs = TemplatesStore.updateSlot(tabs, tabs[0].id, i, '項目' + i, '#x');
   }
-  // Free plan (maxTabs = 1) blocks auto-creating 2nd tab when all 9 slots are full
-  var blockedFree = TemplatesStore.saveCopyToMyTabs(tabs, tabs[0].id, '10個目', '#y', 1);
+  // Free plan (maxTabs = 1) blocks auto-creating 2nd tab when all 20 slots are full
+  var blockedFree = TemplatesStore.saveCopyToMyTabs(tabs, tabs[0].id, '21個目', '#y', 1);
   assert.equal(blockedFree.ok, false);
   assert.equal(blockedFree.requiresUpgrade, true);
 
@@ -129,23 +134,23 @@ test('TemplatesStore: keeps presetTabs immutable and saves modified preset templ
   assert.equal(blockedAdd.requiresUpgrade, true);
 
   // Pro plan (maxTabs = 10) auto-creates mytab-2
-  var overflowSaved = TemplatesStore.saveCopyToMyTabs(tabs, tabs[0].id, '10個目', '#y', 10);
+  var overflowSaved = TemplatesStore.saveCopyToMyTabs(tabs, tabs[0].id, '21個目', '#y', 10);
   assert.equal(overflowSaved.ok, true);
   assert.equal(overflowSaved.myTabs.length, 2);
   assert.equal(overflowSaved.slotIdx, 0);
-  assert.equal(overflowSaved.myTabs[1].slots[0].label, '10個目');
+  assert.equal(overflowSaved.myTabs[1].slots[0].label, '21個目');
 
   // Cross-scope search searches both myTabs and presetTabs
   var hits = TemplatesStore.searchAllSlots(presetsAgain, overflowSaved.myTabs, 'アレンジ確認');
   assert.equal(hits.length, 1);
   assert.equal(hits[0].scope, 'my');
-  var presetHits = TemplatesStore.searchAllSlots(presetsAgain, overflowSaved.myTabs, '御見積');
+  var presetHits = TemplatesStore.searchAllSlots(presetsAgain, overflowSaved.myTabs, '見積');
   assert.equal(presetHits[0].scope, 'preset');
 });
 
 test('TemplatesStore: enforces tab limits, slot swaps, and history cap of 6', function () {
   var tabs = TemplatesStore.createDefaultTabs();
-  for (var i = 0; i < 4; i++) {
+  for (var i = 0; i < 3; i++) {
     var added = TemplatesStore.addTab(tabs, '追加タブ' + (i + 1));
     assert.equal(added.ok, true);
     tabs = added.tabs;
@@ -165,32 +170,35 @@ test('TemplatesStore: enforces tab limits, slot swaps, and history cap of 6', fu
   assert.equal(hist['名前'][0], 'ユーザー8');
 });
 
-test('TemplatesStore: searchSlots finds matching templates across all 4 genre tabs', function () {
+test('TemplatesStore: searchSlots finds matching templates across all 7 curated genre tabs', function () {
   var tabs = TemplatesStore.createDefaultTabs();
-  var bizHits = TemplatesStore.searchSlots(tabs, '御見積');
+  var bizHits = TemplatesStore.searchSlots(tabs, '見積・請求書');
   assert.equal(bizHits.length, 1);
   assert.equal(bizHits[0].tabName, 'ビジネス');
-  assert.equal(bizHits[0].slot.label, '御見積・税込');
+  assert.equal(bizHits[0].slot.label, '見積・請求書送付');
 
-  var eduHits = TemplatesStore.searchSlots(tabs, '欠席連絡');
-  assert.equal(eduHits[0].tabName, '教育');
+  var shiftHits = TemplatesStore.searchSlots(tabs, 'シフト希望');
+  assert.equal(shiftHits[0].tabName, 'バイト・現場');
 
-  var gameHits = TemplatesStore.searchSlots(tabs, 'ガチャ');
+  var splitHits = TemplatesStore.searchSlots(tabs, '傾斜割り勘');
+  assert.equal(splitHits[0].tabName, '幹事・割り勘');
+
+  var tradeHits = TemplatesStore.searchSlots(tabs, '推し活グッズ交換');
+  assert.equal(tradeHits[0].tabName, '売買・交換');
+
+  var eduHits = TemplatesStore.searchSlots(tabs, '学校・園への欠席');
+  assert.equal(eduHits[0].tabName, '教育・家庭');
+
+  var declineHits = TemplatesStore.searchSlots(tabs, '角が立たない断り');
+  assert.equal(declineHits[0].tabName, '断り・謝罪・催促');
+
+  var gameHits = TemplatesStore.searchSlots(tabs, 'レイド日程調整');
   assert.equal(gameHits[0].tabName, 'ゲーム');
-
-  var oshiHits = TemplatesStore.searchSlots(tabs, 'グッズ交換');
-  assert.equal(oshiHits[0].tabName, '推し活');
-
-  var hard1Hits = TemplatesStore.searchSlots(tabs, '退職・休職');
-  assert.equal(hard1Hits[0].tabName, '言い出しにくいこと①');
-
-  var hard2Hits = TemplatesStore.searchSlots(tabs, 'マルチ勧誘');
-  assert.equal(hard2Hits[0].tabName, '言い出しにくいこと②');
 
   assert.equal(TemplatesStore.searchSlots(tabs, '   ').length, 0);
 });
 
-test('TemplatesStore: resetMyTabs resets myTabs cleanly while keeping 6 presetTabs intact', function () {
+test('TemplatesStore: resetMyTabs resets myTabs cleanly while keeping 7 presetTabs intact', function () {
   var backing = {};
   var mockStorage = {
     getItem: function (k) { return Object.prototype.hasOwnProperty.call(backing, k) ? backing[k] : null; },
@@ -208,7 +216,7 @@ test('TemplatesStore: resetMyTabs resets myTabs cleanly while keeping 6 presetTa
   };
 
   var resetState = TemplatesStore.resetMyTabs(safe, custom);
-  assert.equal(resetState.presetTabs.length, 6);
+  assert.equal(resetState.presetTabs.length, 7);
   assert.equal(resetState.myTabs.length, 1);
   assert.equal(resetState.myTabs[0].name, 'マイタブ1');
   assert.equal(resetState.myTabs[0].slots[0].label, '');
@@ -216,7 +224,7 @@ test('TemplatesStore: resetMyTabs resets myTabs cleanly while keeping 6 presetTa
 
   var cleared = TemplatesStore.clearVarHistory(safe, resetState);
   assert.deepEqual(cleared.varHistory, {});
-  assert.equal(cleared.presetTabs.length, 6);
+  assert.equal(cleared.presetTabs.length, 7);
   assert.equal(cleared.myTabs.length, 1);
 });
 
@@ -332,12 +340,12 @@ test('TemplatesStore: presets/default-zabuns.txt stays 100% synchronized with cr
     if (tm) {
       flush();
       curTab = { name: tm[1].trim(), slots: [] };
-      for (var k = 0; k < 9; k++) curTab.slots.push({ label: '', text: '' });
+      for (var k = 0; k < TemplatesStore.SLOTS_PER_TAB; k++) curTab.slots.push({ label: '', text: '' });
       parsedTabs.push(curTab);
       continue;
     }
     if (!curTab) continue;
-    var sm = l.match(/^\[([1-9])\]\s*(.+?)\s*$/);
+    var sm = l.match(/^\[([1-9]|1[0-9]|20)\]\s*(.+?)\s*$/);
     if (sm) {
       flush();
       curIdx = parseInt(sm[1], 10) - 1;
@@ -367,4 +375,78 @@ test('TemplatesStore: presets/default-zabuns.txt stays 100% synchronized with cr
       );
     }
   }
+});
+
+test('TemplatesStore: supports star favorites pinning to top, hideEmpty, swap/clear, and persistence', function () {
+  var presets = TemplatesStore.getPresetTabs();
+  var tab = presets[0]; // 11 populated + 9 empty slots
+
+  var favs = {};
+  var t1 = TemplatesStore.toggleFavorite(favs, tab.id, 10);
+  assert.equal(t1.isFavorite, true);
+  var t2 = TemplatesStore.toggleFavorite(t1.favorites, tab.id, 4);
+  assert.equal(t2.isFavorite, true);
+  favs = t2.favorites;
+
+  assert.equal(TemplatesStore.isSlotFavorite(favs, tab.id, 4), true);
+  assert.equal(TemplatesStore.isSlotFavorite(favs, tab.id, 10), true);
+  assert.equal(TemplatesStore.isSlotFavorite(favs, tab.id, 0), false);
+
+  // Ordered indices with hideEmpty: favorites (4, 10) pinned at top, empty slots (11..19) hidden
+  var orderedPreset = TemplatesStore.getOrderedSlotIndices(tab, favs, { hideEmpty: true });
+  assert.equal(orderedPreset.length, 11);
+  assert.equal(orderedPreset[0], 4);
+  assert.equal(orderedPreset[1], 10);
+  assert.equal(orderedPreset[2], 0);
+
+  // Toggle off slot 4 -> only slot 10 pinned
+  var t3 = TemplatesStore.toggleFavorite(favs, tab.id, 4);
+  assert.equal(t3.isFavorite, false);
+  var orderedAfter = TemplatesStore.getOrderedSlotIndices(tab, t3.favorites, { hideEmpty: true });
+  assert.equal(orderedAfter[0], 10);
+  assert.equal(orderedAfter[1], 0);
+
+  // Swap favorites moves star along with slot
+  var swappedFavs = TemplatesStore.swapFavoritesForTab(t3.favorites, tab.id, 10, 2);
+  assert.equal(TemplatesStore.isSlotFavorite(swappedFavs, tab.id, 2), true);
+  assert.equal(TemplatesStore.isSlotFavorite(swappedFavs, tab.id, 10), false);
+
+  // disableFavoriteSort preserves natural 0..19 order (for My Tab reorderMode)
+  var rawOrder = TemplatesStore.getOrderedSlotIndices(tab, swappedFavs, { hideEmpty: false, disableFavoriteSort: true });
+  assert.equal(rawOrder.length, 20);
+  assert.equal(rawOrder[0], 0);
+  assert.equal(rawOrder[2], 2);
+
+  // Clear single slot & clear tab
+  var clearedOne = TemplatesStore.clearFavoriteForSlot(swappedFavs, tab.id, 2);
+  assert.equal(TemplatesStore.isSlotFavorite(clearedOne, tab.id, 2), false);
+
+  var mixedFavs = TemplatesStore.toggleFavorite(
+    TemplatesStore.toggleFavorite({}, 'preset-1', 1).favorites,
+    'mytab-1',
+    3
+  ).favorites;
+  var clearedTab = TemplatesStore.clearFavoritesForTab(mixedFavs, 'mytab-1');
+  assert.equal(TemplatesStore.isSlotFavorite(clearedTab, 'preset-1', 1), true);
+  assert.equal(TemplatesStore.isSlotFavorite(clearedTab, 'mytab-1', 3), false);
+
+  // Persistence via loadAll/saveAll and resetMyTabs preserves preset favorites
+  var backing = {};
+  var mockStorage = {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(backing, k) ? backing[k] : null; },
+    setItem: function (k, v) { backing[k] = String(v); },
+    removeItem: function (k) { delete backing[k]; }
+  };
+  var safe = SafeStorage.createRaw(mockStorage);
+  var st = TemplatesStore.loadAll(safe);
+  st.favorites = mixedFavs;
+  TemplatesStore.saveAll(safe, st);
+
+  var reloaded = TemplatesStore.loadAll(safe);
+  assert.equal(TemplatesStore.isSlotFavorite(reloaded.favorites, 'preset-1', 1), true);
+  assert.equal(TemplatesStore.isSlotFavorite(reloaded.favorites, 'mytab-1', 3), true);
+
+  var afterReset = TemplatesStore.resetMyTabs(safe, reloaded);
+  assert.equal(TemplatesStore.isSlotFavorite(afterReset.favorites, 'preset-1', 1), true);
+  assert.equal(TemplatesStore.isSlotFavorite(afterReset.favorites, 'mytab-1', 3), false);
 });

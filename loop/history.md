@@ -201,3 +201,5 @@
 | 2026-12-23T03:49:18+00:00 | 175 | blocked_needs_human | pass | pass | pass | fail | 701.38 KB | google_sites_audit: Bundle size 701.38 KB exceeds limit 700.0 KB |
 | 2026-12-23T03:50:25+00:00 | 176 | blocked_needs_human | pass | pass | pass | fail | 701.38 KB | google_sites_audit: Bundle size 701.38 KB exceeds limit 700.0 KB |
 | 2026-12-23T03:54:57+00:00 | 177 | passed | pass | pass | pass | pass | 701.38 KB | All gates passed |
+| 2026-12-23T11:51:12+00:00 | 178 | blocked_needs_human | pass | pass | fail | pass | 714.16 KB | unit_tests: TemplatesStore: provides 7 curated default tabs (20 slots each, 77 z |
+| 2026-12-23T11:53:01+00:00 | 179 | passed | pass | pass | pass | pass | 714.25 KB | All gates passed |

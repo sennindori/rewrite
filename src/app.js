@@ -1120,16 +1120,39 @@
   }
 
   // ==================== 2. SELECT SCREEN ====================
+  function createStarSvg(filled) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '15');
+    svg.setAttribute('height', '15');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M12 2.5l2.92 5.92 6.53.95-4.73 4.61 1.12 6.51L12 17.42l-5.84 3.07 1.12-6.51-4.73-4.61 6.53-.95L12 2.5z');
+    path.setAttribute('fill', filled ? 'currentColor' : 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
+
   function buildSlotCard(opts) {
     var slot = opts.slot;
     var slotIdx = opts.slotIdx;
     var isEmpty = !slot.label && !slot.text;
+    var isFavorite = !isEmpty && Boolean(opts.isFavorite);
     var extracted = isEmpty ? { tagCount: 0 } : TagEngine.extractFields(slot.text);
     var tier = TagEngine.getTagTier(extracted.tagCount);
 
-    var card = document.createElement('button');
-    card.type = 'button';
+    var card = document.createElement('div');
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
     card.className = 'slot-card ' + (isEmpty ? 'empty' : tier);
+    if (isFavorite) {
+      card.classList.add('is-favorite');
+    }
     if (opts.selectedSwap) {
       card.classList.add('selected-swap');
     }
@@ -1142,10 +1165,17 @@
     if (opts.draggable) {
       card.setAttribute('draggable', 'true');
     }
+    card.addEventListener('keydown', function (ev) {
+      if (ev.target !== card) return;
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        card.click();
+      }
+    });
 
-    // Large background number watermark (1..9)
+    // Large background number watermark (1..20)
     var bgNum = document.createElement('span');
-    bgNum.className = 'slot-bg-num';
+    bgNum.className = 'slot-bg-num' + (slotIdx + 1 >= 10 ? ' is-two-digit' : '');
     bgNum.setAttribute('aria-hidden', 'true');
     bgNum.textContent = String(slotIdx + 1);
     card.appendChild(bgNum);
@@ -1153,15 +1183,32 @@
     var head = document.createElement('div');
     head.className = 'slot-head';
 
+    var headLeft = document.createElement('div');
+    headLeft.className = 'slot-head-left';
+
+    if (!isEmpty && typeof opts.onToggleFavorite === 'function') {
+      var favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = 'slot-fav-btn' + (isFavorite ? ' active' : '');
+      favBtn.setAttribute('aria-pressed', isFavorite ? 'true' : 'false');
+      favBtn.setAttribute('aria-label', isFavorite ? 'お気に入りを解除' : 'お気に入りに登録（最上部に固定）');
+      favBtn.title = isFavorite ? 'お気に入りを解除' : 'お気に入りに登録（最上部に固定）';
+      favBtn.appendChild(createStarSvg(isFavorite));
+      favBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        opts.onToggleFavorite();
+      });
+      headLeft.appendChild(favBtn);
+    }
+
     if (opts.tabBadge) {
       var tabBadge = document.createElement('span');
       tabBadge.className = 'slot-tab-badge';
       tabBadge.textContent = opts.tabBadge;
-      head.appendChild(tabBadge);
-    } else {
-      var spacer = document.createElement('span');
-      head.appendChild(spacer);
+      headLeft.appendChild(tabBadge);
     }
+
+    head.appendChild(headLeft);
 
     var tagPill = document.createElement('span');
     tagPill.className = 'slot-tag-pill ' + tier;
@@ -1182,6 +1229,14 @@
     card.appendChild(labelDiv);
     card.appendChild(snipDiv);
     return card;
+  }
+
+  function handleToggleSlotFavorite(tabId, slotIdx) {
+    var toggled = TemplatesStore.toggleFavorite(storeState.favorites, tabId, slotIdx);
+    storeState.favorites = toggled.favorites;
+    persistStore();
+    showToast(toggled.isFavorite ? '★ お気に入りに登録しました（最上部に固定）' : 'お気に入りを解除しました');
+    renderSelect();
   }
 
   function renderSelect() {
@@ -1245,6 +1300,17 @@
 
     if (query) {
       var hits = TemplatesStore.searchAllSlots(storeState.presetTabs, storeState.myTabs, query);
+      // Pin favorited search hits to the top while preserving relative order
+      var favHits = [];
+      var normHits = [];
+      for (var fh = 0; fh < hits.length; fh++) {
+        if (TemplatesStore.isSlotFavorite(storeState.favorites, hits[fh].tabId, hits[fh].slotIdx)) {
+          favHits.push(hits[fh]);
+        } else {
+          normHits.push(hits[fh]);
+        }
+      }
+      hits = favHits.concat(normHits);
       $('search-results-count').textContent = '「' + query + '」の検索結果：' + hits.length + '件（定型・マイ横断）';
       var resGrid = $('search-results-grid');
       clearEl(resGrid);
@@ -1261,6 +1327,10 @@
               slot: hit.slot,
               slotIdx: hit.slotIdx,
               tabBadge: badgePrefix + hit.tabName,
+              isFavorite: TemplatesStore.isSlotFavorite(storeState.favorites, hit.tabId, hit.slotIdx),
+              onToggleFavorite: function () {
+                handleToggleSlotFavorite(hit.tabId, hit.slotIdx);
+              },
               draggable: false
             });
             card.addEventListener('click', function () {
@@ -1330,12 +1400,21 @@
     var grid = $('slot-grid');
     clearEl(grid);
 
-    for (var s = 0; s < activeTab.slots.length; s++) {
+    var orderedIndices = TemplatesStore.getOrderedSlotIndices(activeTab, storeState.favorites, {
+      hideEmpty: !isMyScope,
+      disableFavoriteSort: isMyScope && ui.reorderMode
+    });
+
+    for (var oi = 0; oi < orderedIndices.length; oi++) {
       (function (slotIdx, slot) {
         var isEmpty = !slot.label && !slot.text;
         var card = buildSlotCard({
           slot: slot,
           slotIdx: slotIdx,
+          isFavorite: TemplatesStore.isSlotFavorite(storeState.favorites, activeTab.id, slotIdx),
+          onToggleFavorite: (!isEmpty && !(isMyScope && (ui.deleteMode || ui.reorderMode)))
+            ? function () { handleToggleSlotFavorite(activeTab.id, slotIdx); }
+            : null,
           selectedSwap: isMyScope && ui.swapSourceIdx === slotIdx,
           deleteMode: isMyScope && ui.deleteMode,
           selectedDelete: isMyScope && ui.deleteMode && ui.pendingDeleteSlotIdx === slotIdx,
@@ -1361,6 +1440,7 @@
               renderSelect();
             } else {
               storeState.myTabs = TemplatesStore.swapSlots(storeState.myTabs, activeTab.id, ui.swapSourceIdx, slotIdx);
+              storeState.favorites = TemplatesStore.swapFavoritesForTab(storeState.favorites, activeTab.id, ui.swapSourceIdx, slotIdx);
               storeState.tabs = storeState.myTabs;
               ui.swapSourceIdx = null;
               persistStore();
@@ -1383,6 +1463,7 @@
             e.preventDefault();
             if (ui.dragSourceIdx !== null && ui.dragSourceIdx !== slotIdx) {
               storeState.myTabs = TemplatesStore.swapSlots(storeState.myTabs, activeTab.id, ui.dragSourceIdx, slotIdx);
+              storeState.favorites = TemplatesStore.swapFavoritesForTab(storeState.favorites, activeTab.id, ui.dragSourceIdx, slotIdx);
               storeState.tabs = storeState.myTabs;
               ui.dragSourceIdx = null;
               persistStore();
@@ -1393,7 +1474,7 @@
         }
 
         grid.appendChild(card);
-      })(s, activeTab.slots[s]);
+      })(orderedIndices[oi], activeTab.slots[orderedIndices[oi]]);
     }
   }
 
@@ -4494,7 +4575,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.12 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.13 (' + planCfg.label + ') ｜ 定型 7タブ(厳選77件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -4767,6 +4848,7 @@
               }
               storeState.myTabs = res.tabs;
               storeState.tabs = storeState.myTabs;
+              storeState.favorites = TemplatesStore.clearFavoritesForTab(storeState.favorites, tab.id);
               if (storeState.activeMyTabId === tab.id) {
                 storeState.activeMyTabId = storeState.myTabs[0].id;
               }
@@ -5576,6 +5658,7 @@
   function deleteMySlot(tabId, slotIdx) {
     storeState.myTabs = TemplatesStore.updateSlot(storeState.myTabs, tabId, slotIdx, '', '');
     storeState.tabs = storeState.myTabs;
+    storeState.favorites = TemplatesStore.clearFavoriteForSlot(storeState.favorites, tabId, slotIdx);
     storeState.activeScope = 'my';
     storeState.activeMyTabId = tabId;
     var deletedKey = 'my:' + tabId + ':' + slotIdx;

@@ -1509,7 +1509,7 @@ body.modal-open .liquid-dock {
   box-shadow: var(--shadow-md);
 }
 
-/* Large background slot watermark (1..9) */
+/* Large background slot watermark (1..20) */
 .slot-bg-num {
   position: absolute;
   right: 8px;
@@ -1523,6 +1523,12 @@ body.modal-open .liquid-dock {
   user-select: none;
   z-index: 0;
   transition: transform 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+
+.slot-bg-num.is-two-digit {
+  font-size: clamp(3.3rem, 6.2vw, 4.4rem);
+  bottom: -10px;
+  right: 6px;
 }
 
 .slot-card:hover .slot-bg-num {
@@ -1543,6 +1549,47 @@ body.modal-open .liquid-dock {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+}
+
+.slot-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.slot-fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.34);
+  color: rgba(203, 213, 225, 0.72);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease), background 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.slot-fav-btn:hover {
+  transform: scale(1.08);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.slot-fav-btn.active {
+  color: #facc15;
+  border-color: rgba(250, 204, 21, 0.72);
+  background: rgba(250, 204, 21, 0.18);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.32);
+}
+
+.slot-card.is-favorite {
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.42), 0 8px 24px -10px rgba(250, 204, 21, 0.28);
 }
 
 .slot-tag-pill {
