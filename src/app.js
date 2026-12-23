@@ -4337,9 +4337,10 @@
     copyTextSafely(text).then(function (copied) {
       if (ContactZabun.ENDPOINT_URL && typeof fetch === 'function') {
         var payload = ContactZabun.buildPayload(text, vals, diag);
+        showToast('お問い合わせを送信中...');
         fetch(ContactZabun.ENDPOINT_URL, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         }).then(function (res) {
           if (res && res.ok) {
