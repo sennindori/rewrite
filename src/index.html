@@ -20,7 +20,7 @@
       <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
         <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
         <span class="brand-name">#RE:WRITE</span>
-        <span class="brand-ver">0.4.8</span>
+        <span class="brand-ver">0.4.9</span>
       </button>
 
       <nav class="nav-pills" aria-label="画面切替">
@@ -211,6 +211,10 @@
           <h2 class="page-title">座文を選択</h2>
           <span class="count-pill" id="select-count-pill"></span>
         </div>
+        <button type="button" id="btn-select-qr-import" class="btn btn-soft btn-xs" title="フォトライブラリ等のQR画像から座文を読み込みます">
+          <span class="btn-ico" data-icon="qrCode"></span>
+          <span>QR画像読込</span>
+        </button>
       </header>
 
       <!-- Scope Switcher: Preset Tabs (Read-Only) vs My Tabs (Editable) -->
@@ -878,7 +882,13 @@
       <div id="onetime-input-card" class="card stack-gap-sm">
         <div class="section-head">
           <label for="onetime-template-input" class="field-label">受け取った #座文 を貼り付けてください</label>
-          <button type="button" id="btn-onetime-sample" class="link-btn-sm">サンプルを入れる</button>
+          <div class="btn-group wrap">
+            <button type="button" id="btn-onetime-qr-import" class="btn btn-soft btn-xs" title="カメラ不要でフォトライブラリ等のQR画像から座文を読み込みます">
+              <span class="btn-ico" data-icon="qrCode"></span>
+              <span>QR画像から読込</span>
+            </button>
+            <button type="button" id="btn-onetime-sample" class="link-btn-sm">サンプルを入れる</button>
+          </div>
         </div>
         <textarea id="onetime-template-input" class="textarea-input mono-textarea" rows="7" maxlength="1000" placeholder="#担当者 様&#10;#今日[M/D] のご報告です..."></textarea>
         <button type="button" id="btn-onetime-start" class="btn btn-teal btn-lg btn-block">
@@ -1306,7 +1316,7 @@
 
             <div class="sns-meta-stack">
               <span id="sns-image-meta" class="muted-text">1080 × 1350 px PNG</span>
-              <span class="muted-text">スマホは画像を長押しでも保存できます</span>
+              <span id="sns-save-hint" class="muted-text">スマホは共有シート「画像を保存」または長押しで写真に保存できます</span>
             </div>
 
             <div class="btn-group wrap sns-action-row">
@@ -1505,6 +1515,9 @@
     </div>
   </nav>
 
+  <!-- Hidden QR Image File Input (opens photo library without forcing camera) -->
+  <input type="file" id="qr-image-file-input" accept="image/*" hidden />
+
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -1519,6 +1532,7 @@
   <script src="./lib/native-bridge.js"></script>
   <script src="./lib/qr-encoder.js"></script>
   <script src="./lib/qr-share.js"></script>
+  <script src="./lib/qr-decoder.js"></script>
   <script src="./lib/sns-image.js"></script>
   <script src="./lib/zabun-craft.js"></script>
   <script src="./lib/gem-ledger.js"></script>

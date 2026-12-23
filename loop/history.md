@@ -192,3 +192,5 @@
 | 2026-12-22T23:51:41+00:00 | 166 | passed | pass | pass | pass | pass | 675.6 KB | All gates passed |
 | 2026-12-22T23:59:13+00:00 | 167 | passed | pass | pass | pass | pass | 676.02 KB | All gates passed |
 | 2026-12-23T00:06:40+00:00 | 168 | passed | pass | pass | pass | pass | 676.02 KB | All gates passed |
+| 2026-12-23T00:33:48+00:00 | 169 | blocked_needs_human | pass | pass | fail | fail | 700.44 KB | unit_tests: QrDecoder: decodes synthetic RGBA QR images across V1, V7+, and high |
+| 2026-12-23T00:35:41+00:00 | 170 | passed | pass | pass | pass | pass | 699.69 KB | All gates passed |

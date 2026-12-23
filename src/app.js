@@ -233,6 +233,15 @@
       'M15.54 8.46a5 5 0 0 1 0 7.08',
       'M5.64 18.36a9 9 0 0 1 0-12.72',
       'M18.36 5.64a9 9 0 0 1 0 12.72'
+    ],
+    qrCode: [
+      'M3 3h7v7H3z',
+      'M14 3h7v7h-7z',
+      'M3 14h7v7H3z',
+      'M14 14h3v3h-3z',
+      'M19 14h2v2h-2z',
+      'M14 19h2v2h-2z',
+      'M18 18h3v3h-3z'
     ]
   };
 
@@ -4431,7 +4440,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.8 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.9 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -4988,6 +4997,19 @@
     if (fab) fab.hidden = false;
   }
 
+  function canShareImageFiles() {
+    if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative()) return true;
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function' || typeof File === 'undefined') {
+      return false;
+    }
+    try {
+      var probe = new File([new Uint8Array([137, 80, 78, 71])], 'probe.png', { type: 'image/png' });
+      return Boolean(navigator.canShare({ files: [probe] }));
+    } catch (_e) {
+      return false;
+    }
+  }
+
   function renderSnsImageModal() {
     setSnsZoomed(false);
     var isQrMode = ui.snsImage.mode === 'qr';
@@ -4999,7 +5021,16 @@
     $('sns-size-row').hidden = isQrMode;
     $('sns-qr-notice').hidden = !isQrMode;
     $('sns-qr-error').hidden = true;
-    $('btn-sns-download-label').textContent = isQrMode ? '単体QR画像（PNG）を保存' : '座文スクショ（PNG）を保存';
+    var shareMode = canShareImageFiles();
+    $('btn-sns-download-label').textContent = shareMode
+      ? (isQrMode ? '写真に保存 / 共有（QR）' : '写真に保存 / 共有')
+      : (isQrMode ? '単体QR画像（PNG）を保存' : '座文スクショ（PNG）を保存');
+    var saveHintEl = $('sns-save-hint');
+    if (saveHintEl) {
+      saveHintEl.textContent = shareMode
+        ? '共有シートの「画像を保存」でフォトライブラリへ保存できます（長押し保存も可）'
+        : 'スマホは共有シートまたは画像長押しで写真に保存できます';
+    }
 
     var sizeWrap = $('sns-size-pills');
     clearEl(sizeWrap);
@@ -6287,25 +6318,61 @@
     ui.snsImage.mode = 'qr';
     renderSnsImageModal();
   });
+  function triggerFallbackPngDownload(filename) {
+    var href = ui.snsImage.objectUrl || ui.snsImage.dataUrl;
+    if (!href) return;
+    var a = document.createElement('a');
+    a.href = href;
+    a.download = filename || 'rewrite-image.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(ui.snsImage.mode === 'qr' ? '単体QR画像（PNG）を保存しました' : '座文スクショ（PNG）を保存しました');
+  }
+
   $('btn-sns-download').addEventListener('click', function (e) {
     if (!ui.snsImage.objectUrl && !ui.snsImage.dataUrl) {
       e.preventDefault();
       showToast('保存できる画像がありません');
       return;
     }
-    if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() && ui.snsImage.blob) {
+    var fn = $('btn-sns-download').getAttribute('download') || 'rewrite-image.png';
+    var title = ui.snsImage.mode === 'qr' ? '共有用 #座文 QR' : '座文鑑別書 PNG';
+    var blob = ui.snsImage.blob || dataUrlToPngBlob(ui.snsImage.dataUrl);
+
+    if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() && blob) {
       e.preventDefault();
-      var fn = $('btn-sns-download').getAttribute('download') || 'rewrite-image.png';
-      var title = ui.snsImage.mode === 'qr' ? '共有用 #座文 QR' : '座文鑑別書 PNG';
-      NativeBridge.shareImageBlob(ui.snsImage.blob, fn, title).then(function (r) {
+      NativeBridge.shareImageBlob(blob, fn, title).then(function (r) {
         if (r && r.ok) {
-          showToast('共有メニューを開きました');
+          showToast('共有メニューを開きました（「画像を保存」で写真に入ります）');
         } else {
           showToast('画像を長押しして保存してください');
         }
       });
       return;
     }
+
+    if (blob && canShareImageFiles()) {
+      try {
+        var file = new File([blob], fn, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          e.preventDefault();
+          navigator.share({ files: [file], title: title }).then(
+            function () {
+              showToast('共有メニューを開きました（「画像を保存」で写真に入ります）');
+            },
+            function (err) {
+              if (err && err.name === 'AbortError') return;
+              triggerFallbackPngDownload(fn);
+            }
+          );
+          return;
+        }
+      } catch (_shareErr) {
+        // Fall through to standard PNG download
+      }
+    }
+
     showToast(ui.snsImage.mode === 'qr' ? '単体QR画像（PNG）を保存しました' : '座文スクショ（PNG）を保存しました');
   });
   if ($('btn-sns-zoom-toggle')) {
@@ -6880,6 +6947,138 @@
     }
   });
 
+  function openOnetimeWithImportedZabun(tpl, toastMsg) {
+    var cleanTpl = String(tpl || '');
+    if (cleanTpl.length > TemplatesStore.MAX_SLOT_TEXT) {
+      cleanTpl = cleanTpl.slice(0, TemplatesStore.MAX_SLOT_TEXT);
+    }
+    ui.onetime.template = cleanTpl;
+    ui.onetime.rolledTemplate = cleanTpl;
+    ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
+    ui.onetime.values = TagEngine.getDefaultValues(cleanTpl, null, getActivePersonaMap());
+    ui.onetime.locked = true;
+    navigate('onetime');
+    renderOnetime();
+    showToast(toastMsg || 'QRコードから座文を読み込みました');
+  }
+
+  function decodeQrFromImageElement(img) {
+    var natW = img.naturalWidth || img.width || 0;
+    var natH = img.naturalHeight || img.height || 0;
+    if (!natW || !natH) {
+      return Promise.resolve({ ok: false, error: '画像を読み込めませんでした' });
+    }
+
+    function runPureJsDecode(maxDim) {
+      var scale = Math.min(1, maxDim / Math.max(natW, natH));
+      var w = Math.max(1, Math.round(natW * scale));
+      var h = Math.max(1, Math.round(natH * scale));
+      var canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+      if (!ctx) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return { ok: false, error: '画像解析用のCanvasを作成できませんでした' };
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      var imgData = ctx.getImageData(0, 0, w, h);
+      canvas.width = 0;
+      canvas.height = 0;
+      if (typeof QrDecoder === 'undefined' || typeof QrDecoder.decodeImageData !== 'function') {
+        return { ok: false, error: 'QR解析モジュールが利用できません' };
+      }
+      return QrDecoder.decodeImageData(imgData.data, w, h);
+    }
+
+    function fallbackChain() {
+      var res1 = runPureJsDecode(1600);
+      if (res1 && res1.ok) return Promise.resolve(res1);
+      if (Math.max(natW, natH) > 960) {
+        var res2 = runPureJsDecode(900);
+        if (res2 && res2.ok) return Promise.resolve(res2);
+      }
+      return Promise.resolve(res1);
+    }
+
+    if (typeof BarcodeDetector !== 'undefined') {
+      try {
+        var detector = new BarcodeDetector({ formats: ['qr_code'] });
+        return detector.detect(img).then(
+          function (codes) {
+            if (Array.isArray(codes) && codes.length > 0 && codes[0].rawValue) {
+              return { ok: true, text: String(codes[0].rawValue) };
+            }
+            return fallbackChain();
+          },
+          function () {
+            return fallbackChain();
+          }
+        );
+      } catch (_bdErr) {
+        return fallbackChain();
+      }
+    }
+    return fallbackChain();
+  }
+
+  function importZabunFromQrImageFile(file) {
+    if (!file) return;
+    showToast('QR画像を読み取り中...');
+    var objUrl = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      decodeQrFromImageElement(img).then(function (dec) {
+        try { URL.revokeObjectURL(objUrl); } catch (_e) {}
+        if (!dec || !dec.ok || !dec.text) {
+          showToast((dec && dec.error) || 'QRコードを読み取れませんでした');
+          return;
+        }
+        if (typeof QrDecoder !== 'undefined' && typeof QrDecoder.extractZabunFromDecodedTextAsync === 'function') {
+          QrDecoder.extractZabunFromDecodedTextAsync(dec.text).then(function (extracted) {
+            if (!extracted || !extracted.ok || !extracted.text) {
+              showToast((extracted && extracted.error) || '座文の復元に失敗しました');
+              return;
+            }
+            openOnetimeWithImportedZabun(extracted.text, 'QR画像から座文を読み込みました！');
+          });
+        } else {
+          openOnetimeWithImportedZabun(dec.text, 'QR画像から座文を読み込みました！');
+        }
+      });
+    };
+    img.onerror = function () {
+      try { URL.revokeObjectURL(objUrl); } catch (_e) {}
+      showToast('画像ファイルを開けませんでした');
+    };
+    img.src = objUrl;
+  }
+
+  function triggerQrImagePicker() {
+    var input = $('qr-image-file-input');
+    if (!input) return;
+    input.value = '';
+    input.click();
+  }
+
+  if ($('btn-select-qr-import')) {
+    $('btn-select-qr-import').addEventListener('click', triggerQrImagePicker);
+  }
+  if ($('btn-onetime-qr-import')) {
+    $('btn-onetime-qr-import').addEventListener('click', triggerQrImagePicker);
+  }
+  if ($('qr-image-file-input')) {
+    $('qr-image-file-input').addEventListener('change', function (e) {
+      var files = e.target && e.target.files;
+      if (files && files.length > 0) {
+        importZabunFromQrImageFile(files[0]);
+      }
+    });
+  }
+
   function handleShareHashImport(hashStr) {
     if (typeof QrShare === 'undefined' || !QrShare.extractSharePayloadFromHash) return false;
     var payload = QrShare.extractSharePayloadFromHash(hashStr);
@@ -6890,15 +7089,7 @@
         showToast((decoded && decoded.error) || 'QR共有の座文を読み込めませんでした');
         return;
       }
-      var tpl = String(decoded.text);
-      ui.onetime.template = tpl;
-      ui.onetime.rolledTemplate = tpl;
-      ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
-      ui.onetime.values = TagEngine.getDefaultValues(tpl, null, getActivePersonaMap());
-      ui.onetime.locked = true;
-      navigate('onetime');
-      renderOnetime();
-      showToast('QR共有の座文をワンタイムモードへ読み込みました');
+      openOnetimeWithImportedZabun(decoded.text, 'QR共有の座文をワンタイムモードへ読み込みました');
     });
     return true;
   }
