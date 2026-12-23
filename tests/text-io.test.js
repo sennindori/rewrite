@@ -61,7 +61,7 @@ test('TextIO: handles headerless slots and append/replace merge modes', function
   var currentTabs = TemplatesStore.createDefaultTabs();
   var appended = TextIO.mergeImportedData(currentTabs, TemplatesStore.createDefaultExtModules(), parsed, 'append', 10);
   assert.equal(appended.ok, true);
-  assert.equal(appended.tabs.length, 8);
+  assert.equal(appended.tabs.length, 9);
 
   var replaced = TextIO.mergeImportedData(currentTabs, TemplatesStore.createDefaultExtModules(), parsed, 'replace', 10);
   assert.equal(replaced.ok, true);

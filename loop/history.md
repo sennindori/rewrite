@@ -203,3 +203,5 @@
 | 2026-12-23T03:54:57+00:00 | 177 | passed | pass | pass | pass | pass | 701.38 KB | All gates passed |
 | 2026-12-23T11:51:12+00:00 | 178 | blocked_needs_human | pass | pass | fail | pass | 714.16 KB | unit_tests: TemplatesStore: provides 7 curated default tabs (20 slots each, 77 z |
 | 2026-12-23T11:53:01+00:00 | 179 | passed | pass | pass | pass | pass | 714.25 KB | All gates passed |
+| 2026-12-23T13:52:21+00:00 | 180 | blocked_needs_human | pass | pass | fail | pass | 720.54 KB | unit_tests: ZabunCraft: plans forward-then-wrap chain pill sequence and tracks e |
+| 2026-12-23T13:53:09+00:00 | 181 | passed | pass | pass | pass | pass | 720.54 KB | All gates passed |

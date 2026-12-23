@@ -2,12 +2,12 @@ load('src/lib/safe-storage.js');
 load('src/lib/tag-engine.js');
 load('src/lib/templates-store.js');
 
-test('TemplatesStore: provides 7 curated default tabs (20 slots each, 77 zabuns) with clean choice parsing', function () {
+test('TemplatesStore: provides 8 curated default tabs (20 slots each, 88 zabuns) with clean choice parsing', function () {
   var tabs = TemplatesStore.createDefaultTabs();
-  assert.equal(tabs.length, 7);
+  assert.equal(tabs.length, 8);
   assert.deepEqual(
     tabs.map(function (t) { return t.name; }),
-    ['ビジネス', 'バイト・現場', '幹事・割り勘', '売買・交換', '教育・家庭', '断り・謝罪・催促', 'ゲーム']
+    ['ビジネス', 'バイト・現場', '幹事・割り勘', '売買・交換', '教育・家庭', '断り・謝罪・催促', 'ゲーム', '告知']
   );
   var totalSlots = 0;
   for (var i = 0; i < tabs.length; i++) {
@@ -24,7 +24,7 @@ test('TemplatesStore: provides 7 curated default tabs (20 slots each, 77 zabuns)
       assert.equal(ext.overflowTagCount, 0, 'slot should stay within 30 unique gems: ' + slot.label);
       var rendered = TagEngine.renderTemplate(slot.text, TagEngine.getDefaultValues(slot.text));
       assert.ok(typeof rendered.text === 'string' && rendered.text.length > 0);
-      // Verify no choice gem broke halfway leaving stray "/選択肢" fragments in plain text across ALL 7 tabs
+      // Verify no choice gem broke halfway leaving stray "/選択肢" fragments in plain text across ALL 8 tabs
       var stripped = rendered.text
         .replace(/#複数\[[^\]]+\](?:\[[^\]]*\])?/g, '')
         .replace(/\d{1,4}\/\d{1,2}(\/\d{1,2})?/g, '')
@@ -52,7 +52,7 @@ test('TemplatesStore: provides 7 curated default tabs (20 slots each, 77 zabuns)
     }
     assert.equal(populatedInTab, 11, 'Tab [' + tabs[i].name + '] should have 11 curated zabuns');
   }
-  assert.equal(totalSlots, 77);
+  assert.equal(totalSlots, 88);
 });
 
 test('TemplatesStore: loads and saves compatible Ver.0.9.2 localStorage keys (auto-pads 9->20 slots)', function () {
@@ -84,7 +84,7 @@ test('TemplatesStore: loads and saves compatible Ver.0.9.2 localStorage keys (au
 
   var safe = SafeStorage.createRaw(mockStorage);
   var loaded = TemplatesStore.loadAll(safe);
-  assert.equal(loaded.presetTabs.length, 7);
+  assert.equal(loaded.presetTabs.length, 8);
   assert.equal(loaded.myTabs.length, 1);
   assert.equal(loaded.myTabs[0].id, 'tab-old-1');
   assert.equal(loaded.myTabs[0].slots.length, 20);
@@ -150,7 +150,7 @@ test('TemplatesStore: keeps presetTabs immutable and saves modified preset templ
 
 test('TemplatesStore: enforces tab limits, slot swaps, and history cap of 6', function () {
   var tabs = TemplatesStore.createDefaultTabs();
-  for (var i = 0; i < 3; i++) {
+  for (var i = 0; i < 2; i++) {
     var added = TemplatesStore.addTab(tabs, '追加タブ' + (i + 1));
     assert.equal(added.ok, true);
     tabs = added.tabs;
@@ -170,7 +170,7 @@ test('TemplatesStore: enforces tab limits, slot swaps, and history cap of 6', fu
   assert.equal(hist['名前'][0], 'ユーザー8');
 });
 
-test('TemplatesStore: searchSlots finds matching templates across all 7 curated genre tabs', function () {
+test('TemplatesStore: searchSlots finds matching templates across all 8 curated genre tabs', function () {
   var tabs = TemplatesStore.createDefaultTabs();
   var bizHits = TemplatesStore.searchSlots(tabs, '見積・請求書');
   assert.equal(bizHits.length, 1);
@@ -195,10 +195,13 @@ test('TemplatesStore: searchSlots finds matching templates across all 7 curated 
   var gameHits = TemplatesStore.searchSlots(tabs, 'レイド日程調整');
   assert.equal(gameHits[0].tabName, 'ゲーム');
 
+  var announceHits = TemplatesStore.searchSlots(tabs, 'イベント・ライブ開催告知');
+  assert.equal(announceHits[0].tabName, '告知');
+
   assert.equal(TemplatesStore.searchSlots(tabs, '   ').length, 0);
 });
 
-test('TemplatesStore: resetMyTabs resets myTabs cleanly while keeping 7 presetTabs intact', function () {
+test('TemplatesStore: resetMyTabs resets myTabs cleanly while keeping 8 presetTabs intact', function () {
   var backing = {};
   var mockStorage = {
     getItem: function (k) { return Object.prototype.hasOwnProperty.call(backing, k) ? backing[k] : null; },
@@ -216,7 +219,7 @@ test('TemplatesStore: resetMyTabs resets myTabs cleanly while keeping 7 presetTa
   };
 
   var resetState = TemplatesStore.resetMyTabs(safe, custom);
-  assert.equal(resetState.presetTabs.length, 7);
+  assert.equal(resetState.presetTabs.length, 8);
   assert.equal(resetState.myTabs.length, 1);
   assert.equal(resetState.myTabs[0].name, 'マイタブ1');
   assert.equal(resetState.myTabs[0].slots[0].label, '');
@@ -224,7 +227,7 @@ test('TemplatesStore: resetMyTabs resets myTabs cleanly while keeping 7 presetTa
 
   var cleared = TemplatesStore.clearVarHistory(safe, resetState);
   assert.deepEqual(cleared.varHistory, {});
-  assert.equal(cleared.presetTabs.length, 7);
+  assert.equal(cleared.presetTabs.length, 8);
   assert.equal(cleared.myTabs.length, 1);
 });
 

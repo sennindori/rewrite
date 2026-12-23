@@ -3522,7 +3522,7 @@
         var sp = document.createElement('span');
         var isFresh = hasFlash && tok.start >= flashStart && tok.start < flashEnd;
         sp.className = classifyCraftTokenClass(tok) + (isFresh ? ' craft-hl-fresh' : '');
-        sp.textContent = tok.raw;
+        sp.textContent = tok.sourceRaw !== undefined ? tok.sourceRaw : tok.raw;
         bd.appendChild(sp);
       }
     }
@@ -4575,7 +4575,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.13 (' + planCfg.label + ') ｜ 定型 7タブ(厳選77件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.14 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 

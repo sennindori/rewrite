@@ -148,11 +148,12 @@
       return { ok: false, reason: 'max_length', text: src };
     }
     var nextText = src.slice(0, start) + replacement + src.slice(end);
+    var endWithDelimiter = start + pfx.length + tagName.length + (nextText[start + pfx.length + tagName.length] === ' ' ? 1 : 0);
     return {
       ok: true,
       text: nextText,
       pillStart: start,
-      pillEnd: start + pfx.length + tagName.length,
+      pillEnd: endWithDelimiter,
       rangeEnd: start + replacement.length,
       delta: delta
     };

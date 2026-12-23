@@ -396,3 +396,34 @@ test('TagEngine: escapes @@ as literal @ without triggering persona tags', funct
   assert.equal(tokens[0].raw, '@');
   assert.equal(tokens[0].sourceRaw, '@@');
 });
+
+test('TagEngine: absorbs single trailing half-width delimiter space into gem tokens', function () {
+  var tpl = '#相手名 様\n#日付 #時刻 です。\n#単価*#数量[桁] 円\n二重スペース：#単語  残り';
+  var tokens = TagEngine.tokenizeTemplate(tpl);
+
+  assert.equal(tokens[0].type, 'tag');
+  assert.equal(tokens[0].raw, '#相手名');
+  assert.equal(tokens[0].delimiterSpace, ' ');
+  assert.equal(tokens[0].sourceRaw, '#相手名 ');
+  assert.equal(tokens[0].start, 0);
+  assert.equal(tokens[0].end, 5);
+  assert.equal(tokens[1].type, 'text');
+  assert.equal(tokens[1].raw, '様\n');
+
+  // Adjacent gems: #日付 absorbs its delimiter space, #時刻 absorbs its delimiter space
+  assert.equal(tokens[2].raw, '#日付');
+  assert.equal(tokens[2].delimiterSpace, ' ');
+  assert.equal(tokens[3].raw, '#時刻');
+  assert.equal(tokens[3].delimiterSpace, ' ');
+  assert.equal(tokens[4].raw, 'です。\n');
+
+  // Calc token absorbs single trailing half-width space
+  assert.equal(tokens[5].type, 'calc');
+  assert.equal(tokens[5].delimiterSpace, ' ');
+  assert.equal(tokens[6].raw, '円\n二重スペース：');
+
+  // Double half-width space is NOT absorbed so intentional spacing is preserved
+  assert.equal(tokens[7].raw, '#単語');
+  assert.equal(tokens[7].delimiterSpace, undefined);
+  assert.equal(tokens[8].raw, '  残り');
+});

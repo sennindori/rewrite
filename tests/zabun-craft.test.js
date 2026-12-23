@@ -56,11 +56,11 @@ test('ZabunCraft: plans forward-then-wrap chain pill sequence and tracks exact r
   assert.ok(plan.finalText.indexOf('#佐藤 へ資料') !== -1, '3rd already had space, must not double-space');
   assert.ok(plan.finalText.indexOf('##佐藤') === -1, 'Already tagged #佐藤 must never become ##佐藤');
 
-  // Verify returnOrigin points EXACTLY to the 2nd occurrence (#佐藤) even after 1st occurrence shifted offsets!
+  // Verify returnOrigin points EXACTLY to the 2nd occurrence (#佐藤 ) including its delimiter space!
   var returnedSlice = plan.finalText.slice(plan.returnOrigin.start, plan.returnOrigin.end);
-  assert.equal(returnedSlice, '#佐藤');
-  var contextAfter = plan.finalText.slice(plan.returnOrigin.end, plan.returnOrigin.end + 5);
-  assert.equal(contextAfter, ' さんの件');
+  assert.equal(returnedSlice, '#佐藤 ');
+  var contextAfter = plan.finalText.slice(plan.returnOrigin.end, plan.returnOrigin.end + 4);
+  assert.equal(contextAfter, 'さんの件');
 });
 
 test('ZabunCraft: supports @ persona prefix and enforces maxLen (1000 chars)', function () {
@@ -68,7 +68,7 @@ test('ZabunCraft: supports @ persona prefix and enforces maxLen (1000 chars)', f
   var plan = ZabunCraft.planChainSequence(src, 0, 4, '@', 1000);
   assert.equal(plan.ok, true);
   assert.equal(plan.finalText, '@山田太郎 です。連絡先は@山田太郎 まで。');
-  assert.equal(plan.finalText.slice(plan.returnOrigin.start, plan.returnOrigin.end), '@山田太郎');
+  assert.equal(plan.finalText.slice(plan.returnOrigin.start, plan.returnOrigin.end), '@山田太郎 ');
 
   // Supports spaced names / formatted numbers by sanitizing tag name while matching exact phrase
   var spacedName = '山田 太郎です。担当は山田 太郎まで。';

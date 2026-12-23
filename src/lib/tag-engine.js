@@ -921,7 +921,34 @@
       tokens = tokens.concat(tokenizeInlineChunk(text.slice(cursor), cursor));
     }
 
-    return tokens;
+    // Absorb a single ASCII half-width delimiter space right after a gem token
+    // so the delimiter space is treated as part of the gem itself across
+    // rendering, Craft backdrop highlights, Gem-Select pills, and SNS images.
+    var merged = [];
+    for (var ti = 0; ti < tokens.length; ti++) {
+      var curTok = tokens[ti];
+      merged.push(curTok);
+      if (
+        (curTok.type === 'tag' || curTok.type === 'calc' || curTok.type === 'date_shift') &&
+        ti + 1 < tokens.length &&
+        tokens[ti + 1].type === 'text' &&
+        tokens[ti + 1].sourceRaw === undefined &&
+        tokens[ti + 1].raw.length > 0 &&
+        tokens[ti + 1].raw[0] === ' ' &&
+        (tokens[ti + 1].raw.length === 1 || tokens[ti + 1].raw[1] !== ' ')
+      ) {
+        curTok.delimiterSpace = ' ';
+        curTok.sourceRaw = curTok.raw + ' ';
+        if (typeof curTok.end === 'number') curTok.end += 1;
+        var nextTok = tokens[ti + 1];
+        nextTok.raw = nextTok.raw.slice(1);
+        if (typeof nextTok.start === 'number') nextTok.start += 1;
+        if (nextTok.raw.length === 0) {
+          ti += 1;
+        }
+      }
+    }
+    return merged;
   }
 
   function extractFields(template) {
@@ -1553,7 +1580,7 @@
       target.assignments.map(function (a) { return a.raw; }).join('');
     var rebuilt = swappedLhs + suffix;
 
-    return template.slice(0, target.start) + rebuilt + template.slice(target.end);
+    return template.slice(0, target.start) + rebuilt + (target.delimiterSpace || '') + template.slice(target.end);
   }
 
   function getTagTier(tagCount) {
