@@ -4653,6 +4653,10 @@ body.modal-open .compose-dock {
   color: #ffffff;
 }
 
+.compose-dock-body-wrap {
+  position: relative;
+}
+
 .compose-dock-body {
   padding: 6px 14px 10px;
   height: clamp(134px, 21vh, 168px);
@@ -4664,6 +4668,48 @@ body.modal-open .compose-dock {
   touch-action: pan-y;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+
+.compose-dock-scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(15, 23, 42, 0.86);
+  color: #38bdf8;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 8px rgba(56, 189, 248, 0.35);
+  cursor: pointer;
+  animation: scrollCueBlink 1.3s ease-in-out infinite;
+}
+
+.compose-dock-scroll-cue .scroll-cue-svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes scrollCueBlink {
+  0%, 100% {
+    opacity: 0.98;
+    transform: translate(-50%, 0);
+  }
+  50% {
+    opacity: 0.28;
+    transform: translate(-50%, 3px);
+  }
 }
 
 .compose-dock.is-empty-fields .compose-dock-body {

@@ -2667,9 +2667,25 @@
     }
   }
 
+  function syncComposeDockScrollCue() {
+    var body = $('compose-dock-body');
+    var cue = $('compose-dock-scroll-cue');
+    if (!body || !cue) return;
+    var hasMore = body.scrollHeight - body.clientHeight > 6 && body.scrollTop < body.scrollHeight - body.clientHeight - 6;
+    cue.hidden = !hasMore;
+  }
+
+  function scheduleComposeDockScrollCue() {
+    syncComposeDockScrollCue();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(syncComposeDockScrollCue);
+    }
+  }
+
   function syncComposeDockStep(animateDrum, autoFocusDesktop) {
     syncComposeDockUiOnly(autoFocusDesktop);
     positionComposeDrum(Boolean(animateDrum));
+    scheduleComposeDockScrollCue();
   }
 
   function setComposeFocusStep(nextIdx, animateDrum, autoFocusDesktop) {
@@ -2680,6 +2696,7 @@
     if (ui.compose.fullView) {
       ui.compose.fullView = false;
     }
+    if ($('compose-dock-body')) $('compose-dock-body').scrollTop = 0;
     syncComposeDockStep(animateDrum, autoFocusDesktop);
   }
 
@@ -4477,7 +4494,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.11 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.12 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -7221,6 +7238,23 @@
   }
   for (var auIdx = 0; auIdx < audioUnlockEvents.length; auIdx++) {
     document.addEventListener(audioUnlockEvents[auIdx], handleFirstAudioUnlock, { capture: true, passive: true });
+  }
+
+  if ($('compose-dock-body')) {
+    $('compose-dock-body').addEventListener('scroll', syncComposeDockScrollCue, { passive: true });
+    window.addEventListener('resize', syncComposeDockScrollCue, { passive: true });
+  }
+  if ($('compose-dock-scroll-cue')) {
+    $('compose-dock-scroll-cue').addEventListener('click', function () {
+      var body = $('compose-dock-body');
+      if (!body) return;
+      var delta = Math.max(84, Math.round(body.clientHeight * 0.7));
+      if (typeof body.scrollBy === 'function') {
+        body.scrollBy({ top: delta, behavior: 'smooth' });
+      } else {
+        body.scrollTop += delta;
+      }
+    });
   }
 
   hydrateIcons();

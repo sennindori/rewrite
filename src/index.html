@@ -20,7 +20,7 @@
       <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
         <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
         <span class="brand-name">#RE:WRITE</span>
-        <span class="brand-ver">0.4.11</span>
+        <span class="brand-ver">0.4.12</span>
       </button>
 
       <nav class="nav-pills" aria-label="画面切替">
@@ -455,9 +455,14 @@
             <button type="button" id="btn-compose-open-persona" class="btn btn-dark-glass btn-xs">設定</button>
           </div>
 
-          <div class="compose-dock-body">
-            <div id="compose-fields" class="fields-stack compose-focus-fields"></div>
-            <div id="compose-calcs" class="calcs-stack compose-focus-calcs"></div>
+          <div class="compose-dock-body-wrap">
+            <div id="compose-dock-body" class="compose-dock-body">
+              <div id="compose-fields" class="fields-stack compose-focus-fields"></div>
+              <div id="compose-calcs" class="calcs-stack compose-focus-calcs"></div>
+            </div>
+            <button type="button" id="compose-dock-scroll-cue" class="compose-dock-scroll-cue" hidden aria-label="下にスクロールして続きを見る" title="下に続きがあります（タップでスクロール）">
+              <svg viewBox="0 0 24 24" class="scroll-cue-svg" aria-hidden="true"><path d="M6 6l6 5 6-5"/><path d="M6 13l6 5 6-5"/></svg>
+            </button>
           </div>
 
           <div class="compose-dock-foot">
