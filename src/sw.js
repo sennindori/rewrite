@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME = 'rewrite-app-v0.4.7';
+var CACHE_NAME = 'rewrite-app-v0.4.8';
 var CORE_ASSETS = [
   './',
   './index.html',
@@ -50,9 +50,9 @@ self.addEventListener('fetch', function (event) {
   }
   if (url.origin !== self.location.origin) return;
 
-  // Network-First so updates deploy immediately, with offline cache fallback
+  // Network-First with HTTP cache revalidation so deploys reflect immediately on reload
   event.respondWith(
-    fetch(req).then(function (res) {
+    fetch(req, { cache: 'no-cache' }).then(function (res) {
       if (res && res.status === 200 && res.type === 'basic') {
         var copy = res.clone();
         caches.open(CACHE_NAME).then(function (cache) {
