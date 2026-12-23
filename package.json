@@ -1,6 +1,6 @@
 {
   "name": "rewrite-app",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "private": true,
   "description": "#RE:WRITE — GitHub Pages (PWA) & Capacitor (iOS/Android) hybrid web app",
   "engines": {

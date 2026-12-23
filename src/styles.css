@@ -64,6 +64,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overscroll-behavior-x: none;
   background-color: var(--bg);
   background-image:
     radial-gradient(at 14% 6%, rgba(56, 189, 248, 0.18) 0px, transparent 48%),

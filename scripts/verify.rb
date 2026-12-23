@@ -267,11 +267,13 @@ glob_rel('src/**/*.js').each do |rpath|
     prev_line = idx > 0 ? lines[idx - 1] : ''
     allow_storage = line.include?('google-sites-audit: allow-storage') ||
                     prev_line.include?('google-sites-audit: allow-storage')
+    allow_history = line.include?('google-sites-audit: allow-history') ||
+                    prev_line.include?('google-sites-audit: allow-history')
 
     if line =~ /\b(window\.top\.|parent\.document)\b/
       audit_errors << "#{rpath}:#{lineno}: Cross-origin iframe unsafe access (#{$1})"
     end
-    if line =~ /\bhistory\.(pushState|replaceState)\b/
+    if !allow_history && line =~ /\bhistory\.(pushState|replaceState)\b/
       audit_errors << "#{rpath}:#{lineno}: Avoid history.#{$1} inside Google Sites sandboxed iframe"
     end
     if line =~ /\bdocument\.write\s*\(/

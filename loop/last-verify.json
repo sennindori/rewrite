@@ -1,13 +1,13 @@
 {
-  "verified_at": "2026-12-23T01:00:05+00:00",
-  "iteration": 172,
+  "verified_at": "2026-12-23T03:32:31+00:00",
+  "iteration": 174,
   "status": "passed",
   "all_passed": true,
   "gates": {
     "build": {
       "status": "pass",
-      "bytes": 713333,
-      "message": "[WEB BUILD OK] dist/web/ (29 files ready for GitHub Pages & Capacitor, stamp=1ccb019-20261223005943) | [BUILD OK] dist/google-sites-embed.html (696.61 KB, 713333 bytes)\n  Inlined: src/styles.css, src/lib/safe-storage.js, src/lib/tag-engine.js, src/lib/plan-entitlements.js, src/lib/persona-store.js, src/lib/templates-store.js, src/lib/text-io.js, src/lib/ai-prompt.js, src/lib/location-helper.js, src/lib/native-bridge.js, src/lib/qr-encoder.js, src/lib/qr-share.js, src/lib/qr-decoder.js, src/lib/sns-image.js, src/lib/zabun-craft.js, src/lib/gem-ledger.js, src/lib/compose-drum.js, src/lib/drum-sound.js, src/lib/durable-store.js, src/app.js, src/assets/app-icon.jpg"
+      "bytes": 716029,
+      "message": "[WEB BUILD OK] dist/web/ (29 files ready for GitHub Pages & Capacitor, stamp=edb83e3-20261223033209) | [BUILD OK] dist/google-sites-embed.html (699.25 KB, 716029 bytes)\n  Inlined: src/styles.css, src/lib/safe-storage.js, src/lib/tag-engine.js, src/lib/plan-entitlements.js, src/lib/persona-store.js, src/lib/templates-store.js, src/lib/text-io.js, src/lib/ai-prompt.js, src/lib/location-helper.js, src/lib/native-bridge.js, src/lib/qr-encoder.js, src/lib/qr-share.js, src/lib/qr-decoder.js, src/lib/sns-image.js, src/lib/zabun-craft.js, src/lib/gem-ledger.js, src/lib/compose-drum.js, src/lib/drum-sound.js, src/lib/durable-store.js, src/app.js, src/assets/app-icon.jpg"
     },
     "js_syntax": {
       "status": "pass",

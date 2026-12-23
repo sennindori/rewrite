@@ -196,3 +196,5 @@
 | 2026-12-23T00:35:41+00:00 | 170 | passed | pass | pass | pass | pass | 699.69 KB | All gates passed |
 | 2026-12-23T00:58:34+00:00 | 171 | blocked_needs_human | pass | pass | pass | fail | 701.7 KB | google_sites_audit: Bundle size 701.7 KB exceeds limit 700.0 KB |
 | 2026-12-23T01:00:05+00:00 | 172 | passed | pass | pass | pass | pass | 696.61 KB | All gates passed |
+| 2026-12-23T03:31:51+00:00 | 173 | blocked_needs_human | pass | pass | pass | fail | 699.18 KB | google_sites_audit: src/app.js:7140: Avoid history.pushState inside Google Sites |
+| 2026-12-23T03:32:31+00:00 | 174 | passed | pass | pass | pass | pass | 699.25 KB | All gates passed |

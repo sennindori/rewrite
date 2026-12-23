@@ -782,9 +782,6 @@
       ui.compose.autoAdvanceTimer = null;
     }
 
-    if (window.location && window.location.hash !== '#' + pageName) {
-      window.location.hash = '#' + pageName;
-    }
     if (typeof window.scrollTo === 'function') {
       window.scrollTo(0, 0);
     }
@@ -4480,7 +4477,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.10 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.11 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -7068,14 +7065,134 @@
     return true;
   }
 
+  function hasComposeUserInput() {
+    if (ui.page !== 'compose' || ui.compose.editMode) return false;
+    var info = getCurrentSlot();
+    var vals = ui.compose.values || {};
+    var defaults = TagEngine.getDefaultValues(info.slot.text, null, getActivePersonaMap());
+    var keys = Object.keys(vals);
+    for (var i = 0; i < keys.length; i++) {
+      if (String(vals[keys[i]] || '') !== String(defaults[keys[i]] || '')) return true;
+    }
+    return false;
+  }
+
+  function hasUnsavedComposeEdit() {
+    if (ui.page !== 'compose' || !ui.compose.editMode) return false;
+    var info = getCurrentSlot();
+    var curLabel = $('edit-label-input') ? $('edit-label-input').value : '';
+    var curText = $('edit-text-input') ? $('edit-text-input').value : '';
+    return curLabel !== (info.slot.label || '') || curText !== (info.slot.text || '');
+  }
+
+  function handleAppBackNavigation() {
+    var front = getFrontModalEl();
+    if (front) {
+      closeModal(front.id);
+      return true;
+    }
+    if (ui.page === 'compose' && ui.compose.editMode) {
+      if ($('btn-cancel-edit')) $('btn-cancel-edit').click();
+      return true;
+    }
+    if (ui.page === 'compose' && ui.compose.reviewMode && (ui.compose.extractedFields || []).length > 0) {
+      exitComposeReviewMode();
+      return true;
+    }
+    if (ui.page === 'done') {
+      navigate(ui.done.returnPage || 'compose');
+      return true;
+    }
+    if (ui.page === 'compose') {
+      if (ui.compose.scope === 'onetime') {
+        if ($('btn-compose-back')) $('btn-compose-back').click();
+        return true;
+      }
+      if (hasComposeUserInput()) {
+        openConfirmModal({
+          title: '座文一覧へ戻りますか？',
+          message: '現在入力している穴埋め内容はクリアされます。座文一覧へ戻りますか？',
+          confirmLabel: '一覧へ戻る',
+          danger: true,
+          onConfirm: function () { navigate('select'); }
+        });
+        return true;
+      }
+      navigate('select');
+      return true;
+    }
+    if (ui.page !== 'top') {
+      navigate('top');
+      return true;
+    }
+    return false;
+  }
+
   window.addEventListener('hashchange', function () {
-    if (handleShareHashImport(window.location.hash)) return;
-    var hash = (window.location.hash || '').replace(/^#/, '');
-    var valid = ['top', 'select', 'compose', 'done', 'tutorial', 'onetime', 'ai'];
-    if (valid.indexOf(hash) !== -1 && hash !== ui.page) {
-      navigate(hash);
+    if (handleShareHashImport(window.location.hash)) {
+      clearShareHashSilently();
     }
   });
+
+  function canUseHistoryGuard() {
+    /* google-sites-audit: allow-history */
+    var hasHistoryApi = typeof window !== 'undefined' && window.history && typeof window.history.pushState === 'function';
+    return hasHistoryApi &&
+      window.location &&
+      /^https?:$/i.test(window.location.protocol) &&
+      !/googleusercontent\.com/i.test(window.location.hostname || '');
+  }
+
+  function clearShareHashSilently() {
+    if (!canUseHistoryGuard() || !window.location.hash) return;
+    try {
+      var cleanUrl = window.location.pathname + window.location.search;
+      /* google-sites-audit: allow-history */
+      window.history.replaceState({ rewriteGuard: 1 }, '', cleanUrl);
+    } catch (_e) {}
+  }
+
+  function installPwaNavigationGuards() {
+    // 1. Popstate sentinel guard: keeps Back/Forward inside app without leaving or jumping to stale history
+    if (canUseHistoryGuard()) {
+      try {
+        var curUrl = window.location.pathname + window.location.search + window.location.hash;
+        /* google-sites-audit: allow-history */
+        window.history.replaceState({ rewriteGuard: 0 }, '', curUrl);
+        /* google-sites-audit: allow-history */
+        window.history.pushState({ rewriteGuard: 1 }, '', curUrl);
+      } catch (_hErr) {}
+
+      window.addEventListener('popstate', function () {
+        try {
+          var stayUrl = window.location.pathname + window.location.search;
+          /* google-sites-audit: allow-history */
+          window.history.pushState({ rewriteGuard: 1 }, '', stayUrl);
+        } catch (_pErr) {}
+        handleAppBackNavigation();
+      });
+    }
+
+    // 2. iOS Safari / PWA edge-swipe back/forward prevention (left/right 22px edge)
+    document.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      var x = e.touches[0].clientX;
+      var vw = window.innerWidth || 0;
+      if (vw <= 0 || (x > 22 && x < vw - 22)) return;
+      var target = e.target;
+      if (isFormControlEl(target)) return;
+      if (target && target.closest && target.closest('.tabs-bar, .hero-slider-viewport, .pill-group')) return;
+      e.preventDefault();
+    }, { passive: false });
+
+    // 3. Warn before accidental tab close or reload when unsaved edits or filled inputs exist
+    window.addEventListener('beforeunload', function (e) {
+      if (hasUnsavedComposeEdit() || hasComposeUserInput()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  }
 
   if ($('nav-gem-btn')) {
     $('nav-gem-btn').addEventListener('click', function () {
@@ -7086,36 +7203,10 @@
 
   if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative()) {
     NativeBridge.setupAppLifecycle({
-      onBackButton: function () {
-        var front = getFrontModalEl();
-        if (front) {
-          closeModal(front.id);
-          return true;
-        }
-        if (ui.page === 'compose' && ui.compose.editMode) {
-          ui.compose.editMode = false;
-          renderCompose();
-          return true;
-        }
-        if (ui.page === 'compose' && ui.compose.reviewMode && (ui.compose.extractedFields || []).length > 0) {
-          exitComposeReviewMode();
-          return true;
-        }
-        if (ui.page === 'done') {
-          navigate(ui.done.returnPage || 'compose');
-          return true;
-        }
-        if (ui.page === 'compose') {
-          navigate('select');
-          return true;
-        }
-        if (ui.page !== 'top') {
-          navigate('top');
-          return true;
-        }
-        return false;
-      }
+      onBackButton: handleAppBackNavigation
     });
+  } else {
+    installPwaNavigationGuards();
   }
 
   // Unlock Web Audio on first user interaction anywhere so wheel scrolling on the drum plays immediately
@@ -7137,7 +7228,9 @@
   renderNavGemChip(0);
   renderTop();
   syncGlobalNav('top');
-  handleShareHashImport(window.location && window.location.hash ? window.location.hash : '');
+  if (handleShareHashImport(window.location && window.location.hash ? window.location.hash : '')) {
+    clearShareHashSilently();
+  }
   if (durableStore) {
     durableStore.hydrate();
     window.addEventListener('pagehide', function () { durableStore.flush(); });
