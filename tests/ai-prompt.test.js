@@ -1,8 +1,9 @@
 load('src/lib/ai-prompt.js');
 
-test('AiPrompt: builds conversion prompt aligned with latest Ver.0.4.20 TagEngine rules', function () {
+test('AiPrompt: builds conversion prompt aligned with latest Ver.0.4.21 TagEngine rules', function () {
   var withSource = AiPrompt.buildAiConvertPrompt('佐藤様、お世話になっております。明日の会議の件です。');
   assert.ok(withSource.indexOf('#RE:WRITE') !== -1);
+  assert.ok(withSource.indexOf('※「ジェム」とは、座文の中に埋め込む') !== -1);
   assert.ok(withSource.indexOf('#形式[オンライン/対面/電話]') !== -1);
   assert.ok(withSource.indexOf('#募集条件[A/B]') !== -1);
   assert.ok(withSource.indexOf('#総額/#人数[0,桁]') !== -1);
