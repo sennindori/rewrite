@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "current_task": "#RE:WRITE Ver.0.4.17 TOP「⭐お気に入り」＆選択画面「⭐タブ」（定型・マイ横断）追加＋通常タブ番号順固定",
-  "iteration": 187,
+  "current_task": "#RE:WRITE Ver.0.4.18 定型・マイ・⭐タブのカウント表示をすべて登録件数に統一",
+  "iteration": 188,
   "consecutive_same_error": 0,
   "last_error_signature": null,
-  "last_verified_at": "2026-12-24T09:07:38+00:00",
+  "last_verified_at": "2026-12-24T09:14:22+00:00",
   "gates": {
     "build": "pass",
     "js_syntax": "pass",
     "unit_tests": "pass",
     "google_sites_audit": "pass"
   },
-  "bundle_bytes": 753091
+  "bundle_bytes": 753060
 }

@@ -1275,8 +1275,8 @@
     var maxMyTabs = getMaxMyTabs();
     var addCheck = PlanEntitlements.canAddMyTab(storeState.myTabs.length, planState);
 
-    $('scope-preset-count').textContent = String(storeState.presetTabs.length);
-    $('scope-my-count').textContent = storeState.myTabs.length + '/' + maxMyTabs;
+    $('scope-preset-count').textContent = String(presetSlotTotal);
+    $('scope-my-count').textContent = String(mySlotTotal);
     if ($('scope-fav-count')) $('scope-fav-count').textContent = String(favItems.length);
     $('btn-scope-preset').classList.toggle('active', isPresetScope);
     $('btn-scope-preset').setAttribute('aria-selected', isPresetScope ? 'true' : 'false');
@@ -4773,7 +4773,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.17 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.18 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
