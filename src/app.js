@@ -3240,10 +3240,9 @@
       onSwapCalc: function (calcStart) {
         var swapped = TagEngine.swapCalcOperands(slot.text, calcStart);
         if (swapped !== slot.text) {
-          if (isPreset) {
-            // Keep preset immutable: only swap in current session preview
+          if (isPreset || isOnetime || isContact) {
             ui.compose.overrideTemplate = swapped;
-            showToast('表示上の前後を入れ替えました（定型タブ原本は保持）');
+            showToast(isPreset ? '表示上の前後を入れ替えました（定型タブ原本は保持）' : '計算式の前後を入れ替えました');
           } else {
             storeState.myTabs = TemplatesStore.updateSlot(storeState.myTabs, tab.id, ui.compose.slotIdx, slot.label, swapped);
             storeState.tabs = storeState.myTabs;
@@ -4773,7 +4772,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.21 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.22 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 

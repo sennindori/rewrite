@@ -1459,21 +1459,45 @@
       }
     }
 
-    // Apply #法人格 before/after reordering when adjacent to a variable tag
+    // Apply #法人格 before/after reordering when adjacent to a company tag (var / persona / choice)
+    // Supports single space, multiple spaces, full-width space, no space, and both "#法人格 #会社名" & "#会社名 #法人格"
+    function isCorpTargetPiece(piece) {
+      return Boolean(
+        piece &&
+        piece.type === 'tag' &&
+        (piece.kind === 'var' || piece.kind === 'persona' || piece.kind === 'choice')
+      );
+    }
+    function isHorizontalSpacePiece(piece) {
+      return Boolean(piece && piece.type === 'text' && /^[ \u3000]+$/.test(piece.text));
+    }
     for (var p = 0; p < pieces.length; p++) {
       if (pieces[p].type === 'tag' && pieces[p].kind === 'corp') {
         var corpPiece = pieces[p];
+        // Case A: #法人格 followed by (optional spaces) + target tag
         var nextIdx = p + 1;
-        var hasSpaceSep =
-          nextIdx < pieces.length && pieces[nextIdx].type === 'text' && pieces[nextIdx].text === ' ';
-        var targetIdx = hasSpaceSep ? p + 2 : p + 1;
-        if (targetIdx < pieces.length && pieces[targetIdx].type === 'tag' && (pieces[targetIdx].kind === 'var' || pieces[targetIdx].kind === 'persona')) {
-          var targetPiece = pieces[targetIdx];
-          if (hasSpaceSep) pieces[nextIdx].text = '';
+        var hasSpaceAfter = nextIdx < pieces.length && isHorizontalSpacePiece(pieces[nextIdx]);
+        var targetAfterIdx = hasSpaceAfter ? p + 2 : p + 1;
+        if (targetAfterIdx < pieces.length && isCorpTargetPiece(pieces[targetAfterIdx])) {
+          var targetPiece = pieces[targetAfterIdx];
+          if (hasSpaceAfter) pieces[nextIdx].text = '';
           if (corpPos === 'after') {
             pieces[p] = targetPiece;
-            pieces[targetIdx] = corpPiece;
-            p = targetIdx;
+            pieces[targetAfterIdx] = corpPiece;
+            p = targetAfterIdx;
+          }
+          continue;
+        }
+        // Case B: target tag followed by (optional spaces) + #法人格
+        var prevIdx = p - 1;
+        var hasSpaceBefore = prevIdx >= 0 && isHorizontalSpacePiece(pieces[prevIdx]);
+        var targetBeforeIdx = hasSpaceBefore ? p - 2 : p - 1;
+        if (targetBeforeIdx >= 0 && isCorpTargetPiece(pieces[targetBeforeIdx])) {
+          var prevTarget = pieces[targetBeforeIdx];
+          if (hasSpaceBefore) pieces[prevIdx].text = '';
+          if (corpPos === 'before') {
+            pieces[targetBeforeIdx] = corpPiece;
+            pieces[p] = prevTarget;
           }
         }
       }

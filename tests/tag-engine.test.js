@@ -427,3 +427,22 @@ test('TagEngine: absorbs single trailing half-width delimiter space into gem tok
   assert.equal(tokens[7].delimiterSpace, undefined);
   assert.equal(tokens[8].raw, '  残り');
 });
+
+test('TagEngine: #法人格 before/after swap works with double/full-width spaces, reverse order, and choice tags', function () {
+  var cases = [
+    '#法人格 #会社名',
+    '#法人格  #会社名',
+    '#法人格\u3000#会社名',
+    '#会社名 #法人格',
+    '#会社名  #法人格',
+    '#法人格#会社名'
+  ];
+  for (var i = 0; i < cases.length; i++) {
+    var beforeRes = TagEngine.renderTemplate(cases[i], { 法人格: '株式会社', __corpPos: 'before', 会社名: 'テスト' });
+    var afterRes = TagEngine.renderTemplate(cases[i], { 法人格: '株式会社', __corpPos: 'after', 会社名: 'テスト' });
+    assert.equal(beforeRes.text, '株式会社テスト', 'before failed for: ' + cases[i]);
+    assert.equal(afterRes.text, 'テスト株式会社', 'after failed for: ' + cases[i]);
+  }
+  var choiceAfter = TagEngine.renderTemplate('#法人格 #取引先[A社/B社]', { 法人格: '合同会社', __corpPos: 'after', 取引先: 'B社' });
+  assert.equal(choiceAfter.text, 'B社合同会社');
+});
