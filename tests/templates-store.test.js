@@ -453,3 +453,41 @@ test('TemplatesStore: supports star favorites pinning to top, hideEmpty, swap/cl
   assert.equal(TemplatesStore.isSlotFavorite(afterReset.favorites, 'preset-1', 1), true);
   assert.equal(TemplatesStore.isSlotFavorite(afterReset.favorites, 'mytab-1', 3), false);
 });
+
+test('TemplatesStore: getFavoriteSlots collects mixed My + Preset favorites and persists fav activeScope', function () {
+  var presets = TemplatesStore.getPresetTabs();
+  var myTabs = TemplatesStore.updateSlot(TemplatesStore.createDefaultMyTabs(), 'mytab-1', 2, '自作定例', '#名前 お疲れ様');
+
+  var favs = {};
+  favs = TemplatesStore.toggleFavorite(favs, 'preset-1', 0).favorites;
+  favs = TemplatesStore.toggleFavorite(favs, 'mytab-1', 2).favorites;
+  // Favoriting an empty slot should be ignored by getFavoriteSlots
+  favs = TemplatesStore.toggleFavorite(favs, 'mytab-1', 5).favorites;
+
+  var items = TemplatesStore.getFavoriteSlots(presets, myTabs, favs);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].scope, 'my');
+  assert.equal(items[0].tabId, 'mytab-1');
+  assert.equal(items[0].slotIdx, 2);
+  assert.equal(items[0].slot.label, '自作定例');
+  assert.equal(items[1].scope, 'preset');
+  assert.equal(items[1].tabId, 'preset-1');
+  assert.equal(items[1].slotIdx, 0);
+
+  var backing = {};
+  var mockStorage = {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(backing, k) ? backing[k] : null; },
+    setItem: function (k, v) { backing[k] = String(v); },
+    removeItem: function (k) { delete backing[k]; }
+  };
+  var safe = SafeStorage.createRaw(mockStorage);
+  var st = TemplatesStore.loadAll(safe);
+  st.activeScope = 'fav';
+  st.favorites = favs;
+  TemplatesStore.saveAll(safe, st);
+
+  var reloaded = TemplatesStore.loadAll(safe);
+  assert.equal(reloaded.activeScope, 'fav');
+  assert.equal(TemplatesStore.isSlotFavorite(reloaded.favorites, 'preset-1', 0), true);
+  assert.equal(TemplatesStore.isSlotFavorite(reloaded.favorites, 'mytab-1', 2), true);
+});

@@ -1237,12 +1237,14 @@
     var toggled = TemplatesStore.toggleFavorite(storeState.favorites, tabId, slotIdx);
     storeState.favorites = toggled.favorites;
     persistStore();
-    showToast(toggled.isFavorite ? '★ お気に入りに登録しました（最上部に固定）' : 'お気に入りを解除しました');
+    showToast(toggled.isFavorite ? '⭐タブに登録しました' : '⭐タブから解除しました');
     renderSelect();
   }
 
   function renderSelect() {
     var isMyScope = storeState.activeScope === 'my';
+    var isFavScope = storeState.activeScope === 'fav';
+    var isPresetScope = !isMyScope && !isFavScope;
     if (!isMyScope && ui.reorderMode) {
       ui.reorderMode = false;
       ui.swapSourceIdx = null;
@@ -1268,20 +1270,28 @@
         }
       }
     }
+    var favItems = TemplatesStore.getFavoriteSlots(storeState.presetTabs, storeState.myTabs, storeState.favorites);
 
     var maxMyTabs = getMaxMyTabs();
     var addCheck = PlanEntitlements.canAddMyTab(storeState.myTabs.length, planState);
 
     $('scope-preset-count').textContent = String(storeState.presetTabs.length);
     $('scope-my-count').textContent = storeState.myTabs.length + '/' + maxMyTabs;
-    $('btn-scope-preset').classList.toggle('active', !isMyScope);
-    $('btn-scope-preset').setAttribute('aria-selected', !isMyScope ? 'true' : 'false');
+    if ($('scope-fav-count')) $('scope-fav-count').textContent = String(favItems.length);
+    $('btn-scope-preset').classList.toggle('active', isPresetScope);
+    $('btn-scope-preset').setAttribute('aria-selected', isPresetScope ? 'true' : 'false');
     $('btn-scope-my').classList.toggle('active', isMyScope);
     $('btn-scope-my').setAttribute('aria-selected', isMyScope ? 'true' : 'false');
+    if ($('btn-scope-fav')) {
+      $('btn-scope-fav').classList.toggle('active', isFavScope);
+      $('btn-scope-fav').setAttribute('aria-selected', isFavScope ? 'true' : 'false');
+    }
 
-    $('select-count-pill').textContent = isMyScope
-      ? 'マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ（' + mySlotTotal + '件）'
-      : '定型 ' + storeState.presetTabs.length + 'タブ / ' + presetSlotTotal + '件';
+    $('select-count-pill').textContent = isFavScope
+      ? '⭐タブ（' + favItems.length + '件）'
+      : (isMyScope
+        ? 'マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ（' + mySlotTotal + '件）'
+        : '定型 ' + storeState.presetTabs.length + 'タブ / ' + presetSlotTotal + '件');
 
     // Show My-Tab toolbar directly below scope switcher only when My Tabs is active
     $('my-tab-toolbar').hidden = !isMyScope;
@@ -1293,7 +1303,7 @@
     $('btn-quick-add-tab').title = addCheck.allowed
       ? 'マイタブを追加'
       : 'マイタブ枠を増やす（Proプラン準備中）';
-    $('preset-readonly-bar').hidden = isMyScope;
+    $('preset-readonly-bar').hidden = !isPresetScope;
 
     var query = ui.searchQuery.trim();
     $('btn-clear-search').hidden = !query;
@@ -1302,17 +1312,6 @@
 
     if (query) {
       var hits = TemplatesStore.searchAllSlots(storeState.presetTabs, storeState.myTabs, query);
-      // Pin favorited search hits to the top while preserving relative order
-      var favHits = [];
-      var normHits = [];
-      for (var fh = 0; fh < hits.length; fh++) {
-        if (TemplatesStore.isSlotFavorite(storeState.favorites, hits[fh].tabId, hits[fh].slotIdx)) {
-          favHits.push(hits[fh]);
-        } else {
-          normHits.push(hits[fh]);
-        }
-      }
-      hits = favHits.concat(normHits);
       $('search-results-count').textContent = '「' + query + '」の検索結果：' + hits.length + '件（定型・マイ横断）';
       var resGrid = $('search-results-grid');
       clearEl(resGrid);
@@ -1349,9 +1348,70 @@
       return;
     }
 
+    var tabbar = $('tabbar');
+    if (tabbar && tabbar.parentElement) {
+      tabbar.parentElement.hidden = isFavScope;
+    }
+
+    $('btn-select-reorder').setAttribute('aria-pressed', ui.reorderMode ? 'true' : 'false');
+    $('reorder-banner').hidden = !(isMyScope && ui.reorderMode);
+    $('btn-select-delete').setAttribute('aria-pressed', ui.deleteMode ? 'true' : 'false');
+    $('delete-mode-banner').hidden = !(isMyScope && ui.deleteMode);
+
+    var grid = $('slot-grid');
+    clearEl(grid);
+
+    if (isFavScope) {
+      $('select-delete-confirm').hidden = true;
+      if (favItems.length === 0) {
+        var emptyBox = document.createElement('div');
+        emptyBox.className = 'fav-empty-card';
+        var emptyTitle = document.createElement('div');
+        emptyTitle.className = 'fav-empty-title';
+        emptyTitle.textContent = '⭐タブにはまだ座文がありません';
+        var emptyDesc = document.createElement('p');
+        emptyDesc.className = 'fav-empty-desc';
+        emptyDesc.textContent = '定型タブやマイタブでよく使う座文カードの左上「☆」をタップすると、ここにまとめてすぐ呼び出せるようになります。';
+        var goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.className = 'btn btn-soft btn-sm';
+        goBtn.textContent = '定型タブから探す';
+        goBtn.addEventListener('click', function () {
+          storeState.activeScope = 'preset';
+          persistStore();
+          renderSelect();
+        });
+        emptyBox.appendChild(emptyTitle);
+        emptyBox.appendChild(emptyDesc);
+        emptyBox.appendChild(goBtn);
+        grid.appendChild(emptyBox);
+        return;
+      }
+
+      for (var fi = 0; fi < favItems.length; fi++) {
+        (function (item) {
+          var badgePrefix = item.scope === 'my' ? '[マイ] ' : '[定型] ';
+          var card = buildSlotCard({
+            slot: item.slot,
+            slotIdx: item.slotIdx,
+            tabBadge: badgePrefix + item.tabName,
+            isFavorite: true,
+            onToggleFavorite: function () {
+              handleToggleSlotFavorite(item.tabId, item.slotIdx);
+            },
+            draggable: false
+          });
+          card.addEventListener('click', function () {
+            openCompose(item.scope, item.tabId, item.slotIdx, false);
+          });
+          grid.appendChild(card);
+        })(favItems[fi]);
+      }
+      return;
+    }
+
     var scopeList = getScopeTabs(storeState.activeScope);
     var activeTab = getActiveTab();
-    var tabbar = $('tabbar');
     clearEl(tabbar);
 
     for (var i = 0; i < scopeList.length; i++) {
@@ -1379,11 +1439,6 @@
       })(scopeList[i]);
     }
 
-    $('btn-select-reorder').setAttribute('aria-pressed', ui.reorderMode ? 'true' : 'false');
-    $('reorder-banner').hidden = !(isMyScope && ui.reorderMode);
-    $('btn-select-delete').setAttribute('aria-pressed', ui.deleteMode ? 'true' : 'false');
-    $('delete-mode-banner').hidden = !(isMyScope && ui.deleteMode);
-
     var delConfirmEl = $('select-delete-confirm');
     if (isMyScope && ui.deleteMode && ui.pendingDeleteSlotIdx !== null) {
       var targetDelSlot = activeTab.slots[ui.pendingDeleteSlotIdx];
@@ -1399,12 +1454,10 @@
       delConfirmEl.hidden = true;
     }
 
-    var grid = $('slot-grid');
-    clearEl(grid);
-
+    // Normal Preset/My tabs keep fixed [1]..[20] slot order so spatial memory & My-Tab reorder stay intact
     var orderedIndices = TemplatesStore.getOrderedSlotIndices(activeTab, storeState.favorites, {
       hideEmpty: !isMyScope,
-      disableFavoriteSort: isMyScope && ui.reorderMode
+      disableFavoriteSort: true
     });
 
     for (var oi = 0; oi < orderedIndices.length; oi++) {
@@ -4720,7 +4773,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.16 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.17 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5776,6 +5829,30 @@
     persistStore();
     renderSelect();
   });
+  if ($('btn-scope-fav')) {
+    $('btn-scope-fav').addEventListener('click', function () {
+      storeState.activeScope = 'fav';
+      ui.reorderMode = false;
+      ui.deleteMode = false;
+      ui.swapSourceIdx = null;
+      ui.pendingDeleteSlotIdx = null;
+      persistStore();
+      renderSelect();
+    });
+  }
+  if ($('btn-top-favorites')) {
+    $('btn-top-favorites').addEventListener('click', function () {
+      storeState.activeScope = 'fav';
+      ui.searchQuery = '';
+      if ($('select-search-input')) $('select-search-input').value = '';
+      ui.reorderMode = false;
+      ui.deleteMode = false;
+      ui.swapSourceIdx = null;
+      ui.pendingDeleteSlotIdx = null;
+      persistStore();
+      navigate('select');
+    });
+  }
   $('select-search-input').addEventListener('input', function () {
     ui.searchQuery = $('select-search-input').value;
     renderSelect();

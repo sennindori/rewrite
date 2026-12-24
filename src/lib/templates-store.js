@@ -1087,13 +1087,42 @@
     return favIndices.concat(restIndices);
   }
 
+  function getFavoriteSlots(presetTabs, myTabs, favorites) {
+    var favs = sanitizeFavorites(favorites);
+    var out = [];
+    function collect(list, scope) {
+      var arr = Array.isArray(list) ? list : [];
+      for (var t = 0; t < arr.length; t++) {
+        var tab = arr[t];
+        var slots = Array.isArray(tab.slots) ? tab.slots : [];
+        for (var s = 0; s < slots.length; s++) {
+          var slot = slots[s];
+          if (!slot || (!slot.label && !slot.text)) continue;
+          if (isSlotFavorite(favs, tab.id, s)) {
+            out.push({
+              scope: scope,
+              tabId: tab.id,
+              tabName: tab.name,
+              slotIdx: s,
+              slot: slot
+            });
+          }
+        }
+      }
+    }
+    collect(myTabs, 'my');
+    collect(presetTabs, 'preset');
+    return out;
+  }
+
   function loadAll(storage) {
     var presetTabs = getPresetTabs();
     var myTabs = sanitizeTabs(storage.get(STORAGE_KEYS.tabs, null));
     var rawActive = storage.getRaw ? storage.getRaw(STORAGE_KEYS.activeTab, '') : storage.get(STORAGE_KEYS.activeTab, '');
     var cleanedActive = String(rawActive || '').replace(/^"|"$/g, '');
     var rawScope = storage.getRaw ? storage.getRaw(STORAGE_KEYS.activeScope, '') : storage.get(STORAGE_KEYS.activeScope, '');
-    var activeScope = String(rawScope || '').replace(/^"|"$/g, '') === 'my' ? 'my' : 'preset';
+    var cleanedScope = String(rawScope || '').replace(/^"|"$/g, '');
+    var activeScope = cleanedScope === 'my' ? 'my' : (cleanedScope === 'fav' ? 'fav' : 'preset');
 
     var activePresetTabId = presetTabs[0].id;
     var activeMyTabId = myTabs[0].id;
@@ -1125,12 +1154,13 @@
     var myTabs = Array.isArray(state.myTabs) ? state.myTabs : (Array.isArray(state.tabs) ? state.tabs : createDefaultMyTabs());
     storage.set(STORAGE_KEYS.tabs, myTabs);
     var activeId = state.activeScope === 'my' ? (state.activeMyTabId || myTabs[0].id) : (state.activePresetTabId || 'preset-1');
+    var scopeVal = state.activeScope === 'my' ? 'my' : (state.activeScope === 'fav' ? 'fav' : 'preset');
     if (storage.setRaw) {
       storage.setRaw(STORAGE_KEYS.activeTab, activeId);
-      storage.setRaw(STORAGE_KEYS.activeScope, state.activeScope === 'my' ? 'my' : 'preset');
+      storage.setRaw(STORAGE_KEYS.activeScope, scopeVal);
     } else {
       storage.set(STORAGE_KEYS.activeTab, activeId);
-      storage.set(STORAGE_KEYS.activeScope, state.activeScope === 'my' ? 'my' : 'preset');
+      storage.set(STORAGE_KEYS.activeScope, scopeVal);
     }
     storage.set(STORAGE_KEYS.varHistory, state.varHistory);
     storage.set(STORAGE_KEYS.extModules, state.extModules);
@@ -1431,6 +1461,7 @@
     clearFavoriteForSlot: clearFavoriteForSlot,
     clearFavoritesForTab: clearFavoritesForTab,
     getOrderedSlotIndices: getOrderedSlotIndices,
+    getFavoriteSlots: getFavoriteSlots,
     loadAll: loadAll,
     saveAll: saveAll,
     addTab: addTab,
