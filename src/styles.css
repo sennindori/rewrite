@@ -7687,4 +7687,24 @@ body.modal-open .done-dock {
   font-weight: 700;
 }
 
+.top-copyright {
+  margin-top: 18px;
+  padding: 6px 12px 12px;
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #64748b);
+  opacity: 0.85;
+}
+
+.stepper-btn.has-step-label {
+  width: auto;
+  min-width: 54px;
+  padding: 0 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
 

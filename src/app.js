@@ -1873,11 +1873,16 @@
           var stepRow = document.createElement('div');
           stepRow.className = 'stepper-control';
 
+          var stepVal = field.step || 1;
+          var decimals = String(stepVal).indexOf('.') !== -1 ? String(stepVal).split('.')[1].length : 0;
+          var hasCustomStep = stepVal !== 1;
+          var stepLabel = hasCustomStep ? String(stepVal) : '';
+
           var minusBtn = document.createElement('button');
           minusBtn.type = 'button';
-          minusBtn.className = 'stepper-btn';
-          minusBtn.setAttribute('aria-label', field.key + ' を減らす');
-          minusBtn.textContent = '−';
+          minusBtn.className = hasCustomStep ? 'stepper-btn has-step-label' : 'stepper-btn';
+          minusBtn.setAttribute('aria-label', field.key + ' を ' + stepVal + ' 減らす');
+          minusBtn.textContent = '−' + stepLabel;
 
           var numInput = document.createElement('input');
           numInput.id = inputId;
@@ -1889,12 +1894,9 @@
 
           var plusBtn = document.createElement('button');
           plusBtn.type = 'button';
-          plusBtn.className = 'stepper-btn';
-          plusBtn.setAttribute('aria-label', field.key + ' を増やす');
-          plusBtn.textContent = '＋';
-
-          var stepVal = field.step || 1;
-          var decimals = String(stepVal).indexOf('.') !== -1 ? String(stepVal).split('.')[1].length : 0;
+          plusBtn.className = hasCustomStep ? 'stepper-btn has-step-label' : 'stepper-btn';
+          plusBtn.setAttribute('aria-label', field.key + ' を ' + stepVal + ' 増やす');
+          plusBtn.textContent = '＋' + stepLabel;
 
           function bumpNumber(delta) {
             var cur = parseFloat(String(values[field.key] || field.defaultValue || '0').replace(/,/g, ''));
@@ -4919,7 +4921,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.30 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.31 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
