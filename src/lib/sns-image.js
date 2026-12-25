@@ -1388,7 +1388,7 @@
     }
 
     // 2. Microprint security border lines (top & bottom inside inner border)
-    var microUnit = '• RE:WRITE AUTHENTIC ZABUN SECURITY REPORT • VERIFIED ORIGINAL ';
+    var microUnit = '• SENNINDORI GEM LABORATORY(SGL) AUTHENTIC ZABUN REPORT • VERIFIED ORIGINAL ';
     var microLine = microUnit + microUnit + microUnit + microUnit + microUnit;
     ctx.font = '600 7px ui-monospace, Menlo, Consolas, monospace';
     ctx.fillStyle = microFill;
@@ -1450,18 +1450,17 @@
     ctx.stroke();
 
     // Subtle central watermark typography
-    ctx.font = '700 ' + Math.max(14, Math.round(maxR * 0.16)) + 'px "Hiragino Mincho ProN", Georgia, serif';
-    ctx.fillStyle = isDark ? 'rgba(232, 197, 107, 0.07)' : 'rgba(158, 125, 62, 0.075)';
+    ctx.font = '700 ' + Math.max(16, Math.round(maxR * 0.19)) + 'px "Hiragino Mincho ProN", Georgia, serif';
+    ctx.fillStyle = isDark ? 'rgba(232, 197, 107, 0.075)' : 'rgba(158, 125, 62, 0.08)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('RE:WRITE', cx, cy - maxR * 0.08);
-    ctx.font = '600 ' + Math.max(9, Math.round(maxR * 0.085)) + 'px ui-monospace, Menlo, monospace';
-    ctx.fillText('AUTHENTIC SECURITY PAPER', cx, cy + maxR * 0.12);
+    ctx.fillText('SGL', cx, cy - maxR * 0.08);
+    ctx.font = '600 ' + Math.max(8, Math.round(maxR * 0.072)) + 'px ui-monospace, Menlo, monospace';
+    ctx.fillText('SENNINDORI GEM LABORATORY', cx, cy + maxR * 0.12);
     ctx.restore();
   }
 
   function drawHologramUserId(ctx, x, y, w, h, userId, theme, isWide) {
-    var sansFont = '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif';
     var monoFont = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
     var r = 6;
     var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
@@ -1510,7 +1509,7 @@
     ctx.fillStyle = band2;
     ctx.fillRect(x, y, w, h);
 
-    // Subtle security micro-dots on left prism emblem area
+    // Subtle security prism emblem on left
     var ex = x + 15;
     var ey = y + h / 2;
     var er = isWide ? 6.5 : 7.5;
@@ -1539,19 +1538,15 @@
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // 4. High-contrast embossed security label + User ID text
-    ctx.textAlign = 'left';
+    // 4. High-contrast embossed User ID text only (no label)
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    var labelX = x + 29;
-    ctx.font = '800 ' + (isWide ? 8 : 9) + 'px ' + sansFont;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';
-    ctx.fillText('HOLOGRAM ID', labelX, y + h / 2 - (isWide ? 4.5 : 5.5));
-
-    ctx.font = '800 ' + (isWide ? 11.5 : 13) + 'px ' + monoFont;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.fillText(userId, labelX + 0.6, y + h / 2 + (isWide ? 5.6 : 6.6));
+    var textCenterX = x + 24 + (w - 28) / 2;
+    ctx.font = '800 ' + (isWide ? 12.5 : 14) + 'px ' + monoFont;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.74)';
+    ctx.fillText(userId, textCenterX + 0.6, y + h / 2 + 1.1);
     ctx.fillStyle = '#0F172A';
-    ctx.fillText(userId, labelX, y + h / 2 + (isWide ? 5 : 6));
+    ctx.fillText(userId, textCenterX, y + h / 2 + 0.5);
     ctx.restore();
   }
 
@@ -1717,7 +1712,7 @@
       ctx.fillText(label, cx, yPos);
     }
 
-    drawFoilText('RE:WRITE', cy - outerR * 0.05, '800 ' + mainSize + 'px ' + sansFont);
+    drawFoilText('SGL', cy - outerR * 0.05, '800 ' + Math.round(mainSize * 1.35) + 'px ' + sansFont);
     drawFoilText('CERTIFIED', cy + outerR * 0.22, '800 ' + subSize + 'px ' + sansFont);
     drawFoilText('★ AUTHENTIC ★', cy + outerR * 0.44, '700 ' + microSize + 'px ' + sansFont);
 
@@ -1830,12 +1825,12 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = gold;
     ctx.font = '700 ' + (layout.isWide ? 24 : (layout.isSquare ? 30 : 34)) + 'px ' + serifFont;
-    ctx.fillText('RE:WRITE® ZABUN IDENTIFICATION REPORT', w / 2, curY);
+    ctx.fillText('Sennindori Gem Laboratory(SGL)', w / 2, curY);
 
     curY += layout.isWide ? 26 : 34;
     ctx.fillStyle = ink;
     ctx.font = '700 ' + (layout.isWide ? 16 : 21) + 'px ' + sansFont;
-    ctx.fillText('座文鑑別書 / TEXT SETTING REPORT', w / 2, curY);
+    ctx.fillText('座文鑑別書 / ZABUN IDENTIFICATION REPORT', w / 2, curY);
 
     // 4. Metadata Strip (Report No, Date, Classification, Decorative Barcode)
     var d = nowDate || new Date();
@@ -2042,7 +2037,7 @@
     ctx.font = '700 13px ' + sansFont;
     ctx.fillStyle = gold;
     ctx.fillText(
-      (layout.truncated ? '...（以下省略）  •  ' : '') + '#RE:WRITE • REPORT FOR TEXT ARCHIVE AND SUSTAINABILITY',
+      (layout.truncated ? '...（以下省略）  •  ' : '') + 'Sennindori Gem Laboratory(SGL) • #RE:WRITE',
       w / 2 - (layout.isWide ? 24 : 30),
       h - pad - 18
     );
