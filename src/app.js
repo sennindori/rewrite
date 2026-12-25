@@ -4919,7 +4919,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.29 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.30 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -7175,7 +7175,7 @@
   $('btn-tutorial-save').addEventListener('click', function () {
     var step = TemplatesStore.TUTORIAL_STEPS[ui.tutorial.stepIdx];
     markTutorialCompleted(ui.tutorial.stepIdx);
-    saveTemplateToEmptySlot('体験:' + step.title.replace(/^\d+\.\s*/, ''), ui.tutorial.template);
+    saveTemplateToEmptySlot('基本:' + step.title.replace(/^\d+\.\s*/, ''), ui.tutorial.template);
   });
 
   // One-time bindings
