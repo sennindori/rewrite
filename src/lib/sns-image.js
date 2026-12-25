@@ -1032,13 +1032,19 @@
       ctx.restore();
     }
 
-    // 2. Translucent luminous glass body (matches .drum-gem.is-active rgba(..., 0.28))
+    // 2. Translucent luminous glass body (richer jewel backing on light themes when phenomenon uses white text)
     ctx.save();
     traceRoundedRect(ctx, x, y, w, h, radius);
-    var fillAlpha = isDarkSurface ? (phenomenon ? 0.38 : 0.28) : (phenomenon ? 0.28 : 0.18);
     var bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
-    bodyGrad.addColorStop(0, 'rgba(' + gl.fill + ', ' + (fillAlpha + 0.06).toFixed(2) + ')');
-    bodyGrad.addColorStop(1, 'rgba(' + gl.fill + ', ' + fillAlpha.toFixed(2) + ')');
+    if (!isDarkSurface && phenomenon) {
+      bodyGrad.addColorStop(0, g.table || ('rgba(' + gl.fill + ', 0.86)'));
+      bodyGrad.addColorStop(1, g.base || ('rgba(' + gl.fill + ', 0.94)'));
+      ctx.globalAlpha = 0.88;
+    } else {
+      var fillAlpha = isDarkSurface ? (phenomenon ? 0.38 : 0.28) : 0.18;
+      bodyGrad.addColorStop(0, 'rgba(' + gl.fill + ', ' + (fillAlpha + 0.06).toFixed(2) + ')');
+      bodyGrad.addColorStop(1, 'rgba(' + gl.fill + ', ' + fillAlpha.toFixed(2) + ')');
+    }
     ctx.fillStyle = bodyGrad;
     ctx.fill();
     ctx.restore();
@@ -1329,12 +1335,13 @@
       ctx.restore();
     }
 
-    // 6. Crisp text (#FFFFFF on dark matching .drum-gem.is-active, deep jewel-ink on light)
+    // 6. Crisp text (always #FFFFFF when optical phenomenon is active or on dark surface; deep jewel-ink on standard light)
     ctx.save();
     ctx.font = pillFont;
-    ctx.fillStyle = isDarkSurface ? '#FFFFFF' : g.dark;
-    ctx.shadowColor = isDarkSurface ? 'rgba(0, 0, 0, 0.58)' : 'rgba(255, 255, 255, 0.90)';
-    ctx.shadowBlur = isDarkSurface ? 3 : 3.5;
+    var useWhiteText = isDarkSurface || Boolean(phenomenon);
+    ctx.fillStyle = useWhiteText ? '#FFFFFF' : g.dark;
+    ctx.shadowColor = useWhiteText ? 'rgba(0, 0, 0, 0.62)' : 'rgba(255, 255, 255, 0.90)';
+    ctx.shadowBlur = useWhiteText ? 3.5 : 3.5;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText(text, x + PILL_PAD_X, y + h / 2 + 1);
