@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "current_task": "#RE:WRITE Ver.0.5.2 設定画面にユーザーID確認カード＆ワンタップコピーを追加",
-  "iteration": 207,
+  "current_task": "#RE:WRITE Ver.0.5.3 設定画面の初期化セクションに「お気に入りをすべて解除」を追加",
+  "iteration": 208,
   "consecutive_same_error": 0,
   "last_error_signature": null,
-  "last_verified_at": "2026-12-25T08:12:25+00:00",
+  "last_verified_at": "2026-12-25T08:29:29+00:00",
   "gates": {
     "build": "pass",
     "js_syntax": "pass",
     "unit_tests": "pass",
     "google_sites_audit": "pass"
   },
-  "bundle_bytes": 792729
+  "bundle_bytes": 795675
 }

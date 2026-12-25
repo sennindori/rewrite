@@ -1610,6 +1610,28 @@
     return nextState;
   }
 
+  function clearAllFavorites(storage, currentState) {
+    var presetTabs = currentState && Array.isArray(currentState.presetTabs) ? currentState.presetTabs : getPresetTabs();
+    var myTabs = currentState && Array.isArray(currentState.myTabs) ? currentState.myTabs : createDefaultMyTabs();
+    var nextState = {
+      presetTabs: presetTabs,
+      myTabs: myTabs,
+      tabs: myTabs,
+      activeScope: currentState && currentState.activeScope === 'my' ? 'my' : (currentState && currentState.activeScope === 'fav' ? 'fav' : 'preset'),
+      activePresetTabId: currentState && currentState.activePresetTabId ? currentState.activePresetTabId : presetTabs[0].id,
+      activeMyTabId: currentState && currentState.activeMyTabId ? currentState.activeMyTabId : myTabs[0].id,
+      activeTabId: currentState && currentState.activeTabId ? currentState.activeTabId : presetTabs[0].id,
+      varHistory: currentState && currentState.varHistory ? sanitizeVarHistory(currentState.varHistory) : {},
+      extModules: currentState && currentState.extModules ? sanitizeExtModules(currentState.extModules) : createDefaultExtModules(),
+      favorites: {},
+      qrFavorites: []
+    };
+    if (storage) {
+      saveAll(storage, nextState);
+    }
+    return nextState;
+  }
+
   root.TemplatesStore = {
     STORAGE_KEYS: STORAGE_KEYS,
     MAX_TABS: MAX_TABS,
@@ -1662,6 +1684,7 @@
     searchAllSlots: searchAllSlots,
     resetToDefaults: resetMyTabs,
     resetMyTabs: resetMyTabs,
-    clearVarHistory: clearVarHistory
+    clearVarHistory: clearVarHistory,
+    clearAllFavorites: clearAllFavorites
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

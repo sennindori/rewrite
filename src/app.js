@@ -4927,7 +4927,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.5.2 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.5.3 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5960,6 +5960,40 @@
     showToast('入力履歴チップをすべてクリアしました');
     if (ui.page === 'compose') renderCompose();
   });
+  if ($('btn-settings-clear-favorites')) {
+    $('btn-settings-clear-favorites').addEventListener('click', function () {
+      $('confirm-clear-history').hidden = true;
+      $('confirm-reset-defaults').hidden = true;
+      var totalFavs = TemplatesStore.countTotalFavorites(storeState.favorites, storeState.qrFavorites);
+      if (totalFavs === 0) {
+        showToast('⭐タブに登録されている座文はありません');
+        return;
+      }
+      var qrCount = Array.isArray(storeState.qrFavorites) ? storeState.qrFavorites.length : 0;
+      var detail = qrCount > 0
+        ? '⭐タブに登録されている全 ' + totalFavs + ' 件を解除します。\n※QRから取り込んだ⭐座文（' + qrCount + '件）は完全に削除されます。\n（定型タブ・マイタブの元の座文はそのまま残ります）'
+        : '⭐タブに登録されている全 ' + totalFavs + ' 件を解除します。\n（定型タブ・マイタブの元の座文はそのまま残ります）';
+      openConfirmModal({
+        title: 'お気に入りをすべて解除しますか？',
+        message: detail,
+        confirmLabel: 'すべて解除する',
+        danger: true,
+        onConfirm: function () {
+          storeState = TemplatesStore.clearAllFavorites(storage, storeState);
+          persistStore();
+          closeModal('settings-modal');
+          showToast('お気に入りをすべて解除しました');
+          if (ui.page === 'compose' && ui.compose && ui.compose.scope === 'qr') {
+            navigate('select');
+          } else if (ui.page === 'compose') {
+            renderCompose();
+          } else if (ui.page === 'select') {
+            renderSelect();
+          }
+        }
+      });
+    });
+  }
   $('btn-settings-reset-defaults').addEventListener('click', function () {
     $('confirm-clear-history').hidden = true;
     $('confirm-reset-defaults').hidden = true;

@@ -611,6 +611,27 @@ test('TemplatesStore: stores QR favorites directly without using My Tabs, enforc
   assert.equal(removed.ok, true);
   assert.equal(removed.removed, true);
   assert.equal(removed.qrFavorites.length, 0);
+
+  // clearAllFavorites clears both slot favorites and QR favorites while preserving myTabs and varHistory
+  var fullState = {
+    presetTabs: presets,
+    myTabs: TemplatesStore.updateSlot(myTabs, 'mytab-1', 0, '保持テスト', '#名前 様'),
+    activeScope: 'fav',
+    activePresetTabId: 'preset-1',
+    activeMyTabId: 'mytab-1',
+    varHistory: { 名前: ['田中'] },
+    extModules: TemplatesStore.createDefaultExtModules(),
+    favorites: { 'preset-1:0': true, 'mytab-1:0': true },
+    qrFavorites: added1.qrFavorites
+  };
+  var clearedFavState = TemplatesStore.clearAllFavorites(safe, fullState);
+  assert.equal(Object.keys(clearedFavState.favorites).length, 0);
+  assert.equal(clearedFavState.qrFavorites.length, 0);
+  assert.equal(clearedFavState.myTabs[0].slots[0].label, '保持テスト');
+  assert.deepEqual(clearedFavState.varHistory['名前'], ['田中']);
+  var reloadedAfterClear = TemplatesStore.loadAll(safe);
+  assert.equal(Object.keys(reloadedAfterClear.favorites).length, 0);
+  assert.equal(reloadedAfterClear.qrFavorites.length, 0);
 });
 
 
