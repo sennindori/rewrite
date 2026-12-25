@@ -542,3 +542,75 @@ test('TemplatesStore: enforces MAX_FAVORITES (99) cap and 9-slot My Tab vs 20-sl
   assert.equal(sanitized['preset-1:20'], undefined);
 });
 
+test('TemplatesStore: stores QR favorites directly without using My Tabs, enforces combined 99 cap, and persists safely', function () {
+  var presets = TemplatesStore.getPresetTabs();
+  var myTabs = TemplatesStore.createDefaultMyTabs();
+
+  // Add QR favorite directly (derives clean label from first line when generic title given)
+  var added1 = TemplatesStore.addQrFavorite([], 'QR読込座文', '【ランチ誘い】\n#日時 に #お店 行きませんか？', {});
+  assert.equal(added1.ok, true);
+  assert.equal(added1.alreadyExists, false);
+  assert.equal(added1.qrFavorites.length, 1);
+  assert.equal(added1.item.label, 'ランチ誘い');
+
+  // Duplicate body does not create a second entry
+  var dup = TemplatesStore.addQrFavorite(added1.qrFavorites, '別名', '【ランチ誘い】\n#日時 に #お店 行きませんか？', {});
+  assert.equal(dup.ok, true);
+  assert.equal(dup.alreadyExists, true);
+  assert.equal(dup.qrFavorites.length, 1);
+
+  // Appears in getFavoriteSlots (scope: 'qr') and searchAllSlots
+  var favItems = TemplatesStore.getFavoriteSlots(presets, myTabs, {}, added1.qrFavorites);
+  assert.equal(favItems.length, 1);
+  assert.equal(favItems[0].scope, 'qr');
+  assert.equal(favItems[0].qrId, added1.item.id);
+  var searchHits = TemplatesStore.searchAllSlots(presets, myTabs, 'ランチ誘い', added1.qrFavorites);
+  assert.equal(searchHits.length, 1);
+  assert.equal(searchHits[0].scope, 'qr');
+
+  // Combined 99-item cap across regular favorites (98) + QR favorites (1) = 99
+  var favs98 = {};
+  var cnt = 0;
+  for (var t = 1; t <= 5 && cnt < 98; t++) {
+    for (var s = 0; s < 20 && cnt < 98; s++) {
+      favs98['preset-' + t + ':' + s] = true;
+      cnt += 1;
+    }
+  }
+  assert.equal(TemplatesStore.countTotalFavorites(favs98, added1.qrFavorites), 99);
+
+  // Adding a 2nd QR favorite or another regular favorite is blocked at 99
+  var blockedQr = TemplatesStore.addQrFavorite(added1.qrFavorites, '100件目QR', '#テスト 座文', favs98);
+  assert.equal(blockedQr.ok, false);
+  assert.equal(blockedQr.limitReached, true);
+  var blockedSlot = TemplatesStore.toggleFavorite(favs98, 'mytab-1', 0, added1.qrFavorites);
+  assert.equal(blockedSlot.ok, false);
+  assert.equal(blockedSlot.limitReached, true);
+
+  // Persistence via loadAll/saveAll and preservation across resetMyTabs
+  var backing = {};
+  var mockStorage = {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(backing, k) ? backing[k] : null; },
+    setItem: function (k, v) { backing[k] = String(v); },
+    removeItem: function (k) { delete backing[k]; }
+  };
+  var safe = SafeStorage.createRaw(mockStorage);
+  var st = TemplatesStore.loadAll(safe);
+  st.qrFavorites = added1.qrFavorites;
+  TemplatesStore.saveAll(safe, st);
+
+  var reloaded = TemplatesStore.loadAll(safe);
+  assert.equal(reloaded.qrFavorites.length, 1);
+  assert.equal(reloaded.qrFavorites[0].id, added1.item.id);
+
+  var afterReset = TemplatesStore.resetMyTabs(safe, reloaded);
+  assert.equal(afterReset.qrFavorites.length, 1);
+
+  // Removing QR favorite deletes it cleanly
+  var removed = TemplatesStore.removeQrFavorite(afterReset.qrFavorites, added1.item.id);
+  assert.equal(removed.ok, true);
+  assert.equal(removed.removed, true);
+  assert.equal(removed.qrFavorites.length, 0);
+});
+
+

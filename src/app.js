@@ -1237,7 +1237,7 @@
   }
 
   function handleToggleSlotFavorite(tabId, slotIdx) {
-    var toggled = TemplatesStore.toggleFavorite(storeState.favorites, tabId, slotIdx);
+    var toggled = TemplatesStore.toggleFavorite(storeState.favorites, tabId, slotIdx, storeState.qrFavorites);
     if (toggled.limitReached) {
       showToast(toggled.error || '⭐タブは最大99件まで登録できます');
       return;
@@ -1246,6 +1246,23 @@
     persistStore();
     showToast(toggled.isFavorite ? '⭐タブに登録しました' : '⭐タブから解除しました');
     renderSelect();
+  }
+
+  function confirmRemoveQrFavorite(qrId, label, onAfter) {
+    var name = label || 'QR座文';
+    openConfirmModal({
+      title: 'QR座文を⭐タブから削除しますか？',
+      message: '「' + name + '」はQRから取り込んだ座文のため、⭐を外すと完全に削除されます。\n（残しておきたい場合は、先に「編集（マイタブ保存）」でマイタブへ保存してください）',
+      confirmLabel: '⭐を外して削除',
+      danger: true,
+      onConfirm: function () {
+        var res = TemplatesStore.removeQrFavorite(storeState.qrFavorites, qrId);
+        storeState.qrFavorites = res.qrFavorites;
+        persistStore();
+        showToast('QR座文を⭐タブから削除しました');
+        if (typeof onAfter === 'function') onAfter();
+      }
+    });
   }
 
   function renderSelect() {
@@ -1277,7 +1294,7 @@
         }
       }
     }
-    var favItems = TemplatesStore.getFavoriteSlots(storeState.presetTabs, storeState.myTabs, storeState.favorites);
+    var favItems = TemplatesStore.getFavoriteSlots(storeState.presetTabs, storeState.myTabs, storeState.favorites, storeState.qrFavorites);
 
     var maxMyTabs = getMaxMyTabs();
     var addCheck = PlanEntitlements.canAddMyTab(storeState.myTabs.length, planState);
@@ -1318,8 +1335,8 @@
     $('select-normal-wrap').hidden = Boolean(query);
 
     if (query) {
-      var hits = TemplatesStore.searchAllSlots(storeState.presetTabs, storeState.myTabs, query);
-      $('search-results-count').textContent = '「' + query + '」の検索結果：' + hits.length + '件（定型・マイ横断）';
+      var hits = TemplatesStore.searchAllSlots(storeState.presetTabs, storeState.myTabs, query, storeState.qrFavorites);
+      $('search-results-count').textContent = '「' + query + '」の検索結果：' + hits.length + '件（定型・マイ・QR横断）';
       var resGrid = $('search-results-grid');
       clearEl(resGrid);
       if (hits.length === 0) {
@@ -1330,18 +1347,28 @@
       } else {
         for (var h = 0; h < hits.length; h++) {
           (function (hit) {
-            var badgePrefix = hit.scope === 'my' ? '[マイ] ' : '[定型] ';
+            var isQrHit = hit.scope === 'qr';
+            var badgePrefix = isQrHit ? '[QR] ' : (hit.scope === 'my' ? '[マイ] ' : '[定型] ');
             var card = buildSlotCard({
               slot: hit.slot,
               slotIdx: hit.slotIdx,
               tabBadge: badgePrefix + hit.tabName,
-              isFavorite: TemplatesStore.isSlotFavorite(storeState.favorites, hit.tabId, hit.slotIdx),
+              isFavorite: isQrHit ? true : TemplatesStore.isSlotFavorite(storeState.favorites, hit.tabId, hit.slotIdx),
               onToggleFavorite: function () {
-                handleToggleSlotFavorite(hit.tabId, hit.slotIdx);
+                if (isQrHit) {
+                  confirmRemoveQrFavorite(hit.qrId, hit.slot.label, renderSelect);
+                } else {
+                  handleToggleSlotFavorite(hit.tabId, hit.slotIdx);
+                }
               },
               draggable: false
             });
             card.addEventListener('click', function () {
+              if (isQrHit) {
+                var qrItem = TemplatesStore.findQrFavoriteById(storeState.qrFavorites, hit.qrId);
+                if (qrItem) openQrFavCompose(qrItem);
+                return;
+              }
               storeState.activeScope = hit.scope;
               if (hit.scope === 'my') storeState.activeMyTabId = hit.tabId;
               else storeState.activePresetTabId = hit.tabId;
@@ -1378,7 +1405,7 @@
         emptyTitle.textContent = '⭐タブにはまだ座文がありません';
         var emptyDesc = document.createElement('p');
         emptyDesc.className = 'fav-empty-desc';
-        emptyDesc.textContent = '定型タブやマイタブでよく使う座文カードの左上「☆」をタップすると、ここにまとめてすぐ呼び出せるようになります。';
+        emptyDesc.textContent = '定型タブ・マイタブの「☆」や、QR読み取りモードで読み込んだ座文を⭐登録すると、ここに最大99件までまとめてすぐ呼び出せます。';
         var goBtn = document.createElement('button');
         goBtn.type = 'button';
         goBtn.className = 'btn btn-soft btn-sm';
@@ -1397,18 +1424,28 @@
 
       for (var fi = 0; fi < favItems.length; fi++) {
         (function (item) {
-          var badgePrefix = item.scope === 'my' ? '[マイ] ' : '[定型] ';
+          var isQrItem = item.scope === 'qr';
+          var badgePrefix = isQrItem ? '[QR] ' : (item.scope === 'my' ? '[マイ] ' : '[定型] ');
           var card = buildSlotCard({
             slot: item.slot,
             slotIdx: item.slotIdx,
             tabBadge: badgePrefix + item.tabName,
             isFavorite: true,
             onToggleFavorite: function () {
-              handleToggleSlotFavorite(item.tabId, item.slotIdx);
+              if (isQrItem) {
+                confirmRemoveQrFavorite(item.qrId, item.slot.label, renderSelect);
+              } else {
+                handleToggleSlotFavorite(item.tabId, item.slotIdx);
+              }
             },
             draggable: false
           });
           card.addEventListener('click', function () {
+            if (isQrItem) {
+              var qrObj = TemplatesStore.findQrFavoriteById(storeState.qrFavorites, item.qrId);
+              if (qrObj) openQrFavCompose(qrObj);
+              return;
+            }
             openCompose(item.scope, item.tabId, item.slotIdx, false);
           });
           grid.appendChild(card);
@@ -2243,6 +2280,58 @@
     }
   }
 
+  function openQrFavCompose(qrItem) {
+    if (!qrItem) return;
+    var cleanTpl = String(qrItem.text || '').slice(0, TemplatesStore.MAX_SLOT_TEXT);
+    var slotKey = 'qr:' + qrItem.id;
+    var roll;
+    var earnedFieldKeys;
+    var sessionFillGems;
+    if (ui.lastComposeSelection.slotKey === slotKey && ui.lastComposeSelection.phenomenonRoll) {
+      roll = ui.lastComposeSelection.phenomenonRoll;
+      earnedFieldKeys = ui.lastComposeSelection.earnedFieldKeys || Object.create(null);
+      sessionFillGems = ui.lastComposeSelection.sessionFillGems || 0;
+    } else {
+      roll = SnsImage.createPhenomenonRoll();
+      earnedFieldKeys = Object.create(null);
+      sessionFillGems = 0;
+      ui.lastComposeSelection = {
+        slotKey: slotKey,
+        phenomenonRoll: roll,
+        earnedFieldKeys: earnedFieldKeys,
+        sessionFillGems: 0
+      };
+    }
+    var initialExt = TagEngine.extractFields(cleanTpl);
+    ui.compose = {
+      scope: 'qr',
+      tabId: '__qr__',
+      slotIdx: 0,
+      qrId: qrItem.id,
+      qrLabel: qrItem.label || 'QR座文',
+      qrTemplate: cleanTpl,
+      editMode: false,
+      reviewMode: !initialExt.fields || initialExt.fields.length === 0,
+      directEdit: false,
+      directText: '',
+      overrideTemplate: null,
+      values: TagEngine.getDefaultValues(cleanTpl, null, getActivePersonaMap()),
+      phenomenonRoll: roll,
+      earnedFieldKeys: earnedFieldKeys,
+      sessionFillGems: sessionFillGems,
+      focusIdx: 0,
+      fullView: false,
+      lastFocusLine: 0,
+      autoAdvanceTimer: null,
+      extractedFields: initialExt.fields || [],
+      lastRendered: null
+    };
+    $('temp-memo-input').value = '';
+    $('temp-memo-box').hidden = true;
+    $('btn-toggle-memo').setAttribute('aria-pressed', 'false');
+    navigate('compose');
+  }
+
   function collectContactDiagnostics() {
     var isStandalone = false;
     try {
@@ -2309,6 +2398,7 @@
         scope: 'contact',
         isPreset: false,
         isOnetime: false,
+        isQrFav: false,
         isContact: true,
         tab: { id: '__contact__', name: 'お問い合わせ' },
         slot: {
@@ -2317,11 +2407,30 @@
         }
       };
     }
+    if (ui.compose.scope === 'qr') {
+      var liveQr = TemplatesStore.findQrFavoriteById(storeState.qrFavorites, ui.compose.qrId);
+      return {
+        scope: 'qr',
+        isPreset: false,
+        isOnetime: false,
+        isQrFav: true,
+        isContact: false,
+        qrId: ui.compose.qrId || (liveQr && liveQr.id) || '',
+        tab: { id: '__qr__', name: 'QR共有' },
+        slot: {
+          label: (liveQr && liveQr.label) || ui.compose.qrLabel || 'QR座文',
+          text: ui.compose.overrideTemplate !== null
+            ? ui.compose.overrideTemplate
+            : ((liveQr && liveQr.text) || ui.compose.qrTemplate || '')
+        }
+      };
+    }
     if (ui.compose.scope === 'onetime') {
       return {
         scope: 'onetime',
         isPreset: false,
         isOnetime: true,
+        isQrFav: false,
         isContact: false,
         tab: { id: '__onetime__', name: 'QR読取' },
         slot: {
@@ -2337,6 +2446,7 @@
       scope: scope,
       isPreset: scope === 'preset',
       isOnetime: false,
+      isQrFav: false,
       isContact: false,
       tab: tab,
       slot: {
@@ -3117,17 +3227,19 @@
     var slot = info.slot;
     var isPreset = info.isPreset;
     var isOnetime = Boolean(info.isOnetime);
+    var isQrFav = Boolean(info.isQrFav);
     var isContact = Boolean(info.isContact);
+    var isReadonlyOrig = isPreset || isOnetime || isQrFav;
 
     var inFocusMode = ui.page === 'compose' && !ui.compose.editMode;
     var inReviewMode = inFocusMode && Boolean(ui.compose.reviewMode);
 
     $('compose-tab-chip').textContent = isContact
       ? 'お問い合わせ'
-      : (isOnetime ? 'QR読取' : ((isPreset ? '定型: ' : 'マイ: ') + tab.name));
+      : (isQrFav ? 'QR共有' : (isOnetime ? 'QR読取' : ((isPreset ? '定型: ' : 'マイ: ') + tab.name)));
     $('compose-title').textContent = isContact
       ? '座文式お問い合わせフォーム'
-      : (isOnetime ? (slot.label || 'QR読込座文') : ('[' + (ui.compose.slotIdx + 1) + '] ' + (slot.label || '新規座文')));
+      : ((isOnetime || isQrFav) ? (slot.label || 'QR読込座文') : ('[' + (ui.compose.slotIdx + 1) + '] ' + (slot.label || '新規座文')));
     var backBtnSpans = $('btn-compose-back') ? $('btn-compose-back').querySelectorAll('span') : [];
     if (backBtnSpans.length >= 2) {
       backBtnSpans[1].textContent = isContact ? '戻る' : (isOnetime ? 'QR読取' : '一覧');
@@ -3145,9 +3257,28 @@
     $('compose-delete-confirm').hidden = true;
     $('edit-delete-confirm').hidden = true;
     var hasSlotContent = Boolean(slot.label || slot.text);
-    $('btn-compose-delete').hidden = isPreset || isOnetime || isContact || !hasSlotContent;
+    $('btn-compose-delete').hidden = isReadonlyOrig || isContact || !hasSlotContent;
     if ($('btn-enter-edit')) $('btn-enter-edit').hidden = isContact;
     if ($('btn-copy-raw')) $('btn-copy-raw').hidden = isContact;
+    var composeFavBtn = $('btn-compose-fav');
+    if (composeFavBtn) {
+      var showFavBtn = !isContact && hasSlotContent;
+      composeFavBtn.hidden = !showFavBtn;
+      if (showFavBtn) {
+        var isCurFav = false;
+        if (isQrFav) {
+          isCurFav = Boolean(TemplatesStore.findQrFavoriteById(storeState.qrFavorites, info.qrId));
+        } else if (isOnetime) {
+          isCurFav = Boolean(TemplatesStore.findQrFavoriteByText(storeState.qrFavorites, slot.text));
+        } else {
+          isCurFav = TemplatesStore.isSlotFavorite(storeState.favorites, tab.id, ui.compose.slotIdx);
+        }
+        composeFavBtn.classList.toggle('is-favorited', isCurFav);
+        composeFavBtn.setAttribute('aria-pressed', isCurFav ? 'true' : 'false');
+        if ($('btn-compose-fav-ico')) $('btn-compose-fav-ico').textContent = isCurFav ? '⭐' : '☆';
+        if ($('btn-compose-fav-label')) $('btn-compose-fav-label').textContent = isCurFav ? '登録済' : '⭐登録';
+      }
+    }
     if ($('compose-copy-label')) {
       $('compose-copy-label').textContent = isContact
         ? (ContactZabun.ENDPOINT_URL ? 'お問い合わせを送信' : '送信メニューへ')
@@ -3165,15 +3296,15 @@
 
     var editBtnLabel = $('btn-enter-edit').querySelectorAll('span')[1];
     if (editBtnLabel) {
-      editBtnLabel.textContent = (isPreset || isOnetime) ? '編集（マイタブ保存）' : '編集';
+      editBtnLabel.textContent = isReadonlyOrig ? '編集（マイタブ保存）' : '編集';
     }
 
     if (ui.compose.editMode) {
       cancelComposeAutoAdvance();
       stopDrumAnimationLoop();
-      $('edit-preset-notice').hidden = !(isPreset || isOnetime);
-      $('btn-delete-slot').hidden = isPreset || isOnetime || !hasSlotContent;
-      $('btn-save-edit').textContent = isOnetime ? 'マイタブへ保存' : (isPreset ? 'マイタブへ複製して保存' : '保存して確認へ');
+      $('edit-preset-notice').hidden = !isReadonlyOrig;
+      $('btn-delete-slot').hidden = isReadonlyOrig || !hasSlotContent;
+      $('btn-save-edit').textContent = (isOnetime || isQrFav) ? 'マイタブへ保存' : (isPreset ? 'マイタブへ複製して保存' : '保存して確認へ');
       $('edit-label-input').value = slot.label;
       $('edit-text-input').value = slot.text;
       cancelCraftUi(true);
@@ -3247,7 +3378,7 @@
       onSwapCalc: function (calcStart) {
         var swapped = TagEngine.swapCalcOperands(slot.text, calcStart);
         if (swapped !== slot.text) {
-          if (isPreset || isOnetime || isContact) {
+          if (isReadonlyOrig || isContact) {
             ui.compose.overrideTemplate = swapped;
             showToast(isPreset ? '表示上の前後を入れ替えました（定型タブ原本は保持）' : '計算式の前後を入れ替えました');
           } else {
@@ -4779,7 +4910,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.27 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.28 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -6647,8 +6778,8 @@
     var finalLabel = label || text.trim().split('\n')[0].slice(0, 14);
     var info = getCurrentSlot();
 
-    if (info.isPreset || info.isOnetime) {
-      // Preset tab & one-time zabun: save into an empty slot in My Tabs
+    if (info.isPreset || info.isOnetime || info.isQrFav) {
+      // Preset tab, QR-imported & QR-favorite zabun: save into an empty slot in My Tabs
       var copied = saveTemplateToEmptySlot(finalLabel, text);
       if (!copied) return;
       ui.compose.scope = 'my';
@@ -6663,7 +6794,7 @@
         phenomenonRoll: ui.compose.phenomenonRoll
       };
       showToast(
-        info.isOnetime
+        (info.isOnetime || info.isQrFav)
           ? 'マイタブ「' + copied.tabName + '」[' + (copied.slotIdx + 1) + ']へ保存しました'
           : 'マイタブ「' + copied.tabName + '」[' + (copied.slotIdx + 1) + ']へ複製保存しました（定型タブは変更なし）'
       );
@@ -6681,6 +6812,46 @@
     showToast('マイタブの座文を保存しました');
     renderCompose();
   });
+  if ($('btn-compose-fav')) {
+    $('btn-compose-fav').addEventListener('click', function () {
+      var info = getCurrentSlot();
+      if (info.isContact) return;
+      if (info.isQrFav) {
+        confirmRemoveQrFavorite(info.qrId, info.slot.label, function () {
+          storeState.activeScope = 'fav';
+          persistStore();
+          navigate('select');
+        });
+        return;
+      }
+      if (info.isOnetime) {
+        var existingQr = TemplatesStore.findQrFavoriteByText(storeState.qrFavorites, info.slot.text);
+        if (existingQr) {
+          confirmRemoveQrFavorite(existingQr.id, existingQr.label, renderCompose);
+          return;
+        }
+        var addedQr = TemplatesStore.addQrFavorite(storeState.qrFavorites, info.slot.label, info.slot.text, storeState.favorites);
+        if (!addedQr.ok) {
+          showToast(addedQr.error || '⭐タブに登録できませんでした');
+          return;
+        }
+        storeState.qrFavorites = addedQr.qrFavorites;
+        persistStore();
+        showToast('⭐タブに登録しました（マイタブ枠は消費しません）');
+        renderCompose();
+        return;
+      }
+      var toggled = TemplatesStore.toggleFavorite(storeState.favorites, info.tab.id, ui.compose.slotIdx, storeState.qrFavorites);
+      if (toggled.limitReached) {
+        showToast(toggled.error || '⭐タブは最大99件まで登録できます');
+        return;
+      }
+      storeState.favorites = toggled.favorites;
+      persistStore();
+      showToast(toggled.isFavorite ? '⭐タブに登録しました' : '⭐タブから解除しました');
+      renderCompose();
+    });
+  }
   $('btn-compose-delete').addEventListener('click', function () {
     var info = getCurrentSlot();
     if (info.isPreset) {

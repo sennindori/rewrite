@@ -7,7 +7,8 @@
     activeScope: 'ht_active_scope_v1',
     varHistory: 'ht_var_history_v1',
     extModules: 'ht_ext_modules_v1',
-    favorites: 'ht_favorites_v1'
+    favorites: 'ht_favorites_v1',
+    qrFavorites: 'ht_qr_favorites_v1'
   };
 
   var MAX_TABS = 10;
@@ -1035,7 +1036,117 @@
     return Boolean(favorites[makeFavoriteKey(tabId, slotIdx)]);
   }
 
-  function toggleFavorite(favorites, tabId, slotIdx) {
+  function deriveQrLabel(label, text) {
+    var trimmedLabel = String(label || '').trim();
+    if (trimmedLabel && trimmedLabel !== 'QR読込座文' && trimmedLabel !== 'ワンタイム座文') {
+      return trimmedLabel.slice(0, MAX_SLOT_LABEL);
+    }
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var cleaned = line.replace(/[#@]\S+/g, '').replace(/[【】\[\]■◆●・]/g, ' ').replace(/\s+/g, ' ').trim();
+      var candidate = cleaned.length >= 2 ? cleaned : line.replace(/\s+/g, ' ').trim();
+      if (candidate) return candidate.slice(0, MAX_SLOT_LABEL);
+    }
+    return trimmedLabel ? trimmedLabel.slice(0, MAX_SLOT_LABEL) : 'QR座文';
+  }
+
+  function sanitizeQrFavorites(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    var seenIds = Object.create(null);
+    for (var i = 0; i < raw.length; i++) {
+      if (out.length >= MAX_FAVORITES) break;
+      var item = raw[i];
+      if (!item || typeof item !== 'object') continue;
+      var text = String(item.text || '').slice(0, MAX_SLOT_TEXT);
+      if (!text.trim()) continue;
+      var id = typeof item.id === 'string' && item.id.trim()
+        ? item.id.trim()
+        : ('qrfav-' + (i + 1) + '-' + Date.now());
+      if (seenIds[id]) {
+        id = id + '-' + i;
+      }
+      seenIds[id] = true;
+      var label = deriveQrLabel(item.label, text);
+      var createdAt = Number(item.createdAt);
+      out.push({
+        id: id,
+        label: label,
+        text: text,
+        createdAt: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : Date.now()
+      });
+    }
+    return out;
+  }
+
+  function countTotalFavorites(favorites, qrFavorites) {
+    var favs = sanitizeFavorites(favorites);
+    var qrs = sanitizeQrFavorites(qrFavorites);
+    return Object.keys(favs).length + qrs.length;
+  }
+
+  function findQrFavoriteByText(qrFavorites, text) {
+    var target = String(text || '').trim();
+    if (!target) return null;
+    var list = sanitizeQrFavorites(qrFavorites);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].text.trim() === target) return list[i];
+    }
+    return null;
+  }
+
+  function findQrFavoriteById(qrFavorites, qrId) {
+    var id = String(qrId || '').trim();
+    if (!id) return null;
+    var list = sanitizeQrFavorites(qrFavorites);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function addQrFavorite(qrFavorites, label, text, favorites) {
+    var list = sanitizeQrFavorites(qrFavorites);
+    var body = String(text || '').slice(0, MAX_SLOT_TEXT);
+    if (!body.trim()) {
+      return { ok: false, error: '座文が空のため⭐タブに登録できません。', qrFavorites: list };
+    }
+    var existing = findQrFavoriteByText(list, body);
+    if (existing) {
+      return { ok: true, alreadyExists: true, item: existing, qrFavorites: list };
+    }
+    if (countTotalFavorites(favorites, list) >= MAX_FAVORITES) {
+      return {
+        ok: false,
+        limitReached: true,
+        error: '⭐タブは最大' + MAX_FAVORITES + '件まで登録できます。不要な⭐を外してから追加してください。',
+        qrFavorites: list
+      };
+    }
+    var now = Date.now();
+    var newItem = {
+      id: 'qrfav-' + now + '-' + Math.floor(Math.random() * 10000),
+      label: deriveQrLabel(label, body),
+      text: body,
+      createdAt: now
+    };
+    return { ok: true, alreadyExists: false, item: newItem, qrFavorites: [newItem].concat(list) };
+  }
+
+  function removeQrFavorite(qrFavorites, qrId) {
+    var list = sanitizeQrFavorites(qrFavorites);
+    var id = String(qrId || '').trim();
+    var next = list.filter(function (item) { return item.id !== id; });
+    return {
+      ok: true,
+      removed: next.length !== list.length,
+      qrFavorites: next
+    };
+  }
+
+  function toggleFavorite(favorites, tabId, slotIdx, qrFavorites) {
     var next = sanitizeFavorites(favorites);
     var maxSlots = getMaxSlotsForTabId(tabId);
     if (!tabId || !Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx >= maxSlots) {
@@ -1046,7 +1157,8 @@
       delete next[key];
       return { ok: true, favorites: next, isFavorite: false };
     }
-    if (Object.keys(next).length >= MAX_FAVORITES) {
+    var qrCount = Array.isArray(qrFavorites) ? sanitizeQrFavorites(qrFavorites).length : 0;
+    if (Object.keys(next).length + qrCount >= MAX_FAVORITES) {
       return {
         ok: false,
         limitReached: true,
@@ -1116,9 +1228,23 @@
     return favIndices.concat(restIndices);
   }
 
-  function getFavoriteSlots(presetTabs, myTabs, favorites) {
+  function getFavoriteSlots(presetTabs, myTabs, favorites, qrFavorites) {
     var favs = sanitizeFavorites(favorites);
+    var qrs = sanitizeQrFavorites(qrFavorites);
     var out = [];
+    for (var qi = 0; qi < qrs.length; qi++) {
+      out.push({
+        scope: 'qr',
+        tabId: '__qr__',
+        tabName: '共有座文',
+        qrId: qrs[qi].id,
+        slotIdx: qi,
+        slot: {
+          label: qrs[qi].label,
+          text: qrs[qi].text
+        }
+      });
+    }
     function collect(list, scope) {
       var arr = Array.isArray(list) ? list : [];
       for (var t = 0; t < arr.length; t++) {
@@ -1164,6 +1290,7 @@
     var varHistory = sanitizeVarHistory(storage.get(STORAGE_KEYS.varHistory, {}));
     var extModules = sanitizeExtModules(storage.get(STORAGE_KEYS.extModules, null));
     var favorites = sanitizeFavorites(storage.get(STORAGE_KEYS.favorites, {}));
+    var qrFavorites = sanitizeQrFavorites(storage.get(STORAGE_KEYS.qrFavorites, []));
 
     return {
       presetTabs: presetTabs,
@@ -1175,7 +1302,8 @@
       activeTabId: activeScope === 'my' ? activeMyTabId : activePresetTabId,
       varHistory: varHistory,
       extModules: extModules,
-      favorites: favorites
+      favorites: favorites,
+      qrFavorites: qrFavorites
     };
   }
 
@@ -1194,6 +1322,7 @@
     storage.set(STORAGE_KEYS.varHistory, state.varHistory);
     storage.set(STORAGE_KEYS.extModules, state.extModules);
     storage.set(STORAGE_KEYS.favorites, sanitizeFavorites(state.favorites));
+    storage.set(STORAGE_KEYS.qrFavorites, sanitizeQrFavorites(state.qrFavorites));
   }
 
   function addTab(tabs, name, maxTabs) {
@@ -1400,9 +1529,24 @@
     };
   }
 
-  function searchAllSlots(presetTabs, myTabs, query) {
+  function searchAllSlots(presetTabs, myTabs, query, qrFavorites) {
     var q = String(query || '').trim().toLowerCase();
     if (!q) return [];
+    var qrHits = [];
+    var qrs = sanitizeQrFavorites(qrFavorites);
+    for (var qi = 0; qi < qrs.length; qi++) {
+      var item = qrs[qi];
+      if (item.label.toLowerCase().indexOf(q) !== -1 || item.text.toLowerCase().indexOf(q) !== -1) {
+        qrHits.push({
+          scope: 'qr',
+          tabId: '__qr__',
+          tabName: '共有座文',
+          qrId: item.id,
+          slotIdx: qi,
+          slot: { label: item.label, text: item.text }
+        });
+      }
+    }
     var presetHits = searchSlots(presetTabs, q).map(function (h) {
       h.scope = 'preset';
       return h;
@@ -1411,7 +1555,7 @@
       h.scope = 'my';
       return h;
     });
-    return myHits.concat(presetHits);
+    return qrHits.concat(myHits, presetHits);
   }
 
   function resetMyTabs(storage, currentState) {
@@ -1435,7 +1579,8 @@
       activeTabId: presetTabs[0].id,
       varHistory: currentState && currentState.varHistory ? sanitizeVarHistory(currentState.varHistory) : {},
       extModules: currentState && currentState.extModules ? sanitizeExtModules(currentState.extModules) : createDefaultExtModules(),
-      favorites: keptFavs
+      favorites: keptFavs,
+      qrFavorites: sanitizeQrFavorites(currentState && currentState.qrFavorites)
     };
     if (storage) {
       saveAll(storage, nextState);
@@ -1450,13 +1595,14 @@
       presetTabs: presetTabs,
       myTabs: myTabs,
       tabs: myTabs,
-      activeScope: currentState && currentState.activeScope === 'my' ? 'my' : 'preset',
+      activeScope: currentState && currentState.activeScope === 'my' ? 'my' : (currentState && currentState.activeScope === 'fav' ? 'fav' : 'preset'),
       activePresetTabId: currentState && currentState.activePresetTabId ? currentState.activePresetTabId : presetTabs[0].id,
       activeMyTabId: currentState && currentState.activeMyTabId ? currentState.activeMyTabId : myTabs[0].id,
       activeTabId: currentState && currentState.activeTabId ? currentState.activeTabId : presetTabs[0].id,
       varHistory: {},
       extModules: currentState && currentState.extModules ? sanitizeExtModules(currentState.extModules) : createDefaultExtModules(),
-      favorites: sanitizeFavorites(currentState && currentState.favorites)
+      favorites: sanitizeFavorites(currentState && currentState.favorites),
+      qrFavorites: sanitizeQrFavorites(currentState && currentState.qrFavorites)
     };
     if (storage) {
       saveAll(storage, nextState);
@@ -1487,6 +1633,13 @@
     sanitizeExtModules: sanitizeExtModules,
     makeFavoriteKey: makeFavoriteKey,
     sanitizeFavorites: sanitizeFavorites,
+    sanitizeQrFavorites: sanitizeQrFavorites,
+    deriveQrLabel: deriveQrLabel,
+    countTotalFavorites: countTotalFavorites,
+    findQrFavoriteByText: findQrFavoriteByText,
+    findQrFavoriteById: findQrFavoriteById,
+    addQrFavorite: addQrFavorite,
+    removeQrFavorite: removeQrFavorite,
     isSlotFavorite: isSlotFavorite,
     toggleFavorite: toggleFavorite,
     swapFavoritesForTab: swapFavoritesForTab,

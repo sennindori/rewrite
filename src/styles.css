@@ -7676,3 +7676,15 @@ body.modal-open .done-dock {
   }
 }
 
+.compose-fav-btn {
+  gap: 4px;
+}
+
+.compose-fav-btn.is-favorited {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border-color: #f59e0b;
+  color: #92400e;
+  font-weight: 700;
+}
+
+
