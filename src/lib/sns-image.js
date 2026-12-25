@@ -1825,12 +1825,12 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = gold;
     ctx.font = '700 ' + (layout.isWide ? 24 : (layout.isSquare ? 30 : 34)) + 'px ' + serifFont;
-    ctx.fillText('Sennindori Gem Laboratory(SGL)', w / 2, curY);
+    ctx.fillText('ZABUN IDENTIFICATION REPORT', w / 2, curY);
 
     curY += layout.isWide ? 26 : 34;
     ctx.fillStyle = ink;
     ctx.font = '700 ' + (layout.isWide ? 16 : 21) + 'px ' + sansFont;
-    ctx.fillText('座文鑑別書 / ZABUN IDENTIFICATION REPORT', w / 2, curY);
+    ctx.fillText('座文鑑別書', w / 2, curY);
 
     // 4. Metadata Strip (Report No, Date, Classification, Decorative Barcode)
     var d = nowDate || new Date();
@@ -2038,14 +2038,14 @@
     ctx.fillStyle = gold;
     ctx.fillText(
       (layout.truncated ? '...（以下省略）  •  ' : '') + 'Sennindori Gem Laboratory(SGL) • #RE:WRITE',
-      w / 2 - (layout.isWide ? 24 : 30),
+      w / 2 - (layout.isWide ? 36 : 48),
       h - pad - 18
     );
 
     var isDarkCert = Boolean(theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal'));
-    var sealR = layout.isWide ? 26 : 36;
-    var sealCx = innerR - sealR - 4;
-    var sealCy = h - pad - sealR - 6;
+    var sealR = layout.isWide ? 39 : 54;
+    var sealCx = innerR - sealR + 4;
+    var sealCy = h - pad - sealR - 4;
     drawGoldFoilStamp(ctx, sealCx, sealCy, sealR, isDarkCert);
     ctx.textAlign = 'left';
 
