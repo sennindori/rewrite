@@ -2117,19 +2117,21 @@
 
     var titleText = String(opts.title || '共有用 #座文 QR').trim().slice(0, 24);
     var charCount = Number(opts.charCount) || 0;
+    var issueDate = opts.now instanceof Date ? opts.now : new Date();
+    var pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
+    var issueDateText = '発行日 ' + issueDate.getFullYear() + '/' + pad2(issueDate.getMonth() + 1) + '/' + pad2(issueDate.getDate());
+
     ctx.font = '700 28px ' + fontFamily;
     ctx.fillStyle = theme.textColor;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText(titleText, cardX + 44, cardY + 54);
 
-    if (charCount > 0) {
-      ctx.font = '600 22px ' + fontFamily;
-      ctx.fillStyle = theme.mutedColor;
-      ctx.textAlign = 'right';
-      ctx.fillText('座文 ' + charCount + '文字', cardX + cardW - 44, cardY + 54);
-      ctx.textAlign = 'left';
-    }
+    ctx.font = '600 21px ' + fontFamily;
+    ctx.fillStyle = theme.mutedColor;
+    ctx.textAlign = 'right';
+    ctx.fillText(issueDateText, cardX + cardW - 44, cardY + 54);
+    ctx.textAlign = 'left';
 
     var qrAreaTop = cardY + headerH;
     var qrAreaH = cardH - headerH - footerH;
@@ -2175,7 +2177,10 @@
     ctx.fillStyle = theme.mutedColor;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillText('カメラで読み取って座文を取得', cardX + 44, footerTopY + 38);
+    var footerLeftText = charCount > 0
+      ? 'カメラで読み取って座文を取得（' + charCount + '文字）'
+      : 'カメラで読み取って座文を取得';
+    ctx.fillText(footerLeftText, cardX + 44, footerTopY + 38);
 
     ctx.font = '700 22px ' + fontFamily;
     ctx.textAlign = 'right';
