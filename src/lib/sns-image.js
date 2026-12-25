@@ -1314,8 +1314,31 @@
     var teeth = 28;
     var outerR = radius;
     var innerToothR = radius * 0.91;
+    var ringCutR = radius * 0.79;
 
-    function traceSerratedSeal() {
+    function createFoilGradient() {
+      var g = ctx.createLinearGradient(cx - outerR, cy - outerR * 0.85, cx + outerR, cy + outerR * 0.85);
+      if (isDarkSurface) {
+        g.addColorStop(0.00, '#FFF8CC');
+        g.addColorStop(0.18, '#EBC55E');
+        g.addColorStop(0.36, '#A67818');
+        g.addColorStop(0.50, '#FFF4B8');
+        g.addColorStop(0.68, '#8D610E');
+        g.addColorStop(0.85, '#E4B94B');
+        g.addColorStop(1.00, '#FFF5BC');
+      } else {
+        g.addColorStop(0.00, '#F6DF89');
+        g.addColorStop(0.18, '#C8992E');
+        g.addColorStop(0.35, '#865D0E');
+        g.addColorStop(0.49, '#FCE99B');
+        g.addColorStop(0.66, '#7C530A');
+        g.addColorStop(0.84, '#CFA034');
+        g.addColorStop(1.00, '#F5DC82');
+      }
+      return g;
+    }
+
+    function traceSerratedRingPath() {
       ctx.beginPath();
       for (var i = 0; i < teeth * 2; i++) {
         var r = i % 2 === 0 ? outerR : innerToothR;
@@ -1326,116 +1349,132 @@
         else ctx.lineTo(px, py);
       }
       ctx.closePath();
+      // Cut out interior circle (evenodd) so paper grain & guilloche show through
+      ctx.moveTo(cx + ringCutR, cy);
+      ctx.arc(cx, cy, ringCutR, 0, Math.PI * 2, true);
+      ctx.closePath();
     }
 
-    ctx.save();
-    // 1. Embossed drop shadow on certificate paper
-    ctx.shadowColor = isDarkSurface ? 'rgba(0, 0, 0, 0.65)' : 'rgba(92, 63, 12, 0.36)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetX = 2.5;
-    ctx.shadowOffsetY = 3.5;
+    var foilGrad = createFoilGradient();
+    var debossShadow = isDarkSurface ? 'rgba(0, 0, 0, 0.55)' : 'rgba(92, 62, 10, 0.28)';
+    var foilEdge = isDarkSurface ? 'rgba(120, 82, 12, 0.65)' : 'rgba(110, 74, 10, 0.55)';
+    var highlightBevel = isDarkSurface ? 'rgba(255, 252, 224, 0.55)' : 'rgba(255, 250, 215, 0.72)';
 
-    // 2. Multi-stop hot-stamped metallic gold foil gradient
-    traceSerratedSeal();
-    var foilGrad = ctx.createLinearGradient(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
-    foilGrad.addColorStop(0.00, '#FFF8C9');
-    foilGrad.addColorStop(0.18, '#ECC65A');
-    foilGrad.addColorStop(0.36, '#9B6F14');
-    foilGrad.addColorStop(0.52, '#FCE484');
-    foilGrad.addColorStop(0.70, '#7B5309');
-    foilGrad.addColorStop(0.86, '#E2B643');
-    foilGrad.addColorStop(1.00, '#FFF2AE');
-    ctx.fillStyle = foilGrad;
-    ctx.fill();
+    ctx.save();
+
+    // 1. Subtle recessed foil impression (flush into paper, NOT a floating sticker shadow)
+    ctx.save();
+    ctx.translate(0.5, 0.7);
+    traceSerratedRingPath();
+    ctx.fillStyle = debossShadow;
+    ctx.fill('evenodd');
     ctx.restore();
 
-    // 3. Crisp metallic rim highlight & recessed inner ring
+    // 2. Outer serrated hot-stamped gold foil wreath (hollow interior = transparent!)
+    traceSerratedRingPath();
+    ctx.fillStyle = foilGrad;
+    ctx.fill('evenodd');
+
+    // Specular metallic sheen clipped strictly to the outer gold foil ring
     ctx.save();
-    traceSerratedSeal();
-    ctx.strokeStyle = '#6E4A08';
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-
-    // Clip inside seal for specular foil glare & concentric embossing
-    traceSerratedSeal();
-    ctx.clip();
-
-    // Radial brushed-metal sheen
-    var radSheen = ctx.createRadialGradient(cx - outerR * 0.28, cy - outerR * 0.28, outerR * 0.08, cx, cy, outerR);
-    radSheen.addColorStop(0, 'rgba(255, 253, 232, 0.52)');
-    radSheen.addColorStop(0.55, 'rgba(255, 235, 160, 0.05)');
-    radSheen.addColorStop(1, 'rgba(90, 58, 4, 0.28)');
-    ctx.fillStyle = radSheen;
-    ctx.fillRect(cx - outerR, cy - outerR, outerR * 2, outerR * 2);
-
-    // Diagonal sharp specular foil reflection band
-    var glare = ctx.createLinearGradient(cx - outerR * 0.9, cy - outerR * 0.3, cx + outerR * 0.5, cy + outerR * 0.8);
+    traceSerratedRingPath();
+    ctx.clip('evenodd');
+    var glare = ctx.createLinearGradient(cx - outerR * 0.9, cy - outerR * 0.35, cx + outerR * 0.55, cy + outerR * 0.8);
     glare.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
     glare.addColorStop(0.42, 'rgba(255, 255, 255, 0)');
-    glare.addColorStop(0.50, 'rgba(255, 255, 255, 0.58)');
+    glare.addColorStop(0.50, 'rgba(255, 255, 255, 0.52)');
     glare.addColorStop(0.58, 'rgba(255, 255, 255, 0)');
     glare.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = glare;
     ctx.fillRect(cx - outerR, cy - outerR, outerR * 2, outerR * 2);
+    ctx.restore();
 
-    // Inner embossed rings (dark deboss + bright bevel)
+    // Crisp hairline foil edge on outer & inner ring borders
     ctx.beginPath();
-    ctx.arc(cx, cy, outerR * 0.78, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(84, 54, 6, 0.65)';
-    ctx.lineWidth = 1.4;
+    for (var t = 0; t < teeth * 2; t++) {
+      var tr = t % 2 === 0 ? outerR : innerToothR;
+      var ta = (t * Math.PI) / teeth - Math.PI / 2;
+      var tx = cx + Math.cos(ta) * tr;
+      var ty = cy + Math.sin(ta) * tr;
+      if (t === 0) ctx.moveTo(tx, ty);
+      else ctx.lineTo(tx, ty);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = foilEdge;
+    ctx.lineWidth = 0.75;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(cx - 0.6, cy - 0.6, outerR * 0.76, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255, 251, 220, 0.62)';
-    ctx.lineWidth = 0.8;
+    ctx.arc(cx, cy, ringCutR, 0, Math.PI * 2);
+    ctx.strokeStyle = foilEdge;
+    ctx.lineWidth = 0.85;
     ctx.stroke();
 
-    // Guilloche dotted inner circle
+    // 3. Very faint translucent golden luster veil inside (12% opacity so paper stays clearly visible)
+    var innerVeil = ctx.createRadialGradient(cx - outerR * 0.2, cy - outerR * 0.2, outerR * 0.06, cx, cy, ringCutR);
+    innerVeil.addColorStop(0, isDarkSurface ? 'rgba(255, 240, 175, 0.08)' : 'rgba(232, 195, 96, 0.10)');
+    innerVeil.addColorStop(0.72, isDarkSurface ? 'rgba(218, 170, 56, 0.04)' : 'rgba(212, 168, 58, 0.05)');
+    innerVeil.addColorStop(1, isDarkSurface ? 'rgba(250, 215, 110, 0.14)' : 'rgba(184, 134, 24, 0.14)');
     ctx.beginPath();
-    ctx.setLineDash([2.2, 2.2]);
-    ctx.arc(cx, cy, outerR * 0.67, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(92, 60, 8, 0.52)';
-    ctx.lineWidth = 0.9;
+    ctx.arc(cx, cy, ringCutR, 0, Math.PI * 2);
+    ctx.fillStyle = innerVeil;
+    ctx.fill();
+
+    // 4. Open concentric hot-stamped gold foil inner rings (paper visible between rings)
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR * 0.72, 0, Math.PI * 2);
+    ctx.strokeStyle = foilGrad;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.setLineDash([2.0, 2.4]);
+    ctx.arc(cx, cy, outerR * 0.64, 0, Math.PI * 2);
+    ctx.strokeStyle = foilGrad;
+    ctx.lineWidth = 0.95;
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Top small diamond crest inside gold foil
-    var dSize = outerR * 0.14;
-    var dy = cy - outerR * 0.38;
+    // 5. Open-cut faceted diamond crest stamped in gold foil (transparent center)
+    var dSize = outerR * 0.135;
+    var dy = cy - outerR * 0.40;
     ctx.beginPath();
     ctx.moveTo(cx, dy - dSize);
     ctx.lineTo(cx + dSize * 0.85, dy);
     ctx.lineTo(cx, dy + dSize);
     ctx.lineTo(cx - dSize * 0.85, dy);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 250, 214, 0.86)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(84, 54, 6, 0.72)';
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = foilGrad;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Debossed / embossed gold typography
+    // Tiny foil star glint at diamond center
+    ctx.beginPath();
+    ctx.arc(cx, dy, Math.max(1.2, outerR * 0.03), 0, Math.PI * 2);
+    ctx.fillStyle = foilGrad;
+    ctx.fill();
+
+    // 6. Hot-stamped gold foil typography directly on paper (with crisp micro-deboss relief)
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    var mainSize = Math.max(8, Math.round(outerR * 0.25));
-    var subSize = Math.max(6.5, Math.round(outerR * 0.175));
+    var mainSize = Math.max(8, Math.round(outerR * 0.245));
+    var subSize = Math.max(6.5, Math.round(outerR * 0.17));
+    var microSize = Math.max(5.5, Math.round(outerR * 0.125));
 
-    ctx.font = '800 ' + mainSize + 'px ' + sansFont;
-    ctx.fillStyle = 'rgba(255, 252, 224, 0.75)';
-    ctx.fillText('RE:WRITE', cx + 0.6, cy - outerR * 0.04 + 0.7);
-    ctx.fillStyle = '#4A2F04';
-    ctx.fillText('RE:WRITE', cx, cy - outerR * 0.04);
+    function drawFoilText(label, yPos, fontSpec) {
+      ctx.font = fontSpec;
+      ctx.fillStyle = debossShadow;
+      ctx.fillText(label, cx + 0.55, yPos + 0.7);
+      ctx.fillStyle = highlightBevel;
+      ctx.fillText(label, cx - 0.3, yPos - 0.35);
+      ctx.fillStyle = foilGrad;
+      ctx.fillText(label, cx, yPos);
+    }
 
-    ctx.font = '800 ' + subSize + 'px ' + sansFont;
-    ctx.fillStyle = 'rgba(255, 252, 224, 0.72)';
-    ctx.fillText('CERTIFIED', cx + 0.5, cy + outerR * 0.23 + 0.6);
-    ctx.fillStyle = '#563706';
-    ctx.fillText('CERTIFIED', cx, cy + outerR * 0.23);
+    drawFoilText('RE:WRITE', cy - outerR * 0.05, '800 ' + mainSize + 'px ' + sansFont);
+    drawFoilText('CERTIFIED', cy + outerR * 0.22, '800 ' + subSize + 'px ' + sansFont);
+    drawFoilText('★ AUTHENTIC ★', cy + outerR * 0.44, '700 ' + microSize + 'px ' + sansFont);
 
-    ctx.font = '700 ' + Math.max(5.5, Math.round(outerR * 0.13)) + 'px ' + sansFont;
-    ctx.fillStyle = 'rgba(86, 55, 6, 0.78)';
-    ctx.fillText('★ AUTHENTIC ★', cx, cy + outerR * 0.45);
     ctx.restore();
   }
 
