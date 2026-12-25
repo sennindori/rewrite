@@ -20,7 +20,7 @@
       <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
         <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
         <span class="brand-name">#RE:WRITE</span>
-        <span class="brand-ver">0.4.31</span>
+        <span class="brand-ver">0.4.32</span>
       </button>
 
       <nav class="nav-pills" aria-label="画面切替">
@@ -244,22 +244,6 @@
         </button>
       </div>
 
-      <!-- My-Tab Management Toolbar (directly below scope switcher) -->
-      <div id="my-tab-toolbar" class="my-tab-toolbar" hidden>
-        <button type="button" id="btn-select-reorder" class="btn btn-ghost btn-sm" aria-pressed="false">
-          <span class="btn-ico" data-icon="sort"></span>
-          <span>並替</span>
-        </button>
-        <button type="button" id="btn-select-delete" class="btn btn-danger-ghost btn-sm" aria-pressed="false">
-          <span class="btn-ico" data-icon="trash"></span>
-          <span>削除</span>
-        </button>
-        <button type="button" id="btn-select-tabs" class="btn btn-ghost btn-sm">
-          <span class="btn-ico" data-icon="sliders"></span>
-          <span>タブ管理</span>
-        </button>
-      </div>
-
       <!-- Instant Cross-Tab Search -->
       <div class="search-bar">
         <span class="search-ico" data-icon="search"></span>
@@ -296,6 +280,22 @@
           </button>
           <button type="button" id="btn-quick-add-tab" class="tab-add-btn" aria-label="タブを追加" title="タブを追加">
             <span data-icon="plus"></span>
+          </button>
+        </div>
+
+        <!-- My-Tab Management Toolbar (between tab bar and slot grid) -->
+        <div id="my-tab-toolbar" class="my-tab-toolbar" hidden>
+          <button type="button" id="btn-select-reorder" class="btn btn-ghost btn-sm" aria-pressed="false">
+            <span class="btn-ico" data-icon="sort"></span>
+            <span>並替</span>
+          </button>
+          <button type="button" id="btn-select-delete" class="btn btn-danger-ghost btn-sm" aria-pressed="false">
+            <span class="btn-ico" data-icon="trash"></span>
+            <span>削除</span>
+          </button>
+          <button type="button" id="btn-select-tabs" class="btn btn-ghost btn-sm">
+            <span class="btn-ico" data-icon="sliders"></span>
+            <span>タブ管理</span>
           </button>
         </div>
 
