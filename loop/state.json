@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "current_task": "#RE:WRITE Ver.0.5.1 光学効果発生ジェムの文字色を全テーマで白文字統一（白地は高発色宝石ボディで視認性確保）",
-  "iteration": 206,
+  "current_task": "#RE:WRITE Ver.0.5.2 設定画面にユーザーID確認カード＆ワンタップコピーを追加",
+  "iteration": 207,
   "consecutive_same_error": 0,
   "last_error_signature": null,
-  "last_verified_at": "2026-12-25T07:51:05+00:00",
+  "last_verified_at": "2026-12-25T08:12:25+00:00",
   "gates": {
     "build": "pass",
     "js_syntax": "pass",
     "unit_tests": "pass",
     "google_sites_audit": "pass"
   },
-  "bundle_bytes": 790969
+  "bundle_bytes": 792729
 }

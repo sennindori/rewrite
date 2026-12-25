@@ -4917,11 +4917,17 @@
       'マイタブ ' + storeState.myTabs.length + '/' + maxMyTabs + ' ・ ペルソナ ' + personaState.personas.length + '/' + maxPersonas;
     $('settings-persona-quota').textContent =
       personaState.personas.length + ' / ' + maxPersonas + ' 件';
+    var certUserId = (typeof SnsImage !== 'undefined' && typeof SnsImage.getOrCreateUserId === 'function')
+      ? SnsImage.getOrCreateUserId(storage)
+      : '未発行';
+    if ($('settings-user-id')) {
+      $('settings-user-id').textContent = certUserId;
+    }
     var storageLabel = durableStore
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.5.1 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.5.2 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5825,6 +5831,17 @@
     closeModal('settings-modal');
     openModal('upgrade-modal');
   });
+  if ($('btn-copy-user-id')) {
+    $('btn-copy-user-id').addEventListener('click', function () {
+      var uid = (typeof SnsImage !== 'undefined' && typeof SnsImage.getOrCreateUserId === 'function')
+        ? SnsImage.getOrCreateUserId(storage)
+        : '';
+      if (!uid) return;
+      copyTextSafely(uid).then(function (ok) {
+        showToast(ok ? ('ユーザーID（' + uid + '）をコピーしました') : 'IDを長押ししてコピーしてください');
+      });
+    });
+  }
   $('btn-persona-add').addEventListener('click', function () {
     var check = PlanEntitlements.canAddPersona(personaState.personas.length, planState);
     if (!check.allowed && check.requiresUpgrade) {
