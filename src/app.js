@@ -4946,7 +4946,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.5.8 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.5.9 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5585,7 +5585,7 @@
         btn.className = (th.id === ui.snsImage.themeId ? 'choice-pill active' : 'choice-pill') + (unlocked ? '' : ' is-locked');
         btn.setAttribute('role', 'tab');
         btn.setAttribute('aria-selected', th.id === ui.snsImage.themeId ? 'true' : 'false');
-        btn.textContent = unlocked ? th.label : ('🔒 ' + th.label + ' (' + req.threshold.toLocaleString() + '💎)');
+        btn.textContent = unlocked ? th.label : ('🔒 ' + th.label);
         if (!unlocked && req) {
           var rem = Math.max(0, req.threshold - GemLedger.getTotal(gemState));
           btn.title = req.achievementLabel
