@@ -234,14 +234,23 @@
       'M5.64 18.36a9 9 0 0 1 0-12.72',
       'M18.36 5.64a9 9 0 0 1 0 12.72'
     ],
+    zabunDoc: [
+      'M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z',
+      'M14 2v6h6',
+      'M8 12h8',
+      'M8 16h8',
+      'M8 8h3'
+    ],
     qrCode: [
-      'M3 3h7v7H3z',
-      'M14 3h7v7h-7z',
-      'M3 14h7v7H3z',
-      'M14 14h3v3h-3z',
-      'M19 14h2v2h-2z',
-      'M14 19h2v2h-2z',
-      'M18 18h3v3h-3z'
+      'M3 7V5a2 2 0 0 1 2-2h2',
+      'M17 3h2a2 2 0 0 1 2 2v2',
+      'M21 17v2a2 2 0 0 1-2 2h-2',
+      'M7 21H5a2 2 0 0 1-2-2v-2',
+      'M7.5 7.5h3.5v3.5H7.5z',
+      'M13 7.5h3.5v3.5H13z',
+      'M7.5 13h3.5v3.5H7.5z',
+      'M13 13h1.5v1.5H13z',
+      'M15.5 15.5h1.5v1.5h-1.5z'
     ]
   };
 
@@ -4910,7 +4919,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.28 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.29 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
