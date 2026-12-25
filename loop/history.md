@@ -234,3 +234,5 @@
 | 2026-12-25T08:29:29+00:00 | 208 | passed | pass | pass | pass | pass | 777.03 KB | All gates passed |
 | 2026-12-25T09:01:15+00:00 | 209 | passed | pass | pass | pass | pass | 776.81 KB | All gates passed |
 | 2026-12-25T09:34:53+00:00 | 210 | passed | pass | pass | pass | pass | 776.78 KB | All gates passed |
+| 2026-12-25T10:33:37+00:00 | 211 | blocked_needs_human | pass | pass | fail | pass | 782.58 KB | unit_tests: SnsImage: classifies 4 gemstones (@=ruby, #var=topaz, calc=emerald,  |
+| 2026-12-25T10:34:25+00:00 | 212 | passed | pass | pass | pass | pass | 782.58 KB | All gates passed |

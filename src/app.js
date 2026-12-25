@@ -94,6 +94,20 @@
     return res;
   }
 
+  function awardAchievement(achievementId) {
+    if (!achievementId || typeof GemLedger.recordAchievement !== 'function') return null;
+    var res = GemLedger.recordAchievement(gemState, achievementId);
+    if (!res.newlyAchieved && res.newlyUnlocked.length === 0) return res;
+    gemState = res.state;
+    persistGemLedger();
+    renderNavGemChip(0);
+    if (res.newlyUnlocked.length > 0) {
+      if (typeof NativeBridge !== 'undefined') NativeBridge.hapticImpact('MEDIUM');
+      announceGemUnlocks(res.newlyUnlocked);
+    }
+    return res;
+  }
+
   function renderGemLedgerModal() {
     var total = GemLedger.getTotal(gemState);
     var rank = GemLedger.getRank(gemState);
@@ -147,7 +161,9 @@
       badge.className = u.unlocked ? 'gem-unlock-badge is-unlocked' : 'gem-unlock-badge';
       badge.textContent = u.unlocked
         ? '✓ 解放済み'
-        : ('あと ' + u.remaining.toLocaleString() + ' 💎（目標 ' + u.threshold.toLocaleString() + '）');
+        : (u.achievementLabel
+          ? (u.achievementLabel + ' / あと ' + u.remaining.toLocaleString() + '💎')
+          : ('あと ' + u.remaining.toLocaleString() + ' 💎（目標 ' + u.threshold.toLocaleString() + '）'));
       topRow.appendChild(titleEl);
       topRow.appendChild(badge);
 
@@ -4780,6 +4796,9 @@
     ui.tutorial.completed[stepIdx] = true;
     var doneCount = Object.keys(ui.tutorial.completed).length;
     $('tutorial-done-count').textContent = '体験済み ' + doneCount + ' / ' + TemplatesStore.TUTORIAL_STEPS.length;
+    if (doneCount >= TemplatesStore.TUTORIAL_STEPS.length) {
+      awardAchievement('tutorial_complete');
+    }
   }
 
   function updateTutorialMissingBadge(missingCount) {
@@ -4927,7 +4946,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.5.5 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.5.6 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5569,12 +5588,17 @@
         btn.textContent = unlocked ? th.label : ('🔒 ' + th.label + ' (' + req.threshold.toLocaleString() + '💎)');
         if (!unlocked && req) {
           var rem = Math.max(0, req.threshold - GemLedger.getTotal(gemState));
-          btn.title = '総ジェム数 ' + req.threshold.toLocaleString() + ' で解放（あと ' + rem.toLocaleString() + ' ジェム）';
+          btn.title = req.achievementLabel
+            ? (req.achievementLabel + ' または 総ジェム ' + req.threshold.toLocaleString() + ' で解放（あと ' + rem.toLocaleString() + ' ジェム）')
+            : ('総ジェム数 ' + req.threshold.toLocaleString() + ' で解放（あと ' + rem.toLocaleString() + ' ジェム）');
         }
         btn.addEventListener('click', function () {
           if (!unlocked && req) {
             var rem2 = Math.max(0, req.threshold - GemLedger.getTotal(gemState));
-            showToast('🔒 「' + th.label + '」は総ジェム数 ' + req.threshold.toLocaleString() + ' で解放されます（あと ' + rem2.toLocaleString() + ' ジェム）');
+            var msg = req.achievementLabel
+              ? ('🔒 「' + th.label + '」は「' + req.achievementLabel + '」または総ジェム ' + req.threshold.toLocaleString() + ' で解放（あと ' + rem2.toLocaleString() + ' ジェム）')
+              : ('🔒 「' + th.label + '」は総ジェム数 ' + req.threshold.toLocaleString() + ' で解放されます（あと ' + rem2.toLocaleString() + ' ジェム）');
+            showToast(msg);
             return;
           }
           ui.snsImage.themeId = th.id;
@@ -5693,6 +5717,7 @@
       }
 
       applySnsPreviewImage(qrPng.dataUrl, SnsImage.buildQrFilename(new Date()));
+      awardAchievement('qr_used');
 
       var ratio = shareRes.rawBytes > 0 ? Math.round((shareRes.compressedBytes / shareRes.rawBytes) * 100) : 100;
       $('sns-image-meta').textContent =
@@ -7535,6 +7560,7 @@
   });
 
   function openOnetimeWithImportedZabun(tpl, toastMsg) {
+    awardAchievement('qr_used');
     openOnetimeCompose(tpl, 'QR読込座文', toastMsg || 'QRコードから座文を読み込みました');
   }
 

@@ -209,6 +209,120 @@
       shadowColor: 'rgba(110, 86, 40, 0.14)',
       pills: STD_PILLS
     },
+    gem_white_red: {
+      id: 'gem_white_red',
+      label: '白紅',
+      isGemReport: true,
+      unlockId: 'theme_white_red',
+      outerBg: '#FDF2F4',
+      outerGradient: null,
+      cardBg: '#FFFFFF',
+      cardBorder: '#B91C1C',
+      accentTop: '#B91C1C',
+      textColor: '#1F171A',
+      mutedColor: '#7F1D1D',
+      dividerColor: '#FECACA',
+      shadowColor: 'rgba(185, 28, 28, 0.12)',
+      pills: STD_PILLS,
+      cert: {
+        bgIn: '#FFFFFF',
+        bgOut: '#FDF2F4',
+        gold: '#B91C1C',
+        goldSoft: '#DC2626',
+        goldPale: '#F5C2C7',
+        ink: '#1F171A',
+        subInk: '#6B2128',
+        zeroInk: '#A88286',
+        frameBg: '#FFFFFF',
+        phenBg: '#FFF5F5',
+        phenBgHit: '#FEF2F2',
+        phenBorderHit: '#DC2626',
+        phenHeadHit: '#991B1B',
+        phenBody: '#4A1D24',
+        diamondFill: '#FCA5A5',
+        waveStrokeA: 'rgba(185, 28, 28, 0.055)',
+        waveStrokeB: 'rgba(185, 28, 28, 0.032)',
+        microFill: 'rgba(185, 28, 28, 0.22)',
+        rosetteStroke: 'rgba(185, 28, 28, 0.075)',
+        rosetteInner: 'rgba(185, 28, 28, 0.05)'
+      }
+    },
+    gem_white_black: {
+      id: 'gem_white_black',
+      label: '白墨',
+      isGemReport: true,
+      unlockId: 'theme_white_black',
+      outerBg: '#F1F5F9',
+      outerGradient: null,
+      cardBg: '#FFFFFF',
+      cardBorder: '#111827',
+      accentTop: '#111827',
+      textColor: '#0F172A',
+      mutedColor: '#475569',
+      dividerColor: '#CBD5E1',
+      shadowColor: 'rgba(15, 23, 42, 0.12)',
+      pills: STD_PILLS,
+      cert: {
+        bgIn: '#FFFFFF',
+        bgOut: '#F1F5F9',
+        gold: '#111827',
+        goldSoft: '#334155',
+        goldPale: '#CBD5E1',
+        ink: '#0F172A',
+        subInk: '#475569',
+        zeroInk: '#94A3B8',
+        frameBg: '#FFFFFF',
+        phenBg: '#F8FAFC',
+        phenBgHit: '#F1F5F9',
+        phenBorderHit: '#111827',
+        phenHeadHit: '#0F172A',
+        phenBody: '#334155',
+        diamondFill: '#CBD5E1',
+        waveStrokeA: 'rgba(15, 23, 42, 0.055)',
+        waveStrokeB: 'rgba(15, 23, 42, 0.032)',
+        microFill: 'rgba(15, 23, 42, 0.22)',
+        rosetteStroke: 'rgba(15, 23, 42, 0.07)',
+        rosetteInner: 'rgba(15, 23, 42, 0.048)'
+      }
+    },
+    gem_sakura: {
+      id: 'gem_sakura',
+      label: '桜ローズゴールド',
+      isGemReport: true,
+      unlockId: 'theme_sakura',
+      outerBg: '#FCE7F3',
+      outerGradient: null,
+      cardBg: '#FFFBFD',
+      cardBorder: '#C06C84',
+      accentTop: '#B55D77',
+      textColor: '#3B1D2A',
+      mutedColor: '#8C4A62',
+      dividerColor: '#F5C6D6',
+      shadowColor: 'rgba(181, 93, 119, 0.14)',
+      pills: STD_PILLS,
+      cert: {
+        bgIn: '#FFFBFD',
+        bgOut: '#FCE8F1',
+        gold: '#B55D77',
+        goldSoft: '#D988A1',
+        goldPale: '#F3C6D6',
+        ink: '#3B1D2A',
+        subInk: '#7D4258',
+        zeroInk: '#B58999',
+        frameBg: '#FFFCFE',
+        phenBg: '#FFF5F9',
+        phenBgHit: '#FDF2F8',
+        phenBorderHit: '#C06C84',
+        phenHeadHit: '#9D174D',
+        phenBody: '#5E2C41',
+        diamondFill: '#F9A8D4',
+        waveStrokeA: 'rgba(181, 93, 119, 0.068)',
+        waveStrokeB: 'rgba(181, 93, 119, 0.04)',
+        microFill: 'rgba(181, 93, 119, 0.24)',
+        rosetteStroke: 'rgba(181, 93, 119, 0.085)',
+        rosetteInner: 'rgba(181, 93, 119, 0.055)'
+      }
+    },
     gem_midnight: {
       id: 'gem_midnight',
       label: '黒金箔',
@@ -338,7 +452,18 @@
     }
   };
 
-  var THEME_LIST = [THEMES.gem, THEMES.gem_midnight, THEMES.gem_royal, THEMES.light, THEMES.dark, THEMES.terminal, THEMES.gradient];
+  var THEME_LIST = [
+    THEMES.gem,
+    THEMES.gem_white_red,
+    THEMES.gem_white_black,
+    THEMES.gem_sakura,
+    THEMES.gem_midnight,
+    THEMES.gem_royal,
+    THEMES.light,
+    THEMES.dark,
+    THEMES.terminal,
+    THEMES.gradient
+  ];
 
   function getTheme(themeId) {
     return THEMES[themeId] || THEMES.gem;
@@ -1352,10 +1477,11 @@
     var w = layout.width;
     var h = layout.height;
     var pad = layout.outerPad;
+    var cp = (theme && theme.cert) || {};
     var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
-    var waveStrokeA = isDark ? 'rgba(232, 197, 107, 0.068)' : 'rgba(158, 125, 62, 0.062)';
-    var waveStrokeB = isDark ? 'rgba(125, 211, 252, 0.042)' : 'rgba(120, 92, 42, 0.042)';
-    var microFill = isDark ? 'rgba(232, 197, 107, 0.24)' : 'rgba(130, 100, 46, 0.28)';
+    var waveStrokeA = cp.waveStrokeA || (isDark ? 'rgba(232, 197, 107, 0.068)' : 'rgba(158, 125, 62, 0.062)');
+    var waveStrokeB = cp.waveStrokeB || (isDark ? 'rgba(125, 211, 252, 0.042)' : 'rgba(120, 92, 42, 0.042)');
+    var microFill = cp.microFill || (isDark ? 'rgba(232, 197, 107, 0.24)' : 'rgba(130, 100, 46, 0.28)');
 
     // 1. Fine interlocking guilloche sine-wave mesh across the certificate field
     ctx.save();
@@ -1403,9 +1529,10 @@
     var cx = boxX + boxW / 2;
     var cy = boxY + boxH / 2;
     var maxR = Math.min(boxW, boxH) * 0.38;
+    var cp = (theme && theme.cert) || {};
     var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
-    var rosetteStroke = isDark ? 'rgba(232, 197, 107, 0.075)' : 'rgba(158, 125, 62, 0.075)';
-    var rosetteInner = isDark ? 'rgba(232, 197, 107, 0.055)' : 'rgba(158, 125, 62, 0.055)';
+    var rosetteStroke = cp.rosetteStroke || (isDark ? 'rgba(232, 197, 107, 0.075)' : 'rgba(158, 125, 62, 0.075)');
+    var rosetteInner = cp.rosetteInner || (isDark ? 'rgba(232, 197, 107, 0.055)' : 'rgba(158, 125, 62, 0.055)');
 
     ctx.save();
     ctx.beginPath();
@@ -1451,7 +1578,7 @@
 
     // Subtle central watermark typography
     ctx.font = '700 ' + Math.max(16, Math.round(maxR * 0.19)) + 'px "Hiragino Mincho ProN", Georgia, serif';
-    ctx.fillStyle = isDark ? 'rgba(232, 197, 107, 0.075)' : 'rgba(158, 125, 62, 0.08)';
+    ctx.fillStyle = rosetteStroke;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('SGL', cx, cy - maxR * 0.08);

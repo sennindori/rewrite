@@ -128,10 +128,17 @@ test('SnsImage: classifies 4 gemstones (@=ruby, #var=topaz, calc=emerald, choice
   assert.equal(SnsImage.getTheme('dark').id, 'dark');
   assert.equal(SnsImage.getTheme('terminal').id, 'terminal');
   assert.equal(SnsImage.getTheme('terminal').label, 'ターミナル');
+  assert.equal(SnsImage.getTheme('gem_white_red').isGemReport, true);
+  assert.equal(SnsImage.getTheme('gem_white_black').isGemReport, true);
+  assert.equal(SnsImage.getTheme('gem_sakura').isGemReport, true);
   assert.equal(SnsImage.getTheme('gem_midnight').isGemReport, true);
   assert.equal(SnsImage.getTheme('gem_royal').isGemReport, true);
   assert.equal(SnsImage.getTheme('unknown').id, 'gem');
-  assert.equal(SnsImage.THEME_LIST.length, 7);
+  assert.equal(SnsImage.THEME_LIST.length, 10);
+  assert.deepEqual(
+    SnsImage.THEME_LIST.slice(0, 6).map(function (t) { return t.id; }),
+    ['gem', 'gem_white_red', 'gem_white_black', 'gem_sakura', 'gem_midnight', 'gem_royal']
+  );
   assert.equal(SnsImage.SIZE_PRESET_LIST.length, 4);
 
   // Boosted phenomenon probability & 7th secret phenomenon (prismatic_halo)

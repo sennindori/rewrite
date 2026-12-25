@@ -15,12 +15,32 @@
 
   var UNLOCKS = [
     {
-      id: 'theme_midnight',
-      threshold: 100,
+      id: 'theme_white_red',
+      threshold: 50,
+      achievement: 'tutorial_complete',
+      achievementLabel: '基本チュートリアル全8回完了',
+      icon: '❤️',
+      title: '鑑別書テーマ「白紅」',
+      shortLabel: '白紅',
+      desc: '純白台紙に深紅の二重枠が映える限定鑑別書テーマ（基本チュートリアル全8回完了 または 50💎で解放）'
+    },
+    {
+      id: 'theme_white_black',
+      threshold: 150,
       icon: '🖤',
-      title: '鑑別書テーマ「黒金箔」',
-      shortLabel: '黒金箔',
-      desc: '漆黒の台紙に純金箔が映える限定鑑別書テーマをSNSスクショで選択可能'
+      title: '鑑別書テーマ「白墨」',
+      shortLabel: '白墨',
+      desc: '純白と漆黒の端正なモノトーン公式鑑別書テーマをSNSスクショで選択可能'
+    },
+    {
+      id: 'theme_sakura',
+      threshold: 400,
+      achievement: 'qr_used',
+      achievementLabel: 'QR読取または単体QR生成を実行',
+      icon: '🌸',
+      title: '鑑別書テーマ「桜ローズゴールド」',
+      shortLabel: '桜ローズ',
+      desc: '淡い桜パール台紙にローズゴールド箔が華やぐ限定鑑別書（QR読取/生成 または 400💎で解放）'
     },
     {
       id: 'phenomenon_boost_1',
@@ -31,8 +51,16 @@
       desc: '拡大ルーペが白銀トパーズ装飾（Lv.2）へ進化。座文の奥に潜む微細な輝きを見抜きやすくなる…かも？'
     },
     {
-      id: 'theme_royal',
+      id: 'theme_midnight',
       threshold: 1000,
+      icon: '✨',
+      title: '鑑別書テーマ「黒金箔」',
+      shortLabel: '黒金箔',
+      desc: '漆黒の台紙に純金箔が映える上位限定鑑別書テーマをSNSスクショで選択可能'
+    },
+    {
+      id: 'theme_royal',
+      threshold: 2500,
       icon: '💚',
       title: '鑑別書テーマ「翠玉ロイヤル」',
       shortLabel: '翠玉ロイヤル',
@@ -57,6 +85,9 @@
   ];
 
   var THEME_UNLOCK_MAP = {
+    gem_white_red: 'theme_white_red',
+    gem_white_black: 'theme_white_black',
+    gem_sakura: 'theme_sakura',
     gem_midnight: 'theme_midnight',
     gem_royal: 'theme_royal'
   };
@@ -76,6 +107,7 @@
       convertedTotal: 0,
       copySessions: 0,
       maxChain: 0,
+      achievements: {},
       seenUnlocks: [],
       updatedAt: 0
     };
@@ -89,6 +121,15 @@
     base.copySessions = clampInt(raw.copySessions, 0, 9999999);
     base.maxChain = clampInt(raw.maxChain, 0, 9999);
     base.updatedAt = clampInt(raw.updatedAt, 0);
+    if (raw.achievements && typeof raw.achievements === 'object' && !Array.isArray(raw.achievements)) {
+      var aKeys = Object.keys(raw.achievements);
+      for (var ak = 0; ak < aKeys.length; ak++) {
+        var aid = String(aKeys[ak] || '').trim();
+        if (aid && raw.achievements[aid]) {
+          base.achievements[aid] = true;
+        }
+      }
+    }
     if (Array.isArray(raw.seenUnlocks)) {
       var seen = {};
       for (var i = 0; i < raw.seenUnlocks.length; i++) {
@@ -136,10 +177,21 @@
     return null;
   }
 
+  function hasAchievement(state, achievementId) {
+    if (!state || !state.achievements || !achievementId) return false;
+    return Boolean(state.achievements[achievementId]);
+  }
+
+  function isUnlockSatisfied(state, item) {
+    if (!item) return false;
+    if (item.achievement && hasAchievement(state, item.achievement)) return true;
+    return getTotal(state) >= item.threshold;
+  }
+
   function isUnlocked(state, unlockId) {
     var item = getUnlockById(unlockId);
     if (!item) return false;
-    return getTotal(state) >= item.threshold;
+    return isUnlockSatisfied(state, item);
   }
 
   function getUnlocks(state) {
@@ -147,16 +199,22 @@
     var list = [];
     for (var i = 0; i < UNLOCKS.length; i++) {
       var u = UNLOCKS[i];
-      var unlocked = total >= u.threshold;
+      var unlocked = isUnlockSatisfied(state, u);
+      var condLabel = u.achievementLabel
+        ? (u.achievementLabel + ' または ' + u.threshold.toLocaleString() + '💎')
+        : ('目標 ' + u.threshold.toLocaleString() + '💎');
       list.push({
         id: u.id,
         threshold: u.threshold,
+        achievement: u.achievement || null,
+        achievementLabel: u.achievementLabel || '',
+        conditionLabel: condLabel,
         icon: u.icon,
         title: u.title,
         shortLabel: u.shortLabel,
         desc: u.desc,
         unlocked: unlocked,
-        remaining: unlocked ? 0 : (u.threshold - total),
+        remaining: unlocked ? 0 : Math.max(0, u.threshold - total),
         progressPct: unlocked ? 100 : Math.min(99, Math.floor((total / u.threshold) * 100))
       });
     }
@@ -199,7 +257,6 @@
   }
 
   function collectNewUnlocks(nextState) {
-    var total = getTotal(nextState);
     var seenMap = {};
     for (var s = 0; s < nextState.seenUnlocks.length; s++) {
       seenMap[nextState.seenUnlocks[s]] = true;
@@ -207,13 +264,30 @@
     var newly = [];
     for (var i = 0; i < UNLOCKS.length; i++) {
       var u = UNLOCKS[i];
-      if (total >= u.threshold && !seenMap[u.id]) {
+      if (isUnlockSatisfied(nextState, u) && !seenMap[u.id]) {
         nextState.seenUnlocks.push(u.id);
         seenMap[u.id] = true;
         newly.push(u);
       }
     }
     return newly;
+  }
+
+  function recordAchievement(state, achievementId) {
+    var next = normalizeState(state);
+    var id = String(achievementId || '').trim();
+    if (!id) {
+      return { state: next, newlyAchieved: false, newlyUnlocked: [] };
+    }
+    var newlyAchieved = !next.achievements[id];
+    next.achievements[id] = true;
+    var newlyUnlocked = collectNewUnlocks(next);
+    next.updatedAt = Date.now();
+    return {
+      state: next,
+      newlyAchieved: newlyAchieved,
+      newlyUnlocked: newlyUnlocked
+    };
   }
 
   function recordCraft(state, delta, opts) {
@@ -329,10 +403,12 @@
     save: save,
     reset: reset,
     getTotal: getTotal,
+    hasAchievement: hasAchievement,
     isUnlocked: isUnlocked,
     getUnlocks: getUnlocks,
     getNextUnlock: getNextUnlock,
     getRank: getRank,
+    recordAchievement: recordAchievement,
     recordCraft: recordCraft,
     recordConvert: recordConvert,
     countGemsInTemplate: countGemsInTemplate,
