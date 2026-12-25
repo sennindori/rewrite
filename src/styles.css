@@ -3440,9 +3440,14 @@ body.modal-open {
   max-height: none;
   width: 200%;
   height: auto;
-  cursor: zoom-out;
+  cursor: zoom-in;
   box-shadow: none;
   touch-action: pan-x pan-y;
+}
+
+.sns-preview-stage.is-zoomed-max .sns-preview-img {
+  width: 320%;
+  cursor: zoom-out;
 }
 
 .sns-zoom-fab {
@@ -3463,6 +3468,11 @@ body.modal-open {
 
 .sns-zoom-fab.active {
   background: var(--primary);
+}
+
+.sns-zoom-fab.is-max {
+  background: #b45309;
+  border-color: rgba(253, 224, 71, 0.55);
 }
 
 #sns-image-modal.modal-backdrop {

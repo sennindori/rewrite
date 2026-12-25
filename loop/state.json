@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "current_task": "#RE:WRITE Ver.0.4.23 鑑別書の金箔押しを内側透過ホットスタンプ表現へ刷新（シール感解消）",
-  "iteration": 193,
+  "current_task": "#RE:WRITE Ver.0.4.24 座文スクショプレビュー3段階拡大（通常→拡大→更に拡大）実装",
+  "iteration": 194,
   "consecutive_same_error": 0,
   "last_error_signature": null,
-  "last_verified_at": "2026-12-25T02:29:37+00:00",
+  "last_verified_at": "2026-12-25T03:03:19+00:00",
   "gates": {
     "build": "pass",
     "js_syntax": "pass",
     "unit_tests": "pass",
     "google_sites_audit": "pass"
   },
-  "bundle_bytes": 757135
+  "bundle_bytes": 757582
 }

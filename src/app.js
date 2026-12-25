@@ -4772,7 +4772,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.23 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.24 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5269,22 +5269,33 @@
     ui.snsImage.objectUrl = '';
   }
 
-  function setSnsZoomed(flag) {
-    ui.snsImage.zoomed = Boolean(flag);
+  function setSnsZoomed(levelOrFlag) {
+    var lvl = typeof levelOrFlag === 'number'
+      ? Math.max(0, Math.min(2, Math.floor(levelOrFlag)))
+      : (levelOrFlag ? 1 : 0);
+    ui.snsImage.zoomLevel = lvl;
+    ui.snsImage.zoomed = lvl > 0;
     var stageEl = $('sns-preview-stage');
     var fab = $('btn-sns-zoom-toggle');
     if (stageEl) {
-      stageEl.classList.toggle('is-zoomed', ui.snsImage.zoomed);
-      if (!ui.snsImage.zoomed) {
+      stageEl.classList.toggle('is-zoomed', lvl >= 1);
+      stageEl.classList.toggle('is-zoomed-max', lvl >= 2);
+      if (lvl === 0) {
         stageEl.scrollTop = 0;
         stageEl.scrollLeft = 0;
       }
     }
     if (fab) {
-      fab.classList.toggle('active', ui.snsImage.zoomed);
-      fab.setAttribute('aria-pressed', ui.snsImage.zoomed ? 'true' : 'false');
-      fab.textContent = ui.snsImage.zoomed ? '↩ 全体に戻す' : '🔍 拡大表示';
+      fab.classList.toggle('active', lvl === 1);
+      fab.classList.toggle('is-max', lvl === 2);
+      fab.setAttribute('aria-pressed', lvl > 0 ? 'true' : 'false');
+      fab.textContent = lvl === 0 ? '🔍 拡大表示' : (lvl === 1 ? '🔍 更に拡大' : '↩ 通常に戻す');
     }
+  }
+
+  function cycleSnsZoom() {
+    var cur = typeof ui.snsImage.zoomLevel === 'number' ? ui.snsImage.zoomLevel : (ui.snsImage.zoomed ? 1 : 0);
+    setSnsZoomed((cur + 1) % 3);
   }
 
   function cleanupSnsImageResources() {
@@ -6789,13 +6800,13 @@
   });
   if ($('btn-sns-zoom-toggle')) {
     $('btn-sns-zoom-toggle').addEventListener('click', function () {
-      setSnsZoomed(!ui.snsImage.zoomed);
+      cycleSnsZoom();
     });
   }
   if ($('sns-preview-img')) {
     $('sns-preview-img').addEventListener('click', function () {
       if (!ui.snsImage.objectUrl && !ui.snsImage.dataUrl) return;
-      setSnsZoomed(!ui.snsImage.zoomed);
+      cycleSnsZoom();
     });
   }
   $('btn-sns-copy-img').addEventListener('click', function () {
