@@ -20,7 +20,7 @@
       <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
         <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
         <span class="brand-name">#RE:WRITE</span>
-        <span class="brand-ver">0.5.7</span>
+        <span class="brand-ver">0.5.8</span>
       </button>
 
       <nav class="nav-pills" aria-label="画面切替">
@@ -929,7 +929,7 @@
 
         <div id="qr-drop-zone" class="qr-drop-zone" role="button" tabindex="0" aria-label="QR画像をドロップまたはタップして読み込み">
           <span class="qr-drop-ico" data-icon="qrCode"></span>
-          <span class="qr-drop-title">SNSで保存した単体QR画像をここにドロップ（またはタップ）</span>
+          <span class="qr-drop-title">保存した座文QR画像をここにドロップ（またはタップ）</span>
           <span class="qr-drop-sub">カメラを起動せず、フォトライブラリや画像ファイルから直接座文を取り込めます</span>
         </div>
       </div>
@@ -1318,7 +1318,7 @@
   <div id="sns-image-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="sns-image-modal-title">
     <div class="modal-panel modal-xl">
       <div class="modal-head">
-        <h3 id="sns-image-modal-title" class="modal-title">SNS投稿用 座文スクショ・QR画像（PNG）</h3>
+        <h3 id="sns-image-modal-title" class="modal-title">座文スクショ・QR画像</h3>
         <button type="button" class="icon-btn modal-close" data-close-modal="sns-image-modal" aria-label="閉じる">
           <span data-icon="x"></span>
         </button>
@@ -1334,7 +1334,7 @@
             <div class="sns-controls-stack">
               <div id="sns-size-row" class="sns-controls-row">
                 <span class="sns-control-label">サイズ</span>
-                <div id="sns-size-pills" class="pill-group" role="tablist" aria-label="SNSサイズ切替"></div>
+                <div id="sns-size-pills" class="pill-group" role="tablist" aria-label="画像サイズ切替"></div>
               </div>
               <div class="sns-controls-row">
                 <span class="sns-control-label">テーマ</span>
@@ -1347,7 +1347,7 @@
             </div>
 
             <div id="sns-qr-notice" class="info-banner" hidden>
-              座文を圧縮格納した単体QR画像（1080×1080）です。共有したい場合のみ、2枚目画像としてSNSへ投稿できます。
+              座文を圧縮格納した単体QR画像（1080×1080）です。共有したい場合のみ、座文スクショとあわせて送信・投稿できます。
             </div>
 
             <div id="sns-qr-error" class="persona-warn-banner" hidden>
@@ -1379,7 +1379,7 @@
 
           <div class="sns-preview-wrap">
             <div id="sns-preview-stage" class="sns-preview-stage">
-              <img id="sns-preview-img" class="sns-preview-img" alt="SNS投稿用画像プレビュー" />
+              <img id="sns-preview-img" class="sns-preview-img" alt="座文スクショ・QR画像プレビュー" />
             </div>
             <button type="button" id="btn-sns-zoom-toggle" class="sns-zoom-fab" aria-pressed="false" hidden>🔍 拡大表示</button>
           </div>
