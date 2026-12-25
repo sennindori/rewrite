@@ -20,16 +20,16 @@
       achievement: 'tutorial_complete',
       achievementLabel: '基本チュートリアル全8回完了',
       icon: '❤️',
-      title: '鑑別書テーマ「白紅」',
-      shortLabel: '白紅',
+      title: '鑑別書テーマ「慶兆紅白」',
+      shortLabel: '慶兆紅白',
       desc: '純白台紙に深紅の二重枠が映える限定鑑別書テーマ（基本チュートリアル全8回完了 または 50💎で解放）'
     },
     {
       id: 'theme_white_black',
       threshold: 150,
       icon: '🖤',
-      title: '鑑別書テーマ「白墨」',
-      shortLabel: '白墨',
+      title: '鑑別書テーマ「古墨歌人」',
+      shortLabel: '古墨歌人',
       desc: '純白と漆黒の端正なモノトーン公式鑑別書テーマをSNSスクショで選択可能'
     },
     {
@@ -38,8 +38,8 @@
       achievement: 'qr_used',
       achievementLabel: 'QR読取または単体QR生成を実行',
       icon: '🌸',
-      title: '鑑別書テーマ「桜ローズゴールド」',
-      shortLabel: '桜ローズ',
+      title: '鑑別書テーマ「桜花絢爛」',
+      shortLabel: '桜花絢爛',
       desc: '淡い桜パール台紙にローズゴールド箔が華やぐ限定鑑別書（QR読取/生成 または 400💎で解放）'
     },
     {
@@ -54,16 +54,16 @@
       id: 'theme_midnight',
       threshold: 1000,
       icon: '✨',
-      title: '鑑別書テーマ「黒金箔」',
-      shortLabel: '黒金箔',
+      title: '鑑別書テーマ「黒王装美」',
+      shortLabel: '黒王装美',
       desc: '漆黒の台紙に純金箔が映える上位限定鑑別書テーマをSNSスクショで選択可能'
     },
     {
       id: 'theme_royal',
       threshold: 2500,
       icon: '💚',
-      title: '鑑別書テーマ「翠玉ロイヤル」',
-      shortLabel: '翠玉ロイヤル',
+      title: '鑑別書テーマ「皇龍翠玉」',
+      shortLabel: '皇龍翠玉',
       desc: '深翠ベルベットとアンティーク金彩の特装鑑別書テーマをSNSスクショで選択可能'
     },
     {

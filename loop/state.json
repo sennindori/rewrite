@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "current_task": "#RE:WRITE Ver.0.5.6 鑑別書3テーマ追加（白紅・白墨・桜ローズゴールド）＆行動実績ハイブリッド解放",
-  "iteration": 212,
+  "current_task": "#RE:WRITE Ver.0.5.7 鑑別書テーマ正式名称設定（慶兆紅白・古墨歌人・桜花絢爛・黒王装美・皇龍翠玉）",
+  "iteration": 213,
   "consecutive_same_error": 0,
   "last_error_signature": null,
-  "last_verified_at": "2026-12-25T10:34:25+00:00",
+  "last_verified_at": "2026-12-25T11:05:44+00:00",
   "gates": {
     "build": "pass",
     "js_syntax": "pass",
     "unit_tests": "pass",
     "google_sites_audit": "pass"
   },
-  "bundle_bytes": 801367
+  "bundle_bytes": 801363
 }

@@ -346,8 +346,8 @@
       kicker: 'FEATURES 11 — GEM LEDGER',
       badge: 'NEW ジェム帳＆アンロック',
       title: '総ジェム数で限定テーマ＆ルーペを強化',
-      desc: 'ジェムの作成数と座文の穴埋め・コピー時の獲得数を自動で記録。総ジェム数が貯まるほど称号が上がり、限定鑑別書テーマ「黒金箔」「翠玉ロイヤル」やカーソル拡大「ジェムルーペ」の進化、プリズム連撃が解放されます。',
-      example: '100💎 黒金箔 → 500💎 ルーペLv.+1 → 1,000💎 翠玉ロイヤル → 2,500💎 プリズム連撃 → 10,000💎 王冠称号'
+      desc: 'ジェムの作成数や基本チュートリアル・QR活用の実績に応じて、限定鑑別書テーマ「慶兆紅白」「古墨歌人」「桜花絢爛」「黒王装美」「皇龍翠玉」やカーソル拡大「ジェムルーペ」の進化、プリズム連撃が解放されます。',
+      example: '慶兆紅白(基本/50💎) → 古墨歌人(150💎) → 桜花絢爛(QR/400💎) → 黒王装美(1,000💎) → 皇龍翠玉(2,500💎)'
     },
     {
       kicker: 'FEATURES 12 — LIBRARY & AI',
@@ -4946,7 +4946,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.5.6 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.5.7 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 

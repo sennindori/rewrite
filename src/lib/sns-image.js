@@ -211,7 +211,7 @@
     },
     gem_white_red: {
       id: 'gem_white_red',
-      label: '白紅',
+      label: '慶兆紅白',
       isGemReport: true,
       unlockId: 'theme_white_red',
       outerBg: '#FDF2F4',
@@ -249,7 +249,7 @@
     },
     gem_white_black: {
       id: 'gem_white_black',
-      label: '白墨',
+      label: '古墨歌人',
       isGemReport: true,
       unlockId: 'theme_white_black',
       outerBg: '#F1F5F9',
@@ -287,7 +287,7 @@
     },
     gem_sakura: {
       id: 'gem_sakura',
-      label: '桜ローズゴールド',
+      label: '桜花絢爛',
       isGemReport: true,
       unlockId: 'theme_sakura',
       outerBg: '#FCE7F3',
@@ -325,7 +325,7 @@
     },
     gem_midnight: {
       id: 'gem_midnight',
-      label: '黒金箔',
+      label: '黒王装美',
       isGemReport: true,
       unlockId: 'theme_midnight',
       outerBg: '#0B0E14',
@@ -360,7 +360,7 @@
     },
     gem_royal: {
       id: 'gem_royal',
-      label: '翠玉ロイヤル',
+      label: '皇龍翠玉',
       isGemReport: true,
       unlockId: 'theme_royal',
       outerBg: '#09241B',

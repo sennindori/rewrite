@@ -139,6 +139,10 @@ test('SnsImage: classifies 4 gemstones (@=ruby, #var=topaz, calc=emerald, choice
     SnsImage.THEME_LIST.slice(0, 6).map(function (t) { return t.id; }),
     ['gem', 'gem_white_red', 'gem_white_black', 'gem_sakura', 'gem_midnight', 'gem_royal']
   );
+  assert.deepEqual(
+    SnsImage.THEME_LIST.slice(0, 6).map(function (t) { return t.label; }),
+    ['鑑別書', '慶兆紅白', '古墨歌人', '桜花絢爛', '黒王装美', '皇龍翠玉']
+  );
   assert.equal(SnsImage.SIZE_PRESET_LIST.length, 4);
 
   // Boosted phenomenon probability & 7th secret phenomenon (prismatic_halo)
