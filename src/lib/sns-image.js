@@ -892,33 +892,150 @@
     amethyst: { fill: '168, 85, 247', activeDark: '#C084FC', activeLight: '#9333EA' }
   };
 
-  function drawLiquidGlassGemPill(ctx, x, y, w, h, gemId, text, pillFont, phenomenon, isDarkSurface) {
+  function drawCrossGlint(ctx, cx, cy, r, color, lineWidth) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth || 1.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - r, cy);
+    ctx.lineTo(cx + r, cy);
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx, cy + r);
+    ctx.stroke();
+    var diag = r * 0.48;
+    ctx.lineWidth = (lineWidth || 1.8) * 0.65;
+    ctx.beginPath();
+    ctx.moveTo(cx - diag, cy - diag);
+    ctx.lineTo(cx + diag, cy + diag);
+    ctx.moveTo(cx + diag, cy - diag);
+    ctx.lineTo(cx - diag, cy + diag);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Pass 1 (drawn behind body text): High-impact multi-layer overflow bloom clamped safely to avoid adjacent lines
+  function drawPhenomenonOuterAura(ctx, x, y, w, h, gemId, phenomenon, isDarkSurface, maxOutY) {
+    if (!phenomenon) return;
+    var eff = phenomenon.effectId;
+    var r = Math.min(h / 2, w / 2);
+    var outY = typeof maxOutY === 'number' && maxOutY > 0 ? maxOutY : 10;
+    var spreadX = Math.round(outY * 1.35);
+    var spreadY = Math.round(outY * 0.42);
+    var blurWide = Math.round(outY * 1.55);
+    var blurCore = Math.round(outY * 0.95);
+
+    ctx.save();
+    if (isDarkSurface) {
+      ctx.globalCompositeOperation = 'lighter';
+    }
+
+    // Layer 1: Wide atmospheric overflow aura (respects vertical clearance)
+    if (eff === 'iridescence' || eff === 'prismatic_halo' || eff === 'color_change') {
+      var grad = ctx.createLinearGradient(x - spreadX, y - spreadY, x + w + spreadX, y + h + spreadY);
+      if (eff === 'color_change') {
+        grad.addColorStop(0, isDarkSurface ? 'rgba(14, 165, 233, 0.78)' : 'rgba(2, 132, 199, 0.52)');
+        grad.addColorStop(0.5, isDarkSurface ? 'rgba(255, 255, 255, 0.48)' : 'rgba(192, 132, 252, 0.34)');
+        grad.addColorStop(1, isDarkSurface ? 'rgba(168, 85, 247, 0.82)' : 'rgba(126, 34, 206, 0.56)');
+      } else {
+        grad.addColorStop(0, isDarkSurface ? 'rgba(244, 114, 182, 0.80)' : 'rgba(219, 39, 119, 0.52)');
+        grad.addColorStop(0.34, isDarkSurface ? 'rgba(250, 204, 21, 0.76)' : 'rgba(217, 119, 6, 0.48)');
+        grad.addColorStop(0.68, isDarkSurface ? 'rgba(56, 189, 248, 0.80)' : 'rgba(2, 132, 199, 0.52)');
+        grad.addColorStop(1, isDarkSurface ? 'rgba(192, 132, 252, 0.80)' : 'rgba(124, 58, 237, 0.52)');
+      }
+      ctx.save();
+      traceRoundedRect(ctx, x - 3, y - 2, w + 6, h + 4, r + 3);
+      ctx.shadowColor = eff === 'color_change'
+        ? (isDarkSurface ? 'rgba(168, 85, 247, 0.90)' : 'rgba(126, 34, 206, 0.62)')
+        : (isDarkSurface ? 'rgba(244, 114, 182, 0.88)' : 'rgba(219, 39, 119, 0.58)');
+      ctx.shadowBlur = blurWide;
+      ctx.lineWidth = Math.max(6, Math.round(outY * 0.78));
+      ctx.strokeStyle = grad;
+      ctx.stroke();
+
+      // Secondary opposing-side shadow for balanced left/right rainbow spread
+      ctx.shadowColor = eff === 'color_change'
+        ? (isDarkSurface ? 'rgba(14, 165, 233, 0.90)' : 'rgba(2, 132, 199, 0.62)')
+        : (isDarkSurface ? 'rgba(56, 189, 248, 0.88)' : 'rgba(2, 132, 199, 0.58)');
+      ctx.shadowBlur = blurCore;
+      ctx.lineWidth = Math.max(4, Math.round(outY * 0.5));
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      var auraRgb = '250, 204, 21';
+      var coreRgb = '245, 158, 11';
+      if (eff === 'adularescence') {
+        auraRgb = isDarkSurface ? '125, 211, 252' : '14, 165, 233';
+        coreRgb = isDarkSurface ? '186, 230, 253' : '2, 132, 199';
+      } else if (eff === 'chatoyancy') {
+        auraRgb = isDarkSurface ? '253, 224, 71' : '217, 119, 6';
+        coreRgb = isDarkSurface ? '110, 231, 183' : '16, 185, 129';
+      } else if (eff === 'aventurescence') {
+        auraRgb = isDarkSurface ? '253, 224, 71' : '217, 119, 6';
+        coreRgb = isDarkSurface ? '251, 191, 36' : '245, 158, 11';
+      }
+
+      ctx.save();
+      traceRoundedRect(ctx, x - 3, y - 2, w + 6, h + 4, r + 3);
+      ctx.shadowColor = 'rgba(' + auraRgb + ', ' + (isDarkSurface ? '0.96' : '0.72') + ')';
+      ctx.shadowBlur = blurWide;
+      ctx.lineWidth = Math.max(6, Math.round(outY * 0.82));
+      ctx.strokeStyle = 'rgba(' + auraRgb + ', ' + (isDarkSurface ? '0.52' : '0.38') + ')';
+      ctx.stroke();
+
+      traceRoundedRect(ctx, x, y, w, h, r);
+      ctx.shadowColor = 'rgba(' + coreRgb + ', ' + (isDarkSurface ? '0.95' : '0.70') + ')';
+      ctx.shadowBlur = blurCore;
+      ctx.lineWidth = Math.max(4, Math.round(outY * 0.52));
+      ctx.strokeStyle = 'rgba(' + coreRgb + ', ' + (isDarkSurface ? '0.62' : '0.46') + ')';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Layer 2: Prismatic Halo dedicated luminous outer ring (stays safely inside ±maxOutY)
+    if (eff === 'prismatic_halo') {
+      var ringPadY = Math.min(5, Math.max(3, Math.round(outY * 0.45)));
+      var ringPadX = ringPadY + 3;
+      var ringGrad = ctx.createLinearGradient(x - ringPadX, y - ringPadY, x + w + ringPadX, y + h + ringPadY);
+      ringGrad.addColorStop(0, isDarkSurface ? 'rgba(254, 240, 138, 0.95)' : 'rgba(217, 119, 6, 0.85)');
+      ringGrad.addColorStop(0.34, isDarkSurface ? 'rgba(244, 114, 182, 0.95)' : 'rgba(219, 39, 119, 0.85)');
+      ringGrad.addColorStop(0.68, isDarkSurface ? 'rgba(56, 189, 248, 0.95)' : 'rgba(2, 132, 199, 0.85)');
+      ringGrad.addColorStop(1, isDarkSurface ? 'rgba(52, 211, 153, 0.95)' : 'rgba(5, 150, 105, 0.85)');
+      ctx.save();
+      traceRoundedRect(ctx, x - ringPadX, y - ringPadY, w + ringPadX * 2, h + ringPadY * 2, r + ringPadY);
+      ctx.shadowColor = isDarkSurface ? 'rgba(255, 255, 255, 0.85)' : 'rgba(219, 39, 119, 0.45)';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = ringGrad;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawLiquidGlassGemPill(ctx, x, y, w, h, gemId, text, pillFont, phenomenon, isDarkSurface, maxOutY) {
     var g = GEM_SPECS[gemId] || GEM_SPECS.topaz;
     var gl = GEM_GLASS_RGB[gemId] || GEM_GLASS_RGB.topaz;
     var radius = Math.min(h / 2, w / 2);
+    var outY = typeof maxOutY === 'number' && maxOutY > 0 ? maxOutY : 10;
 
-    // 1. Outer soft halo ring + luminous blur (matches .drum-gem.is-active 3px ring + 18px glow)
-    ctx.save();
-    traceRoundedRect(ctx, x, y, w, h, radius);
-    if (phenomenon) {
-      var phenHalo = phenomenon.effectId === 'adularescence' ? '147, 210, 255' : '253, 224, 71';
-      ctx.shadowColor = 'rgba(' + phenHalo + ', 0.92)';
-      ctx.shadowBlur = 22;
-      ctx.lineWidth = 6.5;
-      ctx.strokeStyle = 'rgba(' + phenHalo + ', 0.34)';
-    } else {
+    // 1. Standard outer soft halo ring (non-phenomenon gems; phenomenon aura is drawn in Pass 1 behind text)
+    if (!phenomenon) {
+      ctx.save();
+      traceRoundedRect(ctx, x, y, w, h, radius);
       ctx.shadowColor = 'rgba(' + gl.fill + ', ' + (isDarkSurface ? '0.46' : '0.32') + ')';
       ctx.shadowBlur = isDarkSurface ? 18 : 13;
       ctx.lineWidth = 5.5;
       ctx.strokeStyle = 'rgba(' + gl.fill + ', ' + (isDarkSurface ? '0.24' : '0.18') + ')';
+      ctx.stroke();
+      ctx.restore();
     }
-    ctx.stroke();
-    ctx.restore();
 
     // 2. Translucent luminous glass body (matches .drum-gem.is-active rgba(..., 0.28))
     ctx.save();
     traceRoundedRect(ctx, x, y, w, h, radius);
-    var fillAlpha = isDarkSurface ? (phenomenon ? 0.34 : 0.28) : (phenomenon ? 0.26 : 0.18);
+    var fillAlpha = isDarkSurface ? (phenomenon ? 0.38 : 0.28) : (phenomenon ? 0.28 : 0.18);
     var bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
     bodyGrad.addColorStop(0, 'rgba(' + gl.fill + ', ' + (fillAlpha + 0.06).toFixed(2) + ')');
     bodyGrad.addColorStop(1, 'rgba(' + gl.fill + ', ' + fillAlpha.toFixed(2) + ')');
@@ -926,78 +1043,66 @@
     ctx.fill();
     ctx.restore();
 
-    // 3. Clipped subtle top glass sheen + Rare Optical Phenomena (all 7 effects preserved)
+    // 3. Clipped subtle top glass sheen + inner Rare Optical Phenomena body wash
     ctx.save();
     traceRoundedRect(ctx, x, y, w, h, radius);
     ctx.clip();
 
     // Whisper-thin top liquid glass reflection
     var sheenGrad = ctx.createLinearGradient(x, y, x, y + h * 0.44);
-    sheenGrad.addColorStop(0, isDarkSurface ? 'rgba(255, 255, 255, 0.26)' : 'rgba(255, 255, 255, 0.58)');
+    sheenGrad.addColorStop(0, isDarkSurface ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.60)');
     sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = sheenGrad;
     ctx.fillRect(x, y, w, h * 0.44);
 
-    // Rare Optical Phenomenon visual shader (all 7 effects preserved cleanly inside luminous glass)
     if (phenomenon) {
       var cx = x + w * 0.78;
       var cy = y + h * 0.38;
       if (phenomenon.effectId === 'asterism') {
         ctx.save();
-        ctx.strokeStyle = isDarkSurface ? 'rgba(255, 252, 230, 0.96)' : 'rgba(255, 245, 180, 0.96)';
-        ctx.lineWidth = 2;
-        for (var a = 0; a < 3; a++) {
-          var ang = (a * Math.PI) / 3;
-          var rLen = h * 0.56;
-          ctx.beginPath();
-          ctx.moveTo(cx - Math.cos(ang) * rLen, cy - Math.sin(ang) * rLen);
-          ctx.lineTo(cx + Math.cos(ang) * rLen, cy + Math.sin(ang) * rLen);
-          ctx.stroke();
-        }
-        var starGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 14);
-        starGlow.addColorStop(0, 'rgba(255,255,255,0.98)');
-        starGlow.addColorStop(0.5, 'rgba(255,230,130,0.52)');
-        starGlow.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = starGlow;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-        ctx.fill();
+        var starWash = ctx.createRadialGradient(cx, cy, 1, cx, cy, Math.max(w * 0.42, h));
+        starWash.addColorStop(0, 'rgba(255,255,255,0.65)');
+        starWash.addColorStop(0.5, 'rgba(253,224,71,0.34)');
+        starWash.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = starWash;
+        ctx.fillRect(x, y, w, h);
         ctx.restore();
       } else if (phenomenon.effectId === 'chatoyancy') {
         var bandX = x + w * 0.52;
-        var bandGrad = ctx.createLinearGradient(bandX - 18, y, bandX + 18, y);
+        var bandGrad = ctx.createLinearGradient(bandX - 22, y, bandX + 22, y);
         bandGrad.addColorStop(0, 'rgba(255,255,255,0)');
-        bandGrad.addColorStop(0.5, isDarkSurface ? 'rgba(255,253,235,0.84)' : 'rgba(255,244,180,0.86)');
+        bandGrad.addColorStop(0.5, isDarkSurface ? 'rgba(255,253,235,0.90)' : 'rgba(255,244,180,0.92)');
         bandGrad.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = bandGrad;
-        ctx.fillRect(bandX - 18, y, 36, h);
+        ctx.fillRect(bandX - 22, y, 44, h);
       } else if (phenomenon.effectId === 'iridescence') {
         var iriGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-        iriGrad.addColorStop(0, 'rgba(255, 110, 199, 0.38)');
-        iriGrad.addColorStop(0.35, 'rgba(253, 224, 71, 0.36)');
-        iriGrad.addColorStop(0.68, 'rgba(56, 189, 248, 0.40)');
-        iriGrad.addColorStop(1, 'rgba(192, 132, 252, 0.38)');
+        iriGrad.addColorStop(0, 'rgba(255, 110, 199, 0.44)');
+        iriGrad.addColorStop(0.35, 'rgba(253, 224, 71, 0.42)');
+        iriGrad.addColorStop(0.68, 'rgba(56, 189, 248, 0.46)');
+        iriGrad.addColorStop(1, 'rgba(192, 132, 252, 0.44)');
         ctx.fillStyle = iriGrad;
         ctx.fillRect(x, y, w, h);
       } else if (phenomenon.effectId === 'adularescence') {
-        var moonGrad = ctx.createRadialGradient(x + w * 0.35, y + h * 0.3, 2, x + w * 0.5, y + h * 0.5, w * 0.65);
-        moonGrad.addColorStop(0, 'rgba(186, 230, 253, 0.60)');
+        var moonGrad = ctx.createRadialGradient(x + w * 0.35, y + h * 0.3, 2, x + w * 0.5, y + h * 0.5, w * 0.7);
+        moonGrad.addColorStop(0, 'rgba(224, 242, 254, 0.78)');
+        moonGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.36)');
         moonGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = moonGrad;
         ctx.fillRect(x, y, w, h);
       } else if (phenomenon.effectId === 'aventurescence') {
         var aveWash = ctx.createLinearGradient(x, y, x + w, y + h);
-        aveWash.addColorStop(0, 'rgba(254, 240, 138, 0.24)');
-        aveWash.addColorStop(0.5, 'rgba(250, 204, 21, 0.12)');
-        aveWash.addColorStop(1, 'rgba(245, 158, 11, 0.24)');
+        aveWash.addColorStop(0, 'rgba(254, 240, 138, 0.32)');
+        aveWash.addColorStop(0.5, 'rgba(250, 204, 21, 0.18)');
+        aveWash.addColorStop(1, 'rgba(245, 158, 11, 0.34)');
         ctx.fillStyle = aveWash;
         ctx.fillRect(x, y, w, h);
 
         var spangles = [
-          [0.12, 0.26, 2.2, 0.95], [0.22, 0.76, 1.8, 0.85], [0.33, 0.22, 1.6, 0.90],
-          [0.44, 0.80, 2.0, 0.88], [0.56, 0.24, 2.3, 0.96], [0.67, 0.74, 1.7, 0.86],
-          [0.77, 0.28, 2.1, 0.94], [0.87, 0.68, 2.4, 0.98], [0.92, 0.32, 1.5, 0.85],
-          [0.18, 0.52, 1.4, 0.72], [0.62, 0.50, 1.6, 0.76], [0.82, 0.48, 1.8, 0.82]
+          [0.12, 0.26, 2.5, 0.96], [0.22, 0.76, 2.0, 0.88], [0.33, 0.22, 1.8, 0.92],
+          [0.44, 0.80, 2.2, 0.90], [0.56, 0.24, 2.6, 0.98], [0.67, 0.74, 1.9, 0.88],
+          [0.77, 0.28, 2.4, 0.96], [0.87, 0.68, 2.7, 0.98], [0.92, 0.32, 1.8, 0.88],
+          [0.18, 0.52, 1.6, 0.78], [0.62, 0.50, 1.9, 0.82], [0.82, 0.48, 2.1, 0.88]
         ];
         ctx.save();
         for (var sp = 0; sp < spangles.length; sp++) {
@@ -1014,58 +1119,29 @@
           ctx.closePath();
           ctx.fill();
         }
-        var glints = [[0.20, 0.24, 5.5], [0.58, 0.22, 6.5], [0.86, 0.70, 6.0]];
-        ctx.strokeStyle = isDarkSurface ? 'rgba(255, 253, 232, 0.95)' : 'rgba(217, 119, 6, 0.88)';
-        ctx.lineWidth = 1.25;
-        for (var gl = 0; gl < glints.length; gl++) {
-          var gx = x + w * glints[gl][0];
-          var gy = y + h * glints[gl][1];
-          var gr = glints[gl][2];
-          ctx.beginPath();
-          ctx.moveTo(gx - gr, gy); ctx.lineTo(gx + gr, gy);
-          ctx.moveTo(gx, gy - gr); ctx.lineTo(gx, gy + gr);
-          ctx.stroke();
-        }
         ctx.restore();
       } else if (phenomenon.effectId === 'color_change') {
         var shiftGrad = ctx.createLinearGradient(x, y + h, x + w, y);
         shiftGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        shiftGrad.addColorStop(0.36, 'rgba(255, 255, 255, 0.05)');
-        shiftGrad.addColorStop(0.50, 'rgba(255, 255, 255, 0.42)');
+        shiftGrad.addColorStop(0.36, 'rgba(255, 255, 255, 0.08)');
+        shiftGrad.addColorStop(0.50, 'rgba(255, 255, 255, 0.48)');
         shiftGrad.addColorStop(0.58, g.shiftA || '#0EA5E9');
         shiftGrad.addColorStop(1, g.shiftB || '#7E22CE');
         ctx.save();
-        ctx.globalAlpha = 0.64;
+        ctx.globalAlpha = 0.68;
         ctx.fillStyle = shiftGrad;
         ctx.fillRect(x, y, w, h);
-        ctx.globalAlpha = 0.56;
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x + w * 0.34, y + h);
-        ctx.lineTo(x + w * 0.66, y);
-        ctx.stroke();
         ctx.restore();
       } else if (phenomenon.effectId === 'prismatic_halo') {
         var phGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-        phGrad.addColorStop(0, 'rgba(254, 240, 138, 0.54)');
-        phGrad.addColorStop(0.28, 'rgba(244, 114, 182, 0.38)');
-        phGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.40)');
-        phGrad.addColorStop(0.82, 'rgba(52, 211, 153, 0.38)');
-        phGrad.addColorStop(1, 'rgba(250, 204, 21, 0.58)');
+        phGrad.addColorStop(0, 'rgba(254, 240, 138, 0.58)');
+        phGrad.addColorStop(0.28, 'rgba(244, 114, 182, 0.44)');
+        phGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.46)');
+        phGrad.addColorStop(0.82, 'rgba(52, 211, 153, 0.44)');
+        phGrad.addColorStop(1, 'rgba(250, 204, 21, 0.62)');
         ctx.save();
         ctx.fillStyle = phGrad;
         ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = isDarkSurface ? 'rgba(255, 251, 215, 0.94)' : 'rgba(217, 119, 6, 0.85)';
-        ctx.lineWidth = 1.5;
-        var pMarks = [[x + w * 0.18, y + h * 0.28, 5], [x + w * 0.54, y + h * 0.5, 6.5], [x + w * 0.84, y + h * 0.32, 5]];
-        for (var pm = 0; pm < pMarks.length; pm++) {
-          var pmx = pMarks[pm][0], pmy = pMarks[pm][1], pmr = pMarks[pm][2];
-          ctx.beginPath();
-          ctx.moveTo(pmx - pmr, pmy); ctx.lineTo(pmx + pmr, pmy);
-          ctx.moveTo(pmx, pmy - pmr); ctx.lineTo(pmx, pmy + pmr);
-          ctx.stroke();
-        }
         ctx.restore();
       }
     }
@@ -1073,29 +1149,192 @@
     // Crisp inner top specular rim line
     traceRoundedRect(ctx, x + 1, y + 1, Math.max(2, w - 2), Math.max(2, h - 2), Math.max(1, radius - 1));
     var innerRimGrad = ctx.createLinearGradient(x, y, x, y + h * 0.48);
-    innerRimGrad.addColorStop(0, isDarkSurface ? 'rgba(255, 255, 255, 0.42)' : 'rgba(255, 255, 255, 0.78)');
+    innerRimGrad.addColorStop(0, isDarkSurface ? 'rgba(255, 255, 255, 0.46)' : 'rgba(255, 255, 255, 0.82)');
     innerRimGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.strokeStyle = innerRimGrad;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
 
-    // 4. Crisp active jewel border stroke (1.7px vivid jewel color, gold/moonlight on rare hit)
+    // 4. Crisp active jewel border stroke (gold/moonlight/prism highlight on rare hit)
     ctx.save();
     traceRoundedRect(ctx, x, y, w, h, radius);
-    ctx.lineWidth = phenomenon ? 2.1 : 1.7;
-    ctx.strokeStyle = phenomenon
-      ? (phenomenon.effectId === 'adularescence' ? '#BAE6FD' : '#FDE047')
-      : (isDarkSurface ? gl.activeDark : gl.activeLight);
+    ctx.lineWidth = phenomenon ? 2.4 : 1.7;
+    if (phenomenon) {
+      if (phenomenon.effectId === 'adularescence') {
+        ctx.strokeStyle = isDarkSurface ? '#BAE6FD' : '#0284C7';
+      } else if (phenomenon.effectId === 'iridescence' || phenomenon.effectId === 'prismatic_halo') {
+        var bGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+        bGrad.addColorStop(0, isDarkSurface ? '#FDE047' : '#D97706');
+        bGrad.addColorStop(0.5, isDarkSurface ? '#F472B6' : '#DB2777');
+        bGrad.addColorStop(1, isDarkSurface ? '#38BDF8' : '#0284C7');
+        ctx.strokeStyle = bGrad;
+      } else if (phenomenon.effectId === 'color_change') {
+        var ccGrad = ctx.createLinearGradient(x, y, x + w, y);
+        ccGrad.addColorStop(0, isDarkSurface ? '#38BDF8' : '#0284C7');
+        ccGrad.addColorStop(1, isDarkSurface ? '#C084FC' : '#7E22CE');
+        ctx.strokeStyle = ccGrad;
+      } else {
+        ctx.strokeStyle = isDarkSurface ? '#FDE047' : '#D97706';
+      }
+    } else {
+      ctx.strokeStyle = isDarkSurface ? gl.activeDark : gl.activeLight;
+    }
     ctx.stroke();
     ctx.restore();
 
-    // 5. Crisp text (#FFFFFF on dark matching .drum-gem.is-active, deep jewel-ink on light)
+    // 5. Unclipped signature overflow effects (clamped strictly within ±maxOutY so adjacent lines stay untouched)
+    if (phenomenon) {
+      var eff = phenomenon.effectId;
+      ctx.save();
+      if (isDarkSurface) {
+        ctx.globalCompositeOperation = 'lighter';
+      }
+
+      if (eff === 'asterism') {
+        // 6-ray starlight piercing out of the contour (vertical reach strictly within y - outY .. y + h + outY)
+        var starX = x + w * 0.80;
+        var starY = y + h * 0.36;
+        var maxRayY = Math.min(starY - (y - outY), (y + h + outY) - starY);
+        var diagReach = Math.max(18, Math.round(maxRayY / Math.sin(Math.PI / 3)));
+        var horizReach = Math.max(26, Math.round(diagReach * 1.45));
+        var raySpecs = [
+          { ang: 0, len: horizReach },
+          { ang: Math.PI / 3, len: diagReach },
+          { ang: (2 * Math.PI) / 3, len: diagReach }
+        ];
+        for (var a = 0; a < raySpecs.length; a++) {
+          var dx = Math.cos(raySpecs[a].ang) * raySpecs[a].len;
+          var dy = Math.sin(raySpecs[a].ang) * raySpecs[a].len;
+          var rGrad = ctx.createLinearGradient(starX - dx, starY - dy, starX + dx, starY + dy);
+          rGrad.addColorStop(0, 'rgba(255, 250, 210, 0)');
+          rGrad.addColorStop(0.32, isDarkSurface ? 'rgba(253, 224, 71, 0.85)' : 'rgba(217, 119, 6, 0.78)');
+          rGrad.addColorStop(0.5, isDarkSurface ? 'rgba(255, 255, 245, 1)' : 'rgba(255, 248, 200, 0.98)');
+          rGrad.addColorStop(0.68, isDarkSurface ? 'rgba(253, 224, 71, 0.85)' : 'rgba(217, 119, 6, 0.78)');
+          rGrad.addColorStop(1, 'rgba(255, 250, 210, 0)');
+          ctx.strokeStyle = rGrad;
+          ctx.lineWidth = a === 0 ? 2.6 : 2.3;
+          ctx.beginPath();
+          ctx.moveTo(starX - dx, starY - dy);
+          ctx.lineTo(starX + dx, starY + dy);
+          ctx.stroke();
+        }
+        var sCore = ctx.createRadialGradient(starX, starY, 1, starX, starY, Math.min(18, maxRayY));
+        sCore.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+        sCore.addColorStop(0.45, isDarkSurface ? 'rgba(253, 224, 71, 0.75)' : 'rgba(245, 158, 11, 0.56)');
+        sCore.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = sCore;
+        ctx.beginPath();
+        ctx.arc(starX, starY, Math.min(18, maxRayY), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (eff === 'chatoyancy') {
+        // Luminous vertical cat's-eye slit piercing cleanly above & below up to ±outY
+        var bx = x + w * 0.52;
+        var extY = Math.max(7, outY - 1);
+        var vBeam = ctx.createLinearGradient(bx, y - extY, bx, y + h + extY);
+        vBeam.addColorStop(0, 'rgba(255, 251, 215, 0)');
+        vBeam.addColorStop(0.22, isDarkSurface ? 'rgba(253, 224, 71, 0.88)' : 'rgba(217, 119, 6, 0.78)');
+        vBeam.addColorStop(0.5, isDarkSurface ? 'rgba(255, 255, 255, 0.98)' : 'rgba(255, 252, 220, 0.95)');
+        vBeam.addColorStop(0.78, isDarkSurface ? 'rgba(253, 224, 71, 0.88)' : 'rgba(217, 119, 6, 0.78)');
+        vBeam.addColorStop(1, 'rgba(255, 251, 215, 0)');
+        ctx.save();
+        ctx.shadowColor = isDarkSurface ? 'rgba(253, 224, 71, 0.95)' : 'rgba(217, 119, 6, 0.75)';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = vBeam;
+        ctx.fillRect(bx - 3.5, y - extY, 7, h + extY * 2);
+        ctx.restore();
+        ctx.fillStyle = vBeam;
+        ctx.fillRect(bx - 1.5, y - extY, 3, h + extY * 2);
+      } else if (eff === 'iridescence') {
+        var iriOrbs = [
+          [x - 7, y - Math.min(4, outY * 0.4), Math.min(10, outY), isDarkSurface ? 'rgba(244, 114, 182, 0.84)' : 'rgba(219, 39, 119, 0.65)'],
+          [x + w + 8, y + h * 0.25, Math.min(11, outY), isDarkSurface ? 'rgba(56, 189, 248, 0.84)' : 'rgba(2, 132, 199, 0.65)'],
+          [x + w * 0.30, y - Math.min(5, outY * 0.5), Math.min(9, outY), isDarkSurface ? 'rgba(250, 204, 21, 0.80)' : 'rgba(217, 119, 6, 0.62)'],
+          [x + w * 0.74, y + h + Math.min(4, outY * 0.4), Math.min(10, outY), isDarkSurface ? 'rgba(192, 132, 252, 0.84)' : 'rgba(124, 58, 237, 0.65)']
+        ];
+        for (var oi = 0; oi < iriOrbs.length; oi++) {
+          var o = iriOrbs[oi];
+          var og = ctx.createRadialGradient(o[0], o[1], 0.5, o[0], o[1], o[2]);
+          og.addColorStop(0, o[3]);
+          og.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(o[0], o[1], o[2], 0, Math.PI * 2);
+          ctx.fill();
+        }
+        drawCrossGlint(ctx, x + w + 5, y - Math.min(2, outY * 0.2), Math.min(8, outY - 1), isDarkSurface ? '#FFFFFF' : '#DB2777', 1.8);
+        drawCrossGlint(ctx, x - 5, y + h + Math.min(2, outY * 0.2), Math.min(6.5, outY - 2), isDarkSurface ? '#7DD3FC' : '#0284C7', 1.5);
+      } else if (eff === 'adularescence') {
+        var mR = Math.min(outY + 4, 14);
+        var mTop = ctx.createRadialGradient(x + w * 0.22, y, 1, x + w * 0.22, y, mR);
+        mTop.addColorStop(0, isDarkSurface ? 'rgba(224, 242, 254, 0.92)' : 'rgba(14, 165, 233, 0.62)');
+        mTop.addColorStop(1, 'rgba(125, 211, 252, 0)');
+        ctx.fillStyle = mTop;
+        ctx.beginPath();
+        ctx.arc(x + w * 0.22, y, mR, 0, Math.PI * 2);
+        ctx.fill();
+        drawCrossGlint(ctx, x + 5, y - Math.min(2, outY * 0.2), Math.min(8.5, outY - 1), isDarkSurface ? '#E0F2FE' : '#0284C7', 1.7);
+        drawCrossGlint(ctx, x + w - 4, y + h + Math.min(2, outY * 0.2), Math.min(7, outY - 2), isDarkSurface ? '#BAE6FD' : '#0369A1', 1.5);
+      } else if (eff === 'aventurescence') {
+        var edgeY = Math.min(6.5, outY * 0.65);
+        var dust = [
+          [x - 10, y - edgeY * 0.4, 3.4],
+          [x + w * 0.16, y - edgeY, 2.7],
+          [x + w * 0.84, y - edgeY * 0.9, 3.6],
+          [x + w + 11, y + h * 0.34, 3.2],
+          [x + w + 7, y + h + edgeY * 0.6, 2.8],
+          [x + w * 0.34, y + h + edgeY * 0.85, 2.6],
+          [x - 8, y + h + edgeY * 0.45, 3.0]
+        ];
+        for (var di = 0; di < dust.length; di++) {
+          var d = dust[di];
+          ctx.fillStyle = di % 2 === 0
+            ? (isDarkSurface ? 'rgba(254, 240, 138, 0.98)' : 'rgba(217, 119, 6, 0.94)')
+            : (isDarkSurface ? 'rgba(255, 255, 255, 0.96)' : 'rgba(245, 158, 11, 0.92)');
+          ctx.beginPath();
+          ctx.moveTo(d[0], d[1] - d[2]);
+          ctx.lineTo(d[0] + d[2] * 0.8, d[1]);
+          ctx.lineTo(d[0], d[1] + d[2]);
+          ctx.lineTo(d[0] - d[2] * 0.8, d[1]);
+          ctx.closePath();
+          ctx.fill();
+        }
+        drawCrossGlint(ctx, x + w + 8, y - Math.min(2, outY * 0.2), Math.min(8.5, outY - 1), isDarkSurface ? '#FEF08A' : '#D97706', 1.8);
+        drawCrossGlint(ctx, x - 6, y + h + Math.min(2, outY * 0.2), Math.min(7, outY - 2), isDarkSurface ? '#FFFBEB' : '#B45309', 1.5);
+      } else if (eff === 'color_change') {
+        var ccExtY = Math.max(6, outY - 2);
+        var slashGrad = ctx.createLinearGradient(x + w * 0.28, y + h + ccExtY, x + w * 0.72, y - ccExtY);
+        slashGrad.addColorStop(0, 'rgba(14, 165, 233, 0)');
+        slashGrad.addColorStop(0.32, isDarkSurface ? 'rgba(56, 189, 248, 0.92)' : 'rgba(2, 132, 199, 0.85)');
+        slashGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.98)');
+        slashGrad.addColorStop(0.68, isDarkSurface ? 'rgba(192, 132, 252, 0.92)' : 'rgba(126, 34, 206, 0.85)');
+        slashGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.strokeStyle = slashGrad;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.28, y + h + ccExtY);
+        ctx.lineTo(x + w * 0.72, y - ccExtY);
+        ctx.stroke();
+        drawCrossGlint(ctx, x + w * 0.70, y - Math.min(3, outY * 0.3), Math.min(7.5, outY - 2), isDarkSurface ? '#E9D5FF' : '#9333EA', 1.7);
+        drawCrossGlint(ctx, x + w * 0.30, y + h + Math.min(3, outY * 0.3), Math.min(7, outY - 2), isDarkSurface ? '#BAE6FD' : '#0284C7', 1.6);
+      } else if (eff === 'prismatic_halo') {
+        var phY = Math.min(3.5, outY * 0.35);
+        var phR = Math.min(9, outY - 1);
+        drawCrossGlint(ctx, x - 6, y - phY, phR, isDarkSurface ? '#FEF08A' : '#D97706', 2.0);
+        drawCrossGlint(ctx, x + w + 8, y - phY, phR + 1, isDarkSurface ? '#F9A8D4' : '#DB2777', 2.0);
+        drawCrossGlint(ctx, x + w + 6, y + h + phY, phR - 1, isDarkSurface ? '#7DD3FC' : '#0284C7', 1.8);
+        drawCrossGlint(ctx, x + w * 0.48, y - phY - 1, Math.min(7.5, outY - 2), isDarkSurface ? '#FFFFFF' : '#7C3AED', 1.7);
+      }
+
+      ctx.restore();
+    }
+
+    // 6. Crisp text (#FFFFFF on dark matching .drum-gem.is-active, deep jewel-ink on light)
     ctx.save();
     ctx.font = pillFont;
     ctx.fillStyle = isDarkSurface ? '#FFFFFF' : g.dark;
-    ctx.shadowColor = isDarkSurface ? 'rgba(0, 0, 0, 0.48)' : 'rgba(255, 255, 255, 0.78)';
-    ctx.shadowBlur = isDarkSurface ? 2.5 : 3;
+    ctx.shadowColor = isDarkSurface ? 'rgba(0, 0, 0, 0.58)' : 'rgba(255, 255, 255, 0.90)';
+    ctx.shadowBlur = isDarkSurface ? 3 : 3.5;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText(text, x + PILL_PAD_X, y + h / 2 + 1);
@@ -1970,9 +2209,40 @@
 
     // Body text & unified Liquid Glass gem pills across all themes (with rare optical phenomena on certificate themes)
     var isDarkGemSurface = theme.id === 'dark' || theme.id === 'gem_midnight' || theme.id === 'gem_royal' || isTerm;
+    var maxPhenOutY = Math.max(7, Math.min(12, Math.round((layout.lineHeight - pillH) * 0.68)));
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
 
+    // Pass 1: Draw phenomenon outer bloom auras behind all body text so adjacent lines remain 100% crisp
+    if (isGem && layout.phenomenonByPillId) {
+      for (var pi = 0; pi < layout.richLines.length; pi++) {
+        var pLineRuns = layout.richLines[pi];
+        var pCurX = textStartX;
+        var pLineTopY = textStartY + pi * layout.lineHeight;
+        for (var prIdx = 0; prIdx < pLineRuns.length; prIdx++) {
+          var pRun = pLineRuns[prIdx];
+          if (pRun.type === 'pill') {
+            var pPhen = layout.phenomenonByPillId[pRun.pillId];
+            if (pPhen) {
+              drawPhenomenonOuterAura(
+                ctx,
+                pCurX + PILL_MARGIN_X,
+                pLineTopY + pillTopOffset,
+                pRun.width - PILL_MARGIN_X * 2,
+                pillH,
+                pRun.style,
+                pPhen,
+                isDarkGemSurface,
+                maxPhenOutY
+              );
+            }
+          }
+          pCurX += pRun.width;
+        }
+      }
+    }
+
+    // Pass 2: Draw body text & luminous gem pills (with unclipped signature optical effects clamped to maxPhenOutY)
     for (var i = 0; i < layout.richLines.length; i++) {
       var lineRuns = layout.richLines[i];
       var curX = textStartX;
@@ -1990,7 +2260,7 @@
               ? layout.phenomenonByPillId[run.pillId]
               : null;
 
-          drawLiquidGlassGemPill(ctx, boxX, boxY, boxW, pillH, run.style, run.text, pillFont, activePhen, isDarkGemSurface);
+          drawLiquidGlassGemPill(ctx, boxX, boxY, boxW, pillH, run.style, run.text, pillFont, activePhen, isDarkGemSurface, maxPhenOutY);
           curX += run.width;
         } else {
           ctx.save();
