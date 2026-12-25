@@ -326,10 +326,10 @@
     },
     {
       kicker: 'FEATURES 12 — LIBRARY & AI',
-      badge: '88座文・⭐お気に入り・AI支援',
-      title: '定型8タブ88座文＋マイタブ＆AI変換',
-      desc: 'ビジネス・バイト・幹事・売買交換・教育家庭・断り謝罪・ゲーム・告知の厳選88座文を標準搭載。⭐お気に入り最上部固定、最大20枠のマイタブ、全タブ横断検索・AI座文化プロンプトも使えます。',
-      example: '定型8タブ(厳選88件) ＋ マイタブ(20枠) ／ ワンタイム ／ AIサポート'
+      badge: '88座文・⭐タブ(最大99件)・AI支援',
+      title: '定型8タブ88座文＋⭐タブ＆マイタブ',
+      desc: 'ビジネス・バイト・幹事・売買交換・教育家庭・断り謝罪・ゲーム・告知の厳選88座文を標準搭載。よく使う座文を最大99件まで⭐タブへ集約でき、編集可能なマイタブ（9枠）やAI座文化も使えます。',
+      example: '定型8タブ(88件) ＋ ⭐タブ(最大99件) ／ マイタブ(9枠) ／ AIサポート'
     }
   ];
 
@@ -1235,6 +1235,10 @@
 
   function handleToggleSlotFavorite(tabId, slotIdx) {
     var toggled = TemplatesStore.toggleFavorite(storeState.favorites, tabId, slotIdx);
+    if (toggled.limitReached) {
+      showToast(toggled.error || '⭐タブは最大99件まで登録できます');
+      return;
+    }
     storeState.favorites = toggled.favorites;
     persistStore();
     showToast(toggled.isFavorite ? '⭐タブに登録しました' : '⭐タブから解除しました');
@@ -1288,7 +1292,7 @@
     }
 
     $('select-count-pill').textContent = isFavScope
-      ? '⭐タブ（' + favItems.length + '件）'
+      ? '⭐タブ（' + favItems.length + ' / ' + TemplatesStore.MAX_FAVORITES + '件）'
       : (isMyScope
         ? 'マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ（' + mySlotTotal + '件）'
         : '定型 ' + storeState.presetTabs.length + 'タブ / ' + presetSlotTotal + '件');
@@ -4772,7 +4776,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.25 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.26 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 

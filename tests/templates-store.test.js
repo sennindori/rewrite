@@ -55,7 +55,7 @@ test('TemplatesStore: provides 8 curated default tabs (20 slots each, 88 zabuns)
   assert.equal(totalSlots, 88);
 });
 
-test('TemplatesStore: loads and saves compatible Ver.0.9.2 localStorage keys (auto-pads 9->20 slots)', function () {
+test('TemplatesStore: loads and saves compatible Ver.0.9.2 localStorage keys (pads My Tab to 9 slots)', function () {
   var backing = {
     ht_tabs_data_v1: JSON.stringify([
       {
@@ -87,9 +87,9 @@ test('TemplatesStore: loads and saves compatible Ver.0.9.2 localStorage keys (au
   assert.equal(loaded.presetTabs.length, 8);
   assert.equal(loaded.myTabs.length, 1);
   assert.equal(loaded.myTabs[0].id, 'tab-old-1');
-  assert.equal(loaded.myTabs[0].slots.length, 20);
+  assert.equal(loaded.myTabs[0].slots.length, 9);
   assert.equal(loaded.myTabs[0].slots[0].label, '挨拶');
-  assert.equal(loaded.myTabs[0].slots[19].label, '');
+  assert.equal(loaded.myTabs[0].slots[8].label, '');
   assert.equal(loaded.activeMyTabId, 'tab-old-1');
   assert.deepEqual(loaded.varHistory['担当者'], ['山田', '佐藤']);
   assert.equal(loaded.extModules.module1.enabled, true);
@@ -119,13 +119,13 @@ test('TemplatesStore: keeps presetTabs immutable and saves modified preset templ
   assert.equal(presetsAgain[0].slots[0].label, origTitle);
   assert.equal(presetsAgain[0].slots[0].text, origText);
 
-  // Fill all 20 slots of mytab-1 -> 21st copy auto-creates mytab-2
+  // Fill all 9 slots of mytab-1 -> 10th copy auto-creates mytab-2
   var tabs = saved.myTabs;
-  for (var i = 1; i < 20; i++) {
+  for (var i = 1; i < 9; i++) {
     tabs = TemplatesStore.updateSlot(tabs, tabs[0].id, i, '項目' + i, '#x');
   }
-  // Free plan (maxTabs = 1) blocks auto-creating 2nd tab when all 20 slots are full
-  var blockedFree = TemplatesStore.saveCopyToMyTabs(tabs, tabs[0].id, '21個目', '#y', 1);
+  // Free plan (maxTabs = 1) blocks auto-creating 2nd tab when all 9 slots are full
+  var blockedFree = TemplatesStore.saveCopyToMyTabs(tabs, tabs[0].id, '10個目', '#y', 1);
   assert.equal(blockedFree.ok, false);
   assert.equal(blockedFree.requiresUpgrade, true);
 
@@ -134,11 +134,11 @@ test('TemplatesStore: keeps presetTabs immutable and saves modified preset templ
   assert.equal(blockedAdd.requiresUpgrade, true);
 
   // Pro plan (maxTabs = 10) auto-creates mytab-2
-  var overflowSaved = TemplatesStore.saveCopyToMyTabs(tabs, tabs[0].id, '21個目', '#y', 10);
+  var overflowSaved = TemplatesStore.saveCopyToMyTabs(tabs, tabs[0].id, '10個目', '#y', 10);
   assert.equal(overflowSaved.ok, true);
   assert.equal(overflowSaved.myTabs.length, 2);
   assert.equal(overflowSaved.slotIdx, 0);
-  assert.equal(overflowSaved.myTabs[1].slots[0].label, '21個目');
+  assert.equal(overflowSaved.myTabs[1].slots[0].label, '10個目');
 
   // Cross-scope search searches both myTabs and presetTabs
   var hits = TemplatesStore.searchAllSlots(presetsAgain, overflowSaved.myTabs, 'アレンジ確認');
@@ -343,7 +343,7 @@ test('TemplatesStore: presets/default-zabuns.txt stays 100% synchronized with cr
     if (tm) {
       flush();
       curTab = { name: tm[1].trim(), slots: [] };
-      for (var k = 0; k < TemplatesStore.SLOTS_PER_TAB; k++) curTab.slots.push({ label: '', text: '' });
+      for (var k = 0; k < TemplatesStore.PRESET_SLOTS_PER_TAB; k++) curTab.slots.push({ label: '', text: '' });
       parsedTabs.push(curTab);
       continue;
     }
@@ -491,3 +491,54 @@ test('TemplatesStore: getFavoriteSlots collects mixed My + Preset favorites and 
   assert.equal(TemplatesStore.isSlotFavorite(reloaded.favorites, 'preset-1', 0), true);
   assert.equal(TemplatesStore.isSlotFavorite(reloaded.favorites, 'mytab-1', 2), true);
 });
+
+test('TemplatesStore: enforces MAX_FAVORITES (99) cap and 9-slot My Tab vs 20-slot Preset Tab bounds', function () {
+  assert.equal(TemplatesStore.MAX_FAVORITES, 99);
+  assert.equal(TemplatesStore.MY_SLOTS_PER_TAB, 9);
+  assert.equal(TemplatesStore.PRESET_SLOTS_PER_TAB, 20);
+
+  // Fill 99 favorites across preset-1..preset-5 (20 slots each => 100 available)
+  var favs = {};
+  var added = 0;
+  for (var t = 1; t <= 5 && added < 99; t++) {
+    for (var s = 0; s < 20 && added < 99; s++) {
+      var res = TemplatesStore.toggleFavorite(favs, 'preset-' + t, s);
+      assert.equal(res.ok, true);
+      assert.equal(res.isFavorite, true);
+      favs = res.favorites;
+      added += 1;
+    }
+  }
+  assert.equal(Object.keys(favs).length, 99);
+
+  // 100th favorite is rejected with limitReached: true
+  var over = TemplatesStore.toggleFavorite(favs, 'mytab-1', 0);
+  assert.equal(over.ok, false);
+  assert.equal(over.limitReached, true);
+  assert.ok(over.error && over.error.indexOf('99') !== -1);
+  assert.equal(Object.keys(over.favorites).length, 99);
+
+  // Removing an existing favorite still works, then adding mytab-1:0 succeeds
+  var removed = TemplatesStore.toggleFavorite(favs, 'preset-1', 0);
+  assert.equal(removed.ok, true);
+  assert.equal(removed.isFavorite, false);
+  assert.equal(Object.keys(removed.favorites).length, 98);
+
+  var addedAfter = TemplatesStore.toggleFavorite(removed.favorites, 'mytab-1', 0);
+  assert.equal(addedAfter.ok, true);
+  assert.equal(addedAfter.isFavorite, true);
+  assert.equal(Object.keys(addedAfter.favorites).length, 99);
+
+  // sanitizeFavorites ignores out-of-range My Tab slot index (>= 9) while allowing Preset slot index (19)
+  var sanitized = TemplatesStore.sanitizeFavorites({
+    'mytab-1:8': true,
+    'mytab-1:9': true,
+    'preset-1:19': true,
+    'preset-1:20': true
+  });
+  assert.equal(sanitized['mytab-1:8'], true);
+  assert.equal(sanitized['mytab-1:9'], undefined);
+  assert.equal(sanitized['preset-1:19'], true);
+  assert.equal(sanitized['preset-1:20'], undefined);
+});
+

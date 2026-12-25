@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "current_task": "#RE:WRITE Ver.0.4.25 単体QR画像の右上に発行日を追記・座文文字数を左下キャプションへ統合",
-  "iteration": 195,
+  "current_task": "#RE:WRITE Ver.0.4.26 ⭐タブ最大99件上限＆マイタブ9枠制限の実装",
+  "iteration": 196,
   "consecutive_same_error": 0,
   "last_error_signature": null,
-  "last_verified_at": "2026-12-25T04:24:55+00:00",
+  "last_verified_at": "2026-12-25T04:51:08+00:00",
   "gates": {
     "build": "pass",
     "js_syntax": "pass",
     "unit_tests": "pass",
     "google_sites_audit": "pass"
   },
-  "bundle_bytes": 757895
+  "bundle_bytes": 759079
 }

@@ -67,10 +67,10 @@ test('TextIO: handles headerless slots and append/replace merge modes', function
   assert.equal(replaced.ok, true);
   assert.equal(replaced.tabs.length, 1);
 
-  // Verify 20-slot support ([15] and [20] headers)
-  var raw20 = '=== タブ: 拡張確認 ===\n[15] 十五番\n#名前 様\n\n[20] 二十番\n#締切 まで';
-  var parsed20 = TextIO.importFromText(raw20);
-  assert.equal(parsed20.tabs[0].slots.length, 20);
-  assert.equal(parsed20.tabs[0].slots[14].label, '十五番');
-  assert.equal(parsed20.tabs[0].slots[19].label, '二十番');
+  // Verify 9-slot My Tab support ([9] header)
+  var raw9 = '=== タブ: 拡張確認 ===\n[1] 一番\n#名前 様\n\n[9] 九番\n#締切 まで';
+  var parsed9 = TextIO.importFromText(raw9);
+  assert.equal(parsed9.tabs[0].slots.length, 9);
+  assert.equal(parsed9.tabs[0].slots[0].label, '一番');
+  assert.equal(parsed9.tabs[0].slots[8].label, '九番');
 });

@@ -11,7 +11,10 @@
   };
 
   var MAX_TABS = 10;
-  var SLOTS_PER_TAB = 20;
+  var MY_SLOTS_PER_TAB = 9;
+  var PRESET_SLOTS_PER_TAB = 20;
+  var SLOTS_PER_TAB = MY_SLOTS_PER_TAB;
+  var MAX_FAVORITES = 99;
   var MAX_TAB_NAME = 14;
   var MAX_SLOT_LABEL = 20;
   var MAX_SLOT_TEXT = 1000;
@@ -988,6 +991,14 @@
     return base;
   }
 
+  function getMaxSlotsForTabId(tabId) {
+    var id = String(tabId || '');
+    if (id.indexOf('preset-') === 0 || id.indexOf('tab-default-') === 0) {
+      return PRESET_SLOTS_PER_TAB;
+    }
+    return MY_SLOTS_PER_TAB;
+  }
+
   function makeFavoriteKey(tabId, slotIdx) {
     return String(tabId || '') + ':' + String(slotIdx);
   }
@@ -998,15 +1009,22 @@
       return out;
     }
     var keys = Object.keys(raw);
+    var count = 0;
     for (var i = 0; i < keys.length; i++) {
+      if (count >= MAX_FAVORITES) break;
       var k = String(keys[i] || '').trim();
       if (!k || !raw[k]) continue;
       var sep = k.lastIndexOf(':');
       if (sep <= 0) continue;
       var tabId = k.slice(0, sep);
       var idx = Number(k.slice(sep + 1));
-      if (tabId && Number.isInteger(idx) && idx >= 0 && idx < SLOTS_PER_TAB) {
-        out[tabId + ':' + idx] = true;
+      var maxSlots = getMaxSlotsForTabId(tabId);
+      if (tabId && Number.isInteger(idx) && idx >= 0 && idx < maxSlots) {
+        var normKey = tabId + ':' + idx;
+        if (!out[normKey]) {
+          out[normKey] = true;
+          count += 1;
+        }
       }
     }
     return out;
@@ -1019,21 +1037,32 @@
 
   function toggleFavorite(favorites, tabId, slotIdx) {
     var next = sanitizeFavorites(favorites);
-    if (!tabId || !Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx >= SLOTS_PER_TAB) {
-      return { favorites: next, isFavorite: false };
+    var maxSlots = getMaxSlotsForTabId(tabId);
+    if (!tabId || !Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx >= maxSlots) {
+      return { ok: false, favorites: next, isFavorite: false };
     }
     var key = makeFavoriteKey(tabId, slotIdx);
     if (next[key]) {
       delete next[key];
-      return { favorites: next, isFavorite: false };
+      return { ok: true, favorites: next, isFavorite: false };
+    }
+    if (Object.keys(next).length >= MAX_FAVORITES) {
+      return {
+        ok: false,
+        limitReached: true,
+        error: '⭐タブは最大' + MAX_FAVORITES + '件まで登録できます。不要な⭐を外してから追加してください。',
+        favorites: next,
+        isFavorite: false
+      };
     }
     next[key] = true;
-    return { favorites: next, isFavorite: true };
+    return { ok: true, favorites: next, isFavorite: true };
   }
 
   function swapFavoritesForTab(favorites, tabId, fromIdx, toIdx) {
     var next = sanitizeFavorites(favorites);
-    if (!tabId || fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= SLOTS_PER_TAB || toIdx >= SLOTS_PER_TAB) {
+    var maxSlots = getMaxSlotsForTabId(tabId);
+    if (!tabId || fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= maxSlots || toIdx >= maxSlots) {
       return next;
     }
     var fromKey = makeFavoriteKey(tabId, fromIdx);
@@ -1438,7 +1467,10 @@
   root.TemplatesStore = {
     STORAGE_KEYS: STORAGE_KEYS,
     MAX_TABS: MAX_TABS,
+    MY_SLOTS_PER_TAB: MY_SLOTS_PER_TAB,
+    PRESET_SLOTS_PER_TAB: PRESET_SLOTS_PER_TAB,
     SLOTS_PER_TAB: SLOTS_PER_TAB,
+    MAX_FAVORITES: MAX_FAVORITES,
     MAX_TAB_NAME: MAX_TAB_NAME,
     MAX_SLOT_LABEL: MAX_SLOT_LABEL,
     MAX_SLOT_TEXT: MAX_SLOT_TEXT,

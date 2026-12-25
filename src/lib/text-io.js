@@ -3,10 +3,12 @@
 
   var TAB_HEADER_RE = /^===\s*タブ:\s*(.+?)\s*===$/;
   var EXT_HEADER_RE = /^===\s*拡張([1-3])\s*===$/;
-  var SLOT_HEADER_RE = /^\[([1-9]|1[0-9]|20)\](?:\s+(.*))?$/;
+  var SLOT_HEADER_RE = /^\[([1-9])\](?:\s+(.*))?$/;
 
   function getSlotsPerTab() {
-    return root.TemplatesStore && root.TemplatesStore.SLOTS_PER_TAB ? root.TemplatesStore.SLOTS_PER_TAB : 20;
+    return root.TemplatesStore && root.TemplatesStore.MY_SLOTS_PER_TAB
+      ? root.TemplatesStore.MY_SLOTS_PER_TAB
+      : (root.TemplatesStore && root.TemplatesStore.SLOTS_PER_TAB ? root.TemplatesStore.SLOTS_PER_TAB : 9);
   }
 
   function exportAllToText(tabs, extModules) {
