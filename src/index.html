@@ -20,7 +20,7 @@
       <button type="button" id="nav-brand-btn" class="brand-btn" aria-label="トップへ戻る">
         <img src="./assets/app-icon.jpg" alt="#RE:WRITE アイコン" class="brand-icon" width="30" height="30" />
         <span class="brand-name">#RE:WRITE</span>
-        <span class="brand-ver">0.4.26</span>
+        <span class="brand-ver">0.4.27</span>
       </button>
 
       <nav class="nav-pills" aria-label="画面切替">
@@ -29,8 +29,8 @@
           <span>座文</span>
         </button>
         <button type="button" class="nav-pill nav-pill-route" data-nav="onetime">
-          <span class="nav-ico" data-icon="zap"></span>
-          <span>ワンタイム</span>
+          <span class="nav-ico" data-icon="qrCode"></span>
+          <span>QR読取</span>
         </button>
         <button type="button" class="nav-pill nav-pill-route" data-nav="ai">
           <span class="nav-ico" data-icon="sparkles"></span>
@@ -172,9 +172,9 @@
               <span>はじめる（座文を選ぶ）</span>
               <span class="btn-ico" data-icon="arrowRight"></span>
             </button>
-            <button type="button" id="btn-go-onetime" class="btn btn-hero-glass" title="受け取った #座文 を保存せず1回だけ穴埋め">
-              <span class="btn-ico" data-icon="zap"></span>
-              <span>ワンタイムモード</span>
+            <button type="button" id="btn-go-onetime" class="btn btn-hero-glass" title="QRコード（カメラ・画像）や共有された #座文 を読み込んで穴埋め">
+              <span class="btn-ico" data-icon="qrCode"></span>
+              <span>QR読み取りモード</span>
             </button>
           </div>
 
@@ -887,32 +887,62 @@
       </div>
     </section>
 
-    <!-- ==================== 6. ONE-TIME MODE SCREEN ==================== -->
-    <section id="page-onetime" class="page" aria-label="ワンタイムモード">
+    <!-- ==================== 6. QR READER MODE SCREEN ==================== -->
+    <section id="page-onetime" class="page" aria-label="QR読み取りモード">
       <header class="page-header">
         <div class="page-header-left">
-          <h2 class="page-title">ワンタイムモード</h2>
-          <span class="pill-teal">保存なし・1回使い切り</span>
+          <h2 class="page-title">QR読み取りモード</h2>
+          <span class="pill-teal">カメラ・画像対応</span>
         </div>
       </header>
 
-      <div id="onetime-input-card" class="card stack-gap-sm">
-        <div class="section-head">
-          <label for="onetime-template-input" class="field-label">受け取った #座文 を貼り付けてください</label>
-          <div class="btn-group wrap">
-            <button type="button" id="btn-onetime-qr-import" class="btn btn-soft btn-xs" title="カメラ不要でフォトライブラリ等のQR画像から座文を読み込みます">
-              <span class="btn-ico" data-icon="qrCode"></span>
-              <span>QR画像から読込</span>
-            </button>
-            <button type="button" id="btn-onetime-sample" class="link-btn-sm">サンプルを入れる</button>
+      <div id="qr-reader-card" class="card stack-gap-sm">
+        <p class="field-label">共有された座文QRコードをカメラまたは画像から読み取って、すぐに穴埋めを開始できます。</p>
+        <div class="qr-reader-actions">
+          <button type="button" id="btn-qr-camera-toggle" class="btn btn-teal btn-lg">
+            <span class="btn-ico" data-icon="camera"></span>
+            <span id="btn-qr-camera-toggle-label">カメラでQRをスキャン</span>
+          </button>
+          <button type="button" id="btn-onetime-qr-import" class="btn btn-primary btn-lg" title="カメラ不要でフォトライブラリ等のQR画像から座文を読み込みます">
+            <span class="btn-ico" data-icon="qrCode"></span>
+            <span>画像・写真から読込</span>
+          </button>
+        </div>
+
+        <div id="qr-camera-stage" class="qr-camera-stage" hidden>
+          <video id="qr-camera-video" class="qr-camera-video" playsinline autoplay muted></video>
+          <div class="qr-scan-overlay" aria-hidden="true">
+            <div class="qr-scan-reticle">
+              <span class="qr-scan-line"></span>
+            </div>
+          </div>
+          <div class="qr-camera-bar">
+            <span id="qr-camera-status" class="qr-camera-status">QRコードを枠内に映してください</span>
+            <button type="button" id="btn-qr-camera-stop" class="btn btn-ghost btn-xs qr-camera-stop-btn">カメラを閉じる</button>
           </div>
         </div>
-        <textarea id="onetime-template-input" class="textarea-input mono-textarea" rows="7" maxlength="1000" placeholder="#担当者 様&#10;#今日[M/D] のご報告です..."></textarea>
-        <button type="button" id="btn-onetime-start" class="btn btn-teal btn-lg btn-block">
-          <span>この座文で穴埋めを開始</span>
-          <span class="btn-ico" data-icon="arrowRight"></span>
-        </button>
+
+        <div id="qr-drop-zone" class="qr-drop-zone" role="button" tabindex="0" aria-label="QR画像をドロップまたはタップして読み込み">
+          <span class="qr-drop-ico" data-icon="qrCode"></span>
+          <span class="qr-drop-title">SNSで保存した単体QR画像をここにドロップ（またはタップ）</span>
+          <span class="qr-drop-sub">カメラを起動せず、フォトライブラリや画像ファイルから直接座文を取り込めます</span>
+        </div>
       </div>
+
+      <details id="onetime-input-card" class="card qr-paste-details">
+        <summary class="qr-paste-summary">テキストで受け取った #座文 を直接貼り付ける</summary>
+        <div class="stack-gap-sm qr-paste-body">
+          <div class="section-head">
+            <label for="onetime-template-input" class="field-label">受け取った #座文 テキスト</label>
+            <button type="button" id="btn-onetime-sample" class="link-btn-sm">サンプルを入れる</button>
+          </div>
+          <textarea id="onetime-template-input" class="textarea-input mono-textarea" rows="6" maxlength="1000" placeholder="#担当者 様&#10;#今日[M/D] のご報告です..."></textarea>
+          <button type="button" id="btn-onetime-start" class="btn btn-teal btn-lg btn-block">
+            <span>この座文で穴埋めを開始</span>
+            <span class="btn-ico" data-icon="arrowRight"></span>
+          </button>
+        </div>
+      </details>
     </section>
 
     <!-- ==================== 7. AI SUPPORT SCREEN ==================== -->
@@ -952,7 +982,7 @@
         <div class="btn-group wrap">
           <button type="button" id="btn-ai-use-onetime" class="btn btn-teal">
             <span class="btn-ico" data-icon="zap"></span>
-            <span>ワンタイムで使う</span>
+            <span>今すぐ穴埋めする</span>
           </button>
           <button type="button" id="btn-ai-save-slot" class="btn btn-primary">
             <span class="btn-ico" data-icon="plus"></span>
@@ -1489,8 +1519,8 @@
         <span class="dock-label">座文</span>
       </button>
       <button type="button" class="dock-item" data-nav="onetime">
-        <span class="dock-ico" data-icon="zap"></span>
-        <span class="dock-label">ワンタイム</span>
+        <span class="dock-ico" data-icon="qrCode"></span>
+        <span class="dock-label">QR読取</span>
       </button>
       <button type="button" class="dock-item" data-nav="ai">
         <span class="dock-ico" data-icon="sparkles"></span>

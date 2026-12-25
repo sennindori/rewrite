@@ -764,6 +764,9 @@
 
   function navigate(pageName) {
     resetMobileViewportZoom(false);
+    if (pageName !== 'onetime' && typeof stopQrCamera === 'function') {
+      stopQrCamera();
+    }
     ui.page = pageName;
     var pages = ['top', 'select', 'compose', 'done', 'tutorial', 'onetime', 'ai'];
     for (var i = 0; i < pages.length; i++) {
@@ -2211,7 +2214,7 @@
       scope: 'onetime',
       tabId: '__onetime__',
       slotIdx: 0,
-      onetimeLabel: titleLabel || 'ワンタイム座文',
+      onetimeLabel: titleLabel || 'QR読込座文',
       onetimeTemplate: cleanTpl,
       editMode: false,
       reviewMode: !initialExt.fields || initialExt.fields.length === 0,
@@ -2320,9 +2323,9 @@
         isPreset: false,
         isOnetime: true,
         isContact: false,
-        tab: { id: '__onetime__', name: 'ワンタイム' },
+        tab: { id: '__onetime__', name: 'QR読取' },
         slot: {
-          label: ui.compose.onetimeLabel || 'ワンタイム座文',
+          label: ui.compose.onetimeLabel || 'QR読込座文',
           text: ui.compose.overrideTemplate !== null ? ui.compose.overrideTemplate : (ui.compose.onetimeTemplate || '')
         }
       };
@@ -3121,13 +3124,13 @@
 
     $('compose-tab-chip').textContent = isContact
       ? 'お問い合わせ'
-      : (isOnetime ? 'ワンタイム' : ((isPreset ? '定型: ' : 'マイ: ') + tab.name));
+      : (isOnetime ? 'QR読取' : ((isPreset ? '定型: ' : 'マイ: ') + tab.name));
     $('compose-title').textContent = isContact
       ? '座文式お問い合わせフォーム'
-      : (isOnetime ? (slot.label || 'ワンタイム座文') : ('[' + (ui.compose.slotIdx + 1) + '] ' + (slot.label || '新規座文')));
+      : (isOnetime ? (slot.label || 'QR読込座文') : ('[' + (ui.compose.slotIdx + 1) + '] ' + (slot.label || '新規座文')));
     var backBtnSpans = $('btn-compose-back') ? $('btn-compose-back').querySelectorAll('span') : [];
     if (backBtnSpans.length >= 2) {
-      backBtnSpans[1].textContent = isContact ? '戻る' : (isOnetime ? '貼り直す' : '一覧');
+      backBtnSpans[1].textContent = isContact ? '戻る' : (isOnetime ? 'QR読取' : '一覧');
     }
     $('compose-use-panel').hidden = ui.compose.editMode || inReviewMode;
     if ($('compose-review-panel')) {
@@ -4776,7 +4779,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.26 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.4.27 (' + planCfg.label + ') ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -5969,9 +5972,9 @@
       }
       if (hasInput) {
         openConfirmModal({
-          title: '座文を貼り直しますか？',
-          message: '現在入力している穴埋め内容はクリアされます。ワンタイム入力画面へ戻りますか？',
-          confirmLabel: '貼り直す',
+          title: 'QR読み取り画面へ戻りますか？',
+          message: '現在入力している穴埋め内容はクリアされます。QR読み取り画面へ戻りますか？',
+          confirmLabel: '戻る',
           danger: true,
           onConfirm: function () {
             ui.onetime.locked = false;
@@ -7007,7 +7010,7 @@
       showToast('座文を貼り付けてください');
       return;
     }
-    openOnetimeCompose($('onetime-template-input').value, 'ワンタイム座文');
+    openOnetimeCompose($('onetime-template-input').value, 'QR読込座文');
   });
 
   // AI Support bindings
@@ -7030,7 +7033,7 @@
       showToast('AIが生成した #座文 を貼り付けてください');
       return;
     }
-    var aiTitle = ($('ai-result-title') && $('ai-result-title').value.trim()) || 'AIワンタイム座文';
+    var aiTitle = ($('ai-result-title') && $('ai-result-title').value.trim()) || 'AI作成座文';
     openOnetimeCompose($('ai-result-input').value, aiTitle);
   });
   $('btn-ai-save-slot').addEventListener('click', function () {
@@ -7397,18 +7400,213 @@
     img.src = objUrl;
   }
 
+  var qrCameraState = {
+    stream: null,
+    timer: null,
+    busy: false,
+    detector: null,
+    canvas: null
+  };
+
+  function setQrCameraUiActive(active, statusText) {
+    var stage = $('qr-camera-stage');
+    var labelEl = $('btn-qr-camera-toggle-label');
+    var statusEl = $('qr-camera-status');
+    if (stage) stage.hidden = !active;
+    if (labelEl) labelEl.textContent = active ? 'カメラを閉じる' : 'カメラでQRをスキャン';
+    if (statusEl && statusText) statusEl.textContent = statusText;
+  }
+
+  function stopQrCamera() {
+    if (qrCameraState.timer) {
+      clearInterval(qrCameraState.timer);
+      qrCameraState.timer = null;
+    }
+    qrCameraState.busy = false;
+    if (qrCameraState.stream) {
+      try {
+        var tracks = qrCameraState.stream.getTracks();
+        for (var i = 0; i < tracks.length; i++) {
+          tracks[i].stop();
+        }
+      } catch (_e) { /* ignore */ }
+      qrCameraState.stream = null;
+    }
+    var video = $('qr-camera-video');
+    if (video) {
+      try { video.pause(); } catch (_e2) { /* ignore */ }
+      video.srcObject = null;
+    }
+    setQrCameraUiActive(false, 'QRコードを枠内に映してください');
+  }
+
+  function handleCameraQrDecodedText(rawText) {
+    stopQrCamera();
+    if (typeof QrDecoder !== 'undefined' && typeof QrDecoder.extractZabunFromDecodedTextAsync === 'function') {
+      QrDecoder.extractZabunFromDecodedTextAsync(rawText).then(function (extracted) {
+        if (!extracted || !extracted.ok || !extracted.text) {
+          showToast((extracted && extracted.error) || '座文の復元に失敗しました');
+          return;
+        }
+        openOnetimeWithImportedZabun(extracted.text, 'カメラでQRコードを読み取りました！');
+      });
+    } else {
+      openOnetimeWithImportedZabun(rawText, 'カメラでQRコードを読み取りました！');
+    }
+  }
+
+  function decodeQrFromVideoFrame(video) {
+    var vw = video.videoWidth || 0;
+    var vh = video.videoHeight || 0;
+    if (!vw || !vh) return Promise.resolve({ ok: false });
+
+    function runPureJsFrameDecode() {
+      var maxDim = 960;
+      var scale = Math.min(1, maxDim / Math.max(vw, vh));
+      var w = Math.max(1, Math.round(vw * scale));
+      var h = Math.max(1, Math.round(vh * scale));
+      if (!qrCameraState.canvas) {
+        qrCameraState.canvas = document.createElement('canvas');
+      }
+      var canvas = qrCameraState.canvas;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      var ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+      if (!ctx || typeof QrDecoder === 'undefined' || typeof QrDecoder.decodeImageData !== 'function') {
+        return { ok: false };
+      }
+      ctx.drawImage(video, 0, 0, w, h);
+      var imgData = ctx.getImageData(0, 0, w, h);
+      return QrDecoder.decodeImageData(imgData.data, w, h);
+    }
+
+    if (qrCameraState.detector) {
+      return qrCameraState.detector.detect(video).then(
+        function (codes) {
+          if (Array.isArray(codes) && codes.length > 0 && codes[0].rawValue) {
+            return { ok: true, text: String(codes[0].rawValue) };
+          }
+          return runPureJsFrameDecode();
+        },
+        function () {
+          return runPureJsFrameDecode();
+        }
+      );
+    }
+    return Promise.resolve(runPureJsFrameDecode());
+  }
+
+  function scanQrCameraFrame() {
+    if (!qrCameraState.stream || qrCameraState.busy) return;
+    var video = $('qr-camera-video');
+    if (!video || video.readyState < 2) return;
+    qrCameraState.busy = true;
+    decodeQrFromVideoFrame(video).then(
+      function (res) {
+        qrCameraState.busy = false;
+        if (qrCameraState.stream && res && res.ok && res.text) {
+          handleCameraQrDecodedText(res.text);
+        }
+      },
+      function () {
+        qrCameraState.busy = false;
+      }
+    );
+  }
+
+  function startQrCamera() {
+    if (qrCameraState.stream) {
+      stopQrCamera();
+      return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      showToast('この環境ではカメラが利用できません。「画像・写真から読込」をお使いください');
+      return;
+    }
+    setQrCameraUiActive(true, 'カメラを起動しています...');
+    if (!qrCameraState.detector && typeof BarcodeDetector !== 'undefined') {
+      try {
+        qrCameraState.detector = new BarcodeDetector({ formats: ['qr_code'] });
+      } catch (_bdErr) {
+        qrCameraState.detector = null;
+      }
+    }
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    }).then(
+      function (stream) {
+        if (ui.page !== 'onetime') {
+          try {
+            var tracks = stream.getTracks();
+            for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+          } catch (_e) { /* ignore */ }
+          setQrCameraUiActive(false);
+          return;
+        }
+        qrCameraState.stream = stream;
+        var video = $('qr-camera-video');
+        if (video) {
+          video.srcObject = stream;
+          var playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(function () { /* ignore autoplay restriction */ });
+          }
+        }
+        setQrCameraUiActive(true, 'QRコードを枠内に映してください');
+        qrCameraState.timer = setInterval(scanQrCameraFrame, 260);
+      },
+      function () {
+        stopQrCamera();
+        showToast('カメラを起動できませんでした（権限を確認するか「画像・写真から読込」をお使いください）');
+      }
+    );
+  }
+
   function triggerQrImagePicker() {
+    stopQrCamera();
     var input = $('qr-image-file-input');
     if (!input) return;
     input.value = '';
     input.click();
   }
 
+  if ($('btn-qr-camera-toggle')) {
+    $('btn-qr-camera-toggle').addEventListener('click', startQrCamera);
+  }
+  if ($('btn-qr-camera-stop')) {
+    $('btn-qr-camera-stop').addEventListener('click', stopQrCamera);
+  }
   if ($('btn-select-qr-import')) {
     $('btn-select-qr-import').addEventListener('click', triggerQrImagePicker);
   }
   if ($('btn-onetime-qr-import')) {
     $('btn-onetime-qr-import').addEventListener('click', triggerQrImagePicker);
+  }
+  if ($('qr-drop-zone')) {
+    var qrDropEl = $('qr-drop-zone');
+    qrDropEl.addEventListener('click', triggerQrImagePicker);
+    qrDropEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerQrImagePicker();
+      }
+    });
+    qrDropEl.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      qrDropEl.classList.add('is-dragover');
+    });
+    qrDropEl.addEventListener('dragleave', function () {
+      qrDropEl.classList.remove('is-dragover');
+    });
+    qrDropEl.addEventListener('drop', function (e) {
+      e.preventDefault();
+      qrDropEl.classList.remove('is-dragover');
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) {
+        importZabunFromQrImageFile(files[0]);
+      }
+    });
   }
   if ($('qr-image-file-input')) {
     $('qr-image-file-input').addEventListener('change', function (e) {
@@ -7418,6 +7616,11 @@
       }
     });
   }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && qrCameraState.stream) {
+      stopQrCamera();
+    }
+  });
 
   function handleShareHashImport(hashStr) {
     if (typeof QrShare === 'undefined' || !QrShare.extractSharePayloadFromHash) return false;
@@ -7429,7 +7632,7 @@
         showToast((decoded && decoded.error) || 'QR共有の座文を読み込めませんでした');
         return;
       }
-      openOnetimeWithImportedZabun(decoded.text, 'QR共有の座文をワンタイムモードへ読み込みました');
+      openOnetimeWithImportedZabun(decoded.text, 'QR共有の座文を読み込みました');
     });
     return true;
   }
