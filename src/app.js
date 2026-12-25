@@ -229,6 +229,7 @@
     edit: ['M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7', 'M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'],
     trash: ['M3 6h18', 'M8 6V4h8v2', 'M19 6l-1 14H6L5 6'],
     check: ['M20 6L9 17l-5-5'],
+    send: ['M22 2L11 13', 'M22 2l-7 20-4-9-9-4 20-7z'],
     clock: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 6v6l4 2'],
     mapPin: ['M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z', 'M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
     swap: ['M7 16V4', 'M3 8l4-4 4 4', 'M17 8v12', 'M13 16l4 4 4-4'],
@@ -2932,6 +2933,9 @@
     var copyBtn = $('btn-execute-copy');
     var copyLabel = $('compose-copy-label');
 
+    var curSlotInfo = getCurrentSlot();
+    var isContactSlot = Boolean(curSlotInfo && curSlotInfo.isContact);
+
     if (count <= 0) {
       if (counterEl) counterEl.textContent = '0 / 0';
       if (fillEl) fillEl.style.width = '100%';
@@ -2939,8 +2943,11 @@
       if (prevBtn) prevBtn.disabled = true;
       if (nextBtn) nextBtn.disabled = true;
       if (advBtn) advBtn.hidden = true;
-      if (copyBtn) copyBtn.classList.add('is-primary-ready');
-      if (copyLabel) copyLabel.textContent = 'コピーして完了へ';
+      if (copyBtn) {
+        copyBtn.hidden = false;
+        copyBtn.classList.add('is-primary-ready');
+      }
+      if (copyLabel) copyLabel.textContent = isContactSlot ? 'お問い合わせを送信' : 'コピーして完了へ';
       return;
     }
 
@@ -3005,9 +3012,12 @@
       }
     }
     if (copyBtn) {
-      copyBtn.classList.toggle('is-primary-ready', !isLast && missingCount === 0);
-      if (copyLabel) {
-        copyLabel.textContent = 'コピー';
+      copyBtn.hidden = isContactSlot;
+      if (!isContactSlot) {
+        copyBtn.classList.toggle('is-primary-ready', !isLast && missingCount === 0);
+        if (copyLabel) {
+          copyLabel.textContent = 'コピー';
+        }
       }
     }
 
@@ -3314,6 +3324,15 @@
     var reviewCopyBtn = $('btn-review-copy');
     if (reviewCopyBtn) {
       var reviewCopySpans = reviewCopyBtn.querySelectorAll('span');
+      if (reviewCopySpans.length >= 1) {
+        var desiredIcon = isContact ? 'send' : 'copy';
+        if (reviewCopySpans[0].getAttribute('data-icon') !== desiredIcon) {
+          reviewCopySpans[0].setAttribute('data-icon', desiredIcon);
+          clearEl(reviewCopySpans[0]);
+          var icoSvg = createSvgIcon(desiredIcon);
+          if (icoSvg) reviewCopySpans[0].appendChild(icoSvg);
+        }
+      }
       if (reviewCopySpans.length >= 2) {
         reviewCopySpans[1].textContent = isContact
           ? (ContactZabun.ENDPOINT_URL ? 'お問い合わせを送信' : '送信メニューを開く')
@@ -4551,34 +4570,30 @@
     var vals = (ui.compose && ui.compose.values) || {};
     var diag = (ui.compose && ui.compose.contactDiag) || collectContactDiagnostics();
     var subject = ContactZabun.buildSubject(vals);
-    copyTextSafely(text).then(function (copied) {
-      if (ContactZabun.ENDPOINT_URL && typeof fetch === 'function') {
-        var payload = ContactZabun.buildPayload(text, vals, diag);
-        showToast('お問い合わせを送信中...');
-        fetch(ContactZabun.ENDPOINT_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        }).then(function (res) {
-          if (res && res.ok) {
-            showToast('お問い合わせを送信しました！ありがとうございます');
-            navigate((ui.compose && ui.compose.contactReturnPage) || 'settings');
-          } else {
-            openContactSendModal(subject, text, '自動送信に失敗したため、座文をコピーしました。下の方法から送信してください。');
-          }
-        }).catch(function () {
-          openContactSendModal(subject, text, '通信エラーのため、座文をコピーしました。下の方法から送信してください。');
-        });
-        return;
-      }
-      openContactSendModal(
-        subject,
-        text,
-        copied
-          ? 'お問い合わせ座文をクリップボードにコピーしました。お好みの方法で送信してください。'
-          : 'お問い合わせ座文が完成しました。下のボタンから送信またはコピーしてください。'
-      );
-    });
+    if (ContactZabun.ENDPOINT_URL && typeof fetch === 'function') {
+      var payload = ContactZabun.buildPayload(text, vals, diag);
+      showToast('お問い合わせを送信中...');
+      fetch(ContactZabun.ENDPOINT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (res && res.ok) {
+          showToast('お問い合わせを送信しました！ありがとうございます');
+          navigate((ui.compose && ui.compose.contactReturnPage) || 'settings');
+        } else {
+          openContactSendModal(subject, text, '自動送信に失敗しました。下の方法から送信してください。');
+        }
+      }).catch(function () {
+        openContactSendModal(subject, text, '通信エラーが発生しました。下の方法から送信してください。');
+      });
+      return;
+    }
+    openContactSendModal(
+      subject,
+      text,
+      'お問い合わせ座文が完成しました。下のボタンから送信してください。'
+    );
   }
 
   function proceedComposeCopy(info, text, strippedCount) {
@@ -4946,7 +4961,7 @@
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.5.9 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.5.10 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -6227,13 +6242,6 @@
     $('btn-contact-github').addEventListener('click', function () {
       var url = ContactZabun.buildGitHubIssueUrl(lastContactDraft.subject, lastContactDraft.body);
       window.open(url, '_blank', 'noopener,noreferrer');
-    });
-  }
-  if ($('btn-contact-recopy')) {
-    $('btn-contact-recopy').addEventListener('click', function () {
-      copyTextSafely(lastContactDraft.body || '').then(function (ok) {
-        showToast(ok ? 'お問い合わせ座文をコピーしました' : 'コピーできませんでした');
-      });
     });
   }
   $('btn-toggle-memo').addEventListener('click', function () {
