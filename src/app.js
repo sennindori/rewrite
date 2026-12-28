@@ -323,7 +323,7 @@
     '#任意[・備考：#備考]', '[数:1]', '#法人格', '#消費税[桁]'
   ];
 
-  var GPS_HELPER_URL = 'https://sennindori.github.io/rewrite/gps-helper.html';
+  var GPS_HELPER_URL = 'https://rewrite.sennindori.com/gps-helper.html';
 
   var ui = {
     page: 'top',
