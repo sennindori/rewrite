@@ -5,6 +5,12 @@
   var EXT_HEADER_RE = /^===\s*拡張([1-3])\s*===$/;
   var SLOT_HEADER_RE = /^\[([1-9])\](?:\s+(.*))?$/;
 
+  function getSlotsPerTab() {
+    return root.TemplatesStore && root.TemplatesStore.MY_SLOTS_PER_TAB
+      ? root.TemplatesStore.MY_SLOTS_PER_TAB
+      : (root.TemplatesStore && root.TemplatesStore.SLOTS_PER_TAB ? root.TemplatesStore.SLOTS_PER_TAB : 9);
+  }
+
   function exportAllToText(tabs, extModules) {
     var chunks = [];
     var list = Array.isArray(tabs) ? tabs : [];
@@ -50,7 +56,8 @@
 
   function makeBlankSlots() {
     var slots = [];
-    for (var i = 0; i < 9; i++) {
+    var count = getSlotsPerTab();
+    for (var i = 0; i < count; i++) {
       slots.push({ label: '', text: '' });
     }
     return slots;

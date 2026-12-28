@@ -188,3 +188,55 @@
 | 2026-12-22T07:49:33+09:00 | 162 | passed | pass | pass | pass | pass | 653.04 KB | All gates passed |
 | 2026-12-22T07:49:49+09:00 | 163 | passed | pass | pass | pass | pass | 653.04 KB | All gates passed |
 | 2026-12-22T00:14:43+00:00 | 164 | passed | pass | pass | pass | pass | 657.17 KB | All gates passed |
+| 2026-12-22T01:01:27+00:00 | 165 | passed | pass | pass | pass | pass | 674.0 KB | All gates passed |
+| 2026-12-22T23:51:41+00:00 | 166 | passed | pass | pass | pass | pass | 675.6 KB | All gates passed |
+| 2026-12-22T23:59:13+00:00 | 167 | passed | pass | pass | pass | pass | 676.02 KB | All gates passed |
+| 2026-12-23T00:06:40+00:00 | 168 | passed | pass | pass | pass | pass | 676.02 KB | All gates passed |
+| 2026-12-23T00:33:48+00:00 | 169 | blocked_needs_human | pass | pass | fail | fail | 700.44 KB | unit_tests: QrDecoder: decodes synthetic RGBA QR images across V1, V7+, and high |
+| 2026-12-23T00:35:41+00:00 | 170 | passed | pass | pass | pass | pass | 699.69 KB | All gates passed |
+| 2026-12-23T00:58:34+00:00 | 171 | blocked_needs_human | pass | pass | pass | fail | 701.7 KB | google_sites_audit: Bundle size 701.7 KB exceeds limit 700.0 KB |
+| 2026-12-23T01:00:05+00:00 | 172 | passed | pass | pass | pass | pass | 696.61 KB | All gates passed |
+| 2026-12-23T03:31:51+00:00 | 173 | blocked_needs_human | pass | pass | pass | fail | 699.18 KB | google_sites_audit: src/app.js:7140: Avoid history.pushState inside Google Sites |
+| 2026-12-23T03:32:31+00:00 | 174 | passed | pass | pass | pass | pass | 699.25 KB | All gates passed |
+| 2026-12-23T03:49:18+00:00 | 175 | blocked_needs_human | pass | pass | pass | fail | 701.38 KB | google_sites_audit: Bundle size 701.38 KB exceeds limit 700.0 KB |
+| 2026-12-23T03:50:25+00:00 | 176 | blocked_needs_human | pass | pass | pass | fail | 701.38 KB | google_sites_audit: Bundle size 701.38 KB exceeds limit 700.0 KB |
+| 2026-12-23T03:54:57+00:00 | 177 | passed | pass | pass | pass | pass | 701.38 KB | All gates passed |
+| 2026-12-23T11:51:12+00:00 | 178 | blocked_needs_human | pass | pass | fail | pass | 714.16 KB | unit_tests: TemplatesStore: provides 7 curated default tabs (20 slots each, 77 z |
+| 2026-12-23T11:53:01+00:00 | 179 | passed | pass | pass | pass | pass | 714.25 KB | All gates passed |
+| 2026-12-23T13:52:21+00:00 | 180 | blocked_needs_human | pass | pass | fail | pass | 720.54 KB | unit_tests: ZabunCraft: plans forward-then-wrap chain pill sequence and tracks e |
+| 2026-12-23T13:53:09+00:00 | 181 | passed | pass | pass | pass | pass | 720.54 KB | All gates passed |
+| 2026-12-23T17:28:26+00:00 | 182 | blocked_needs_human | pass | pass | fail | pass | 731.39 KB | unit_tests: ContactZabun: builds valid #RE:WRITE zabun template with choices, op |
+| 2026-12-23T17:29:39+00:00 | 183 | blocked_needs_human | pass | pass | fail | pass | 731.39 KB | unit_tests: TemplatesStore: provides 8 curated default tabs (20 slots each, 88 z |
+| 2026-12-23T17:30:35+00:00 | 184 | passed | pass | pass | pass | pass | 731.41 KB | All gates passed |
+| 2026-12-23T17:37:59+00:00 | 185 | passed | pass | pass | pass | pass | 731.49 KB | All gates passed |
+| 2026-12-23T17:44:42+00:00 | 186 | passed | pass | pass | pass | pass | 731.6 KB | All gates passed |
+| 2026-12-24T09:07:38+00:00 | 187 | passed | pass | pass | pass | pass | 735.44 KB | All gates passed |
+| 2026-12-24T09:14:22+00:00 | 188 | passed | pass | pass | pass | pass | 735.41 KB | All gates passed |
+| 2026-12-24T09:22:55+00:00 | 189 | passed | pass | pass | pass | pass | 736.6 KB | All gates passed |
+| 2026-12-24T09:44:00+00:00 | 190 | passed | pass | pass | pass | pass | 737.61 KB | All gates passed |
+| 2026-12-24T13:59:58+00:00 | 191 | passed | pass | pass | pass | pass | 737.83 KB | All gates passed |
+| 2026-12-24T14:24:46+00:00 | 192 | passed | pass | pass | pass | pass | 738.48 KB | All gates passed |
+| 2026-12-25T02:29:37+00:00 | 193 | passed | pass | pass | pass | pass | 739.39 KB | All gates passed |
+| 2026-12-25T03:03:19+00:00 | 194 | passed | pass | pass | pass | pass | 739.83 KB | All gates passed |
+| 2026-12-25T04:24:55+00:00 | 195 | passed | pass | pass | pass | pass | 740.13 KB | All gates passed |
+| 2026-12-25T04:51:08+00:00 | 196 | passed | pass | pass | pass | pass | 741.29 KB | All gates passed |
+| 2026-12-25T05:01:39+00:00 | 197 | passed | pass | pass | pass | pass | 750.87 KB | All gates passed |
+| 2026-12-25T05:46:04+00:00 | 198 | passed | pass | pass | pass | pass | 760.89 KB | All gates passed |
+| 2026-12-25T05:52:25+00:00 | 199 | passed | pass | pass | pass | pass | 761.12 KB | All gates passed |
+| 2026-12-25T05:58:49+00:00 | 200 | passed | pass | pass | pass | pass | 761.14 KB | All gates passed |
+| 2026-12-25T06:06:11+00:00 | 201 | blocked_needs_human | pass | pass | fail | pass | 762.24 KB | unit_tests: TagEngine: numeric stepper supports custom step arguments ([数:1000,1 |
+| 2026-12-25T06:07:25+00:00 | 202 | passed | pass | pass | pass | pass | 762.35 KB | All gates passed |
+| 2026-12-25T06:34:10+00:00 | 203 | passed | pass | pass | pass | pass | 762.41 KB | All gates passed |
+| 2026-12-25T07:23:07+00:00 | 204 | passed | pass | pass | pass | pass | 772.22 KB | All gates passed |
+| 2026-12-25T07:28:59+00:00 | 205 | passed | pass | pass | pass | pass | 772.22 KB | All gates passed |
+| 2026-12-25T07:51:05+00:00 | 206 | passed | pass | pass | pass | pass | 772.43 KB | All gates passed |
+| 2026-12-25T08:12:25+00:00 | 207 | passed | pass | pass | pass | pass | 774.15 KB | All gates passed |
+| 2026-12-25T08:29:29+00:00 | 208 | passed | pass | pass | pass | pass | 777.03 KB | All gates passed |
+| 2026-12-25T09:01:15+00:00 | 209 | passed | pass | pass | pass | pass | 776.81 KB | All gates passed |
+| 2026-12-25T09:34:53+00:00 | 210 | passed | pass | pass | pass | pass | 776.78 KB | All gates passed |
+| 2026-12-25T10:33:37+00:00 | 211 | blocked_needs_human | pass | pass | fail | pass | 782.58 KB | unit_tests: SnsImage: classifies 4 gemstones (@=ruby, #var=topaz, calc=emerald,  |
+| 2026-12-25T10:34:25+00:00 | 212 | passed | pass | pass | pass | pass | 782.58 KB | All gates passed |
+| 2026-12-25T11:05:44+00:00 | 213 | passed | pass | pass | pass | pass | 782.58 KB | All gates passed |
+| 2026-12-25T11:30:44+00:00 | 214 | passed | pass | pass | pass | pass | 782.59 KB | All gates passed |
+| 2026-12-25T11:36:55+00:00 | 215 | passed | pass | pass | pass | pass | 782.55 KB | All gates passed |
+| 2026-12-25T18:06:00+00:00 | 216 | passed | pass | pass | pass | pass | 782.35 KB | All gates passed |

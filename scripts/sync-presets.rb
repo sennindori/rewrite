@@ -34,20 +34,22 @@ def resolve_js_runtime
     nil
   end
 end
+SLOTS_PER_TAB = 20
 START_MARK = '// === PRESET_TABS_START ==='
 END_MARK = '// === PRESET_TABS_END ==='
 
 HEADER_GUIDE = <<~TEXT
   // ============================================================================
-  // #RE:WRITE 定型タブ（6タブ × 9座文 = 全54件）編集用マスタテキスト
+  // #RE:WRITE 定型タブ（7タブ・各最大20枠 / 厳選収録）編集用マスタテキスト
   // ----------------------------------------------------------------------------
   // 【ご自身で個別修正する手順（2ステップ）】
   //   1. このファイルを普通のメモ帳・エディタで編集して保存する
   //      - 改行や記号のエスケープ（\\n など）は一切不要です
   //      - アプリ内の「設定 → テキスト一括入出力」から書き出した書式をそのまま貼れます
   //      - 定型タブには個人情報誤送信防止のため @ペルソナ は使わないでください
+  //      - スロット番号は [1]〜[20] まで指定できます（未使用枠は省略可）
   //   2. ターミナルで以下を1回実行するだけ（反映・品質チェック・本番HTML再ビルドを自動実行）:
-  //        ./apps/rewrite/scripts/update-presets.sh
+  //        ./scripts/update-presets.sh
   // ============================================================================
 TEXT
 
@@ -80,6 +82,7 @@ if ARGV.include?('--export')
     buf << ''
     buf << "=== タブ: #{tab['name']} ==="
     tab['slots'].each_with_index do |sl, idx|
+      next if sl['label'].to_s.strip.empty? && sl['text'].to_s.strip.empty?
       buf << ''
       buf << "[#{idx + 1}] #{sl['label']}"
       buf << sl['text']
@@ -119,18 +122,21 @@ raw.each_line do |line|
     current_tab = {
       id: "tab-default-#{tabs.length + 1}",
       name: m[1].strip,
-      slots: Array.new(9) { { label: '', text: '' } }
+      slots: Array.new(SLOTS_PER_TAB) { { label: '', text: '' } }
     }
     tabs << current_tab
     next
   end
   next unless current_tab
 
-  if (m = l.match(/\A\[([1-9])\]\s*(.+?)\s*\z/))
-    flush_slot.call
-    current_slot_idx = m[1].to_i - 1
-    current_label = m[2].strip
-    next
+  if (m = l.match(/\A\[(\d{1,2})\]\s*(.+?)\s*\z/))
+    slot_num = m[1].to_i
+    if slot_num >= 1 && slot_num <= SLOTS_PER_TAB
+      flush_slot.call
+      current_slot_idx = slot_num - 1
+      current_label = m[2].strip
+      next
+    end
   end
 
   current_lines << l unless current_slot_idx.nil?
@@ -138,13 +144,16 @@ end
 flush_slot.call
 
 errors = []
-errors << "Expected 6 preset tabs, found #{tabs.length}" if tabs.empty?
+errors << "Expected at least 1 preset tab, found #{tabs.length}" if tabs.empty?
 tabs.each_with_index do |tab, ti|
   errors << "Tab ##{ti + 1} name exceeds 14 chars: #{tab[:name]}" if tab[:name].length > 14
+  populated_count = 0
   tab[:slots].each_with_index do |sl, si|
+    next if sl[:label].empty? && sl[:text].empty?
+    populated_count += 1
     tag = "[#{tab[:name]} / ##{si + 1} #{sl[:label]}]"
     if sl[:label].empty? || sl[:text].empty?
-      errors << "#{tag} is empty"
+      errors << "#{tag} is partially empty (both label and text are required)"
       next
     end
     errors << "#{tag} label exceeds 20 chars (#{sl[:label].length})" if sl[:label].length > 20
@@ -153,6 +162,7 @@ tabs.each_with_index do |tab, ti|
       errors << "#{tag} contains @persona gem (prohibited in preset tabs)"
     end
   end
+  errors << "Tab ##{ti + 1} (#{tab[:name]}) has no populated slots" if populated_count == 0
 end
 
 unless errors.empty?

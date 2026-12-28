@@ -61,9 +61,16 @@ test('TextIO: handles headerless slots and append/replace merge modes', function
   var currentTabs = TemplatesStore.createDefaultTabs();
   var appended = TextIO.mergeImportedData(currentTabs, TemplatesStore.createDefaultExtModules(), parsed, 'append', 10);
   assert.equal(appended.ok, true);
-  assert.equal(appended.tabs.length, 7);
+  assert.equal(appended.tabs.length, 9);
 
   var replaced = TextIO.mergeImportedData(currentTabs, TemplatesStore.createDefaultExtModules(), parsed, 'replace', 10);
   assert.equal(replaced.ok, true);
   assert.equal(replaced.tabs.length, 1);
+
+  // Verify 9-slot My Tab support ([9] header)
+  var raw9 = '=== タブ: 拡張確認 ===\n[1] 一番\n#名前 様\n\n[9] 九番\n#締切 まで';
+  var parsed9 = TextIO.importFromText(raw9);
+  assert.equal(parsed9.tabs[0].slots.length, 9);
+  assert.equal(parsed9.tabs[0].slots[0].label, '一番');
+  assert.equal(parsed9.tabs[0].slots[8].label, '九番');
 });

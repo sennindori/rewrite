@@ -22,7 +22,10 @@
     'ht_plan_state_v1',
     'ht_gps_helper_url_v1',
     'rewrite_gem_ledger_v1',
-    'rewrite_drum_sound_v1'
+    'rewrite_drum_sound_v1',
+    'ht_cert_user_id_v1',
+    'ht_favorites_v1',
+    'ht_qr_favorites_v1'
   ];
 
   function collectSnapshot(storage, keys, nowTs) {

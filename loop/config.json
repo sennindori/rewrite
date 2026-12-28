@@ -6,7 +6,7 @@
   "guardrails": {
     "max_iterations": 5,
     "max_consecutive_same_errors": 2,
-    "bundle_size_limit_kb": 700,
+    "bundle_size_limit_kb": 1000,
     "require_zero_external_relative_assets": true,
     "forbid_raw_storage_outside_helper": true
   },

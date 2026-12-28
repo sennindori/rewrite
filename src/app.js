@@ -94,6 +94,20 @@
     return res;
   }
 
+  function awardAchievement(achievementId) {
+    if (!achievementId || typeof GemLedger.recordAchievement !== 'function') return null;
+    var res = GemLedger.recordAchievement(gemState, achievementId);
+    if (!res.newlyAchieved && res.newlyUnlocked.length === 0) return res;
+    gemState = res.state;
+    persistGemLedger();
+    renderNavGemChip(0);
+    if (res.newlyUnlocked.length > 0) {
+      if (typeof NativeBridge !== 'undefined') NativeBridge.hapticImpact('MEDIUM');
+      announceGemUnlocks(res.newlyUnlocked);
+    }
+    return res;
+  }
+
   function renderGemLedgerModal() {
     var total = GemLedger.getTotal(gemState);
     var rank = GemLedger.getRank(gemState);
@@ -147,7 +161,9 @@
       badge.className = u.unlocked ? 'gem-unlock-badge is-unlocked' : 'gem-unlock-badge';
       badge.textContent = u.unlocked
         ? '✓ 解放済み'
-        : ('あと ' + u.remaining.toLocaleString() + ' 💎（目標 ' + u.threshold.toLocaleString() + '）');
+        : (u.achievementLabel
+          ? (u.achievementLabel + ' / あと ' + u.remaining.toLocaleString() + '💎')
+          : ('あと ' + u.remaining.toLocaleString() + ' 💎（目標 ' + u.threshold.toLocaleString() + '）'));
       topRow.appendChild(titleEl);
       topRow.appendChild(badge);
 
@@ -213,6 +229,7 @@
     edit: ['M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7', 'M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'],
     trash: ['M3 6h18', 'M8 6V4h8v2', 'M19 6l-1 14H6L5 6'],
     check: ['M20 6L9 17l-5-5'],
+    send: ['M22 2L11 13', 'M22 2l-7 20-4-9-9-4 20-7z'],
     clock: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 6v6l4 2'],
     mapPin: ['M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z', 'M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
     swap: ['M7 16V4', 'M3 8l4-4 4 4', 'M17 8v12', 'M13 16l4 4 4-4'],
@@ -226,7 +243,32 @@
     camera: ['M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z', 'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
     list: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
     download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
-    alertTriangle: ['M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z', 'M12 9v4', 'M12 17h.01']
+    alertTriangle: ['M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z', 'M12 9v4', 'M12 17h.01'],
+    live: [
+      'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      'M8.46 15.54a5 5 0 0 1 0-7.08',
+      'M15.54 8.46a5 5 0 0 1 0 7.08',
+      'M5.64 18.36a9 9 0 0 1 0-12.72',
+      'M18.36 5.64a9 9 0 0 1 0 12.72'
+    ],
+    zabunDoc: [
+      'M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z',
+      'M14 2v6h6',
+      'M8 12h8',
+      'M8 16h8',
+      'M8 8h3'
+    ],
+    qrCode: [
+      'M3 7V5a2 2 0 0 1 2-2h2',
+      'M17 3h2a2 2 0 0 1 2 2v2',
+      'M21 17v2a2 2 0 0 1-2 2h-2',
+      'M7 21H5a2 2 0 0 1-2-2v-2',
+      'M7.5 7.5h3.5v3.5H7.5z',
+      'M13 7.5h3.5v3.5H13z',
+      'M7.5 13h3.5v3.5H7.5z',
+      'M13 13h1.5v1.5H13z',
+      'M15.5 15.5h1.5v1.5h-1.5z'
+    ]
   };
 
   // Hero Feature Slides (append new features or changelog highlights here)
@@ -305,15 +347,15 @@
       kicker: 'FEATURES 11 — GEM LEDGER',
       badge: 'NEW ジェム帳＆アンロック',
       title: '総ジェム数で限定テーマ＆ルーペを強化',
-      desc: 'ジェムの作成数と座文の穴埋め・コピー時の獲得数を自動で記録。総ジェム数が貯まるほど称号が上がり、限定鑑別書テーマ「黒金箔」「翠玉ロイヤル」やカーソル拡大「ジェムルーペ」の進化、プリズム連撃が解放されます。',
-      example: '100💎 黒金箔 → 500💎 ルーペLv.+1 → 1,000💎 翠玉ロイヤル → 2,500💎 プリズム連撃 → 10,000💎 王冠称号'
+      desc: 'ジェムの作成数や基本チュートリアル・QR活用の実績に応じて、限定鑑別書テーマ「慶兆紅白」「古墨歌人」「桜花絢爛」「黒王装美」「皇龍翠玉」やカーソル拡大「ジェムルーペ」の進化、プリズム連撃が解放されます。',
+      example: '慶兆紅白(基本/50💎) → 古墨歌人(150💎) → 桜花絢爛(QR/400💎) → 黒王装美(1,000💎) → 皇龍翠玉(2,500💎)'
     },
     {
       kicker: 'FEATURES 12 — LIBRARY & AI',
-      badge: '54座文・マイタブ・AI支援',
-      title: '定型6タブ54座文＋マイタブ＆AI変換',
-      desc: 'ビジネス・教育・ゲーム・推し活・言い出しにくいこと①②の54座文を標準搭載。自分用に改変するとマイタブへ保存され、全タブ横断検索・テキスト一括入出力・API不要のAI座文化プロンプトも使えます。',
-      example: '定型6タブ(54件) ＋ マイタブ ／ ワンタイムモード ／ AIサポートモード'
+      badge: '88座文・⭐タブ(最大99件)・AI支援',
+      title: '定型8タブ88座文＋⭐タブ＆マイタブ',
+      desc: 'ビジネス・バイト・幹事・売買交換・教育家庭・断り謝罪・ゲーム・告知の厳選88座文を標準搭載。よく使う座文を最大99件まで⭐タブへ集約でき、編集可能なマイタブ（9枠）やAI座文化も使えます。',
+      example: '定型8タブ(88件) ＋ ⭐タブ(最大99件) ／ マイタブ(9枠) ／ AIサポート'
     }
   ];
 
@@ -700,7 +742,11 @@
 
   function syncGlobalNav(pageName) {
     var navBtns = document.querySelectorAll('[data-nav]');
-    var activeNav = pageName === 'compose' || pageName === 'done' ? 'select' : pageName;
+    var activeNav = pageName === 'compose' || pageName === 'done'
+      ? (ui.compose && ui.compose.scope === 'onetime'
+        ? 'onetime'
+        : (ui.compose && ui.compose.scope === 'contact' ? (ui.compose.contactReturnPage || 'settings') : 'select'))
+      : pageName;
     for (var i = 0; i < navBtns.length; i++) {
       navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-nav') === activeNav);
     }
@@ -744,6 +790,9 @@
 
   function navigate(pageName) {
     resetMobileViewportZoom(false);
+    if (pageName !== 'onetime' && typeof stopQrCamera === 'function') {
+      stopQrCamera();
+    }
     ui.page = pageName;
     var pages = ['top', 'select', 'compose', 'done', 'tutorial', 'onetime', 'ai'];
     for (var i = 0; i < pages.length; i++) {
@@ -764,9 +813,6 @@
       ui.compose.autoAdvanceTimer = null;
     }
 
-    if (window.location && window.location.hash !== '#' + pageName) {
-      window.location.hash = '#' + pageName;
-    }
     if (typeof window.scrollTo === 'function') {
       window.scrollTo(0, 0);
     }
@@ -912,6 +958,33 @@
     }
     modalStack = [];
     syncModalScrollLock();
+  }
+
+  var pendingConfirmCallback = null;
+
+  function openConfirmModal(opts) {
+    var cfg = opts || {};
+    var modalEl = $('action-confirm-modal');
+    if (!modalEl) {
+      if (typeof cfg.onConfirm === 'function') cfg.onConfirm();
+      return;
+    }
+    var iconEl = $('action-confirm-icon');
+    var titleEl = $('action-confirm-title');
+    var msgEl = $('action-confirm-msg');
+    var cancelBtn = $('btn-action-confirm-cancel');
+    var okBtn = $('btn-action-confirm-ok');
+
+    if (iconEl) iconEl.textContent = cfg.icon || (cfg.danger === false ? '❓' : '⚠️');
+    if (titleEl) titleEl.textContent = cfg.title || '操作の確認';
+    if (msgEl) msgEl.textContent = cfg.message || 'この操作を実行しますか？';
+    if (cancelBtn) cancelBtn.textContent = cfg.cancelLabel || 'キャンセル';
+    if (okBtn) {
+      okBtn.textContent = cfg.confirmLabel || '実行する';
+      okBtn.className = cfg.danger === false ? 'btn btn-primary' : 'btn btn-danger-solid';
+    }
+    pendingConfirmCallback = typeof cfg.onConfirm === 'function' ? cfg.onConfirm : null;
+    openModal('action-confirm-modal');
   }
 
   // ==================== RICH PREVIEW RENDERER ====================
@@ -1078,16 +1151,39 @@
   }
 
   // ==================== 2. SELECT SCREEN ====================
+  function createStarSvg(filled) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '15');
+    svg.setAttribute('height', '15');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M12 2.5l2.92 5.92 6.53.95-4.73 4.61 1.12 6.51L12 17.42l-5.84 3.07 1.12-6.51-4.73-4.61 6.53-.95L12 2.5z');
+    path.setAttribute('fill', filled ? 'currentColor' : 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
+
   function buildSlotCard(opts) {
     var slot = opts.slot;
     var slotIdx = opts.slotIdx;
     var isEmpty = !slot.label && !slot.text;
+    var isFavorite = !isEmpty && Boolean(opts.isFavorite);
     var extracted = isEmpty ? { tagCount: 0 } : TagEngine.extractFields(slot.text);
     var tier = TagEngine.getTagTier(extracted.tagCount);
 
-    var card = document.createElement('button');
-    card.type = 'button';
+    var card = document.createElement('div');
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
     card.className = 'slot-card ' + (isEmpty ? 'empty' : tier);
+    if (isFavorite) {
+      card.classList.add('is-favorite');
+    }
     if (opts.selectedSwap) {
       card.classList.add('selected-swap');
     }
@@ -1100,10 +1196,17 @@
     if (opts.draggable) {
       card.setAttribute('draggable', 'true');
     }
+    card.addEventListener('keydown', function (ev) {
+      if (ev.target !== card) return;
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        card.click();
+      }
+    });
 
-    // Large background number watermark (1..9)
+    // Large background number watermark (1..20)
     var bgNum = document.createElement('span');
-    bgNum.className = 'slot-bg-num';
+    bgNum.className = 'slot-bg-num' + (slotIdx + 1 >= 10 ? ' is-two-digit' : '');
     bgNum.setAttribute('aria-hidden', 'true');
     bgNum.textContent = String(slotIdx + 1);
     card.appendChild(bgNum);
@@ -1111,15 +1214,32 @@
     var head = document.createElement('div');
     head.className = 'slot-head';
 
+    var headLeft = document.createElement('div');
+    headLeft.className = 'slot-head-left';
+
+    if (!isEmpty && typeof opts.onToggleFavorite === 'function') {
+      var favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = 'slot-fav-btn' + (isFavorite ? ' active' : '');
+      favBtn.setAttribute('aria-pressed', isFavorite ? 'true' : 'false');
+      favBtn.setAttribute('aria-label', isFavorite ? 'お気に入りを解除' : 'お気に入りに登録（最上部に固定）');
+      favBtn.title = isFavorite ? 'お気に入りを解除' : 'お気に入りに登録（最上部に固定）';
+      favBtn.appendChild(createStarSvg(isFavorite));
+      favBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        opts.onToggleFavorite();
+      });
+      headLeft.appendChild(favBtn);
+    }
+
     if (opts.tabBadge) {
       var tabBadge = document.createElement('span');
       tabBadge.className = 'slot-tab-badge';
       tabBadge.textContent = opts.tabBadge;
-      head.appendChild(tabBadge);
-    } else {
-      var spacer = document.createElement('span');
-      head.appendChild(spacer);
+      headLeft.appendChild(tabBadge);
     }
+
+    head.appendChild(headLeft);
 
     var tagPill = document.createElement('span');
     tagPill.className = 'slot-tag-pill ' + tier;
@@ -1142,8 +1262,39 @@
     return card;
   }
 
+  function handleToggleSlotFavorite(tabId, slotIdx) {
+    var toggled = TemplatesStore.toggleFavorite(storeState.favorites, tabId, slotIdx, storeState.qrFavorites);
+    if (toggled.limitReached) {
+      showToast(toggled.error || '⭐タブは最大99件まで登録できます');
+      return;
+    }
+    storeState.favorites = toggled.favorites;
+    persistStore();
+    showToast(toggled.isFavorite ? '⭐タブに登録しました' : '⭐タブから解除しました');
+    renderSelect();
+  }
+
+  function confirmRemoveQrFavorite(qrId, label, onAfter) {
+    var name = label || 'QR座文';
+    openConfirmModal({
+      title: 'QR座文を⭐タブから削除しますか？',
+      message: '「' + name + '」はQRから取り込んだ座文のため、⭐を外すと完全に削除されます。\n（残しておきたい場合は、先に「編集（マイタブ保存）」でマイタブへ保存してください）',
+      confirmLabel: '⭐を外して削除',
+      danger: true,
+      onConfirm: function () {
+        var res = TemplatesStore.removeQrFavorite(storeState.qrFavorites, qrId);
+        storeState.qrFavorites = res.qrFavorites;
+        persistStore();
+        showToast('QR座文を⭐タブから削除しました');
+        if (typeof onAfter === 'function') onAfter();
+      }
+    });
+  }
+
   function renderSelect() {
     var isMyScope = storeState.activeScope === 'my';
+    var isFavScope = storeState.activeScope === 'fav';
+    var isPresetScope = !isMyScope && !isFavScope;
     if (!isMyScope && ui.reorderMode) {
       ui.reorderMode = false;
       ui.swapSourceIdx = null;
@@ -1169,20 +1320,28 @@
         }
       }
     }
+    var favItems = TemplatesStore.getFavoriteSlots(storeState.presetTabs, storeState.myTabs, storeState.favorites, storeState.qrFavorites);
 
     var maxMyTabs = getMaxMyTabs();
     var addCheck = PlanEntitlements.canAddMyTab(storeState.myTabs.length, planState);
 
-    $('scope-preset-count').textContent = String(storeState.presetTabs.length);
-    $('scope-my-count').textContent = storeState.myTabs.length + '/' + maxMyTabs;
-    $('btn-scope-preset').classList.toggle('active', !isMyScope);
-    $('btn-scope-preset').setAttribute('aria-selected', !isMyScope ? 'true' : 'false');
+    $('scope-preset-count').textContent = String(presetSlotTotal);
+    $('scope-my-count').textContent = String(mySlotTotal);
+    if ($('scope-fav-count')) $('scope-fav-count').textContent = String(favItems.length);
+    $('btn-scope-preset').classList.toggle('active', isPresetScope);
+    $('btn-scope-preset').setAttribute('aria-selected', isPresetScope ? 'true' : 'false');
     $('btn-scope-my').classList.toggle('active', isMyScope);
     $('btn-scope-my').setAttribute('aria-selected', isMyScope ? 'true' : 'false');
+    if ($('btn-scope-fav')) {
+      $('btn-scope-fav').classList.toggle('active', isFavScope);
+      $('btn-scope-fav').setAttribute('aria-selected', isFavScope ? 'true' : 'false');
+    }
 
-    $('select-count-pill').textContent = isMyScope
-      ? 'マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ（' + mySlotTotal + '件）'
-      : '定型 ' + storeState.presetTabs.length + 'タブ / ' + presetSlotTotal + '件';
+    $('select-count-pill').textContent = isFavScope
+      ? '⭐タブ（' + favItems.length + ' / ' + TemplatesStore.MAX_FAVORITES + '件）'
+      : (isMyScope
+        ? 'マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ（' + mySlotTotal + '件）'
+        : '定型 ' + storeState.presetTabs.length + 'タブ / ' + presetSlotTotal + '件');
 
     // Show My-Tab toolbar directly below scope switcher only when My Tabs is active
     $('my-tab-toolbar').hidden = !isMyScope;
@@ -1194,7 +1353,7 @@
     $('btn-quick-add-tab').title = addCheck.allowed
       ? 'マイタブを追加'
       : 'マイタブ枠を増やす（Proプラン準備中）';
-    $('preset-readonly-bar').hidden = isMyScope;
+    $('preset-readonly-bar').hidden = !isPresetScope;
 
     var query = ui.searchQuery.trim();
     $('btn-clear-search').hidden = !query;
@@ -1202,8 +1361,8 @@
     $('select-normal-wrap').hidden = Boolean(query);
 
     if (query) {
-      var hits = TemplatesStore.searchAllSlots(storeState.presetTabs, storeState.myTabs, query);
-      $('search-results-count').textContent = '「' + query + '」の検索結果：' + hits.length + '件（定型・マイ横断）';
+      var hits = TemplatesStore.searchAllSlots(storeState.presetTabs, storeState.myTabs, query, storeState.qrFavorites);
+      $('search-results-count').textContent = '「' + query + '」の検索結果：' + hits.length + '件（定型・マイ・QR横断）';
       var resGrid = $('search-results-grid');
       clearEl(resGrid);
       if (hits.length === 0) {
@@ -1214,14 +1373,28 @@
       } else {
         for (var h = 0; h < hits.length; h++) {
           (function (hit) {
-            var badgePrefix = hit.scope === 'my' ? '[マイ] ' : '[定型] ';
+            var isQrHit = hit.scope === 'qr';
+            var badgePrefix = isQrHit ? '[QR] ' : (hit.scope === 'my' ? '[マイ] ' : '[定型] ');
             var card = buildSlotCard({
               slot: hit.slot,
               slotIdx: hit.slotIdx,
               tabBadge: badgePrefix + hit.tabName,
+              isFavorite: isQrHit ? true : TemplatesStore.isSlotFavorite(storeState.favorites, hit.tabId, hit.slotIdx),
+              onToggleFavorite: function () {
+                if (isQrHit) {
+                  confirmRemoveQrFavorite(hit.qrId, hit.slot.label, renderSelect);
+                } else {
+                  handleToggleSlotFavorite(hit.tabId, hit.slotIdx);
+                }
+              },
               draggable: false
             });
             card.addEventListener('click', function () {
+              if (isQrHit) {
+                var qrItem = TemplatesStore.findQrFavoriteById(storeState.qrFavorites, hit.qrId);
+                if (qrItem) openQrFavCompose(qrItem);
+                return;
+              }
               storeState.activeScope = hit.scope;
               if (hit.scope === 'my') storeState.activeMyTabId = hit.tabId;
               else storeState.activePresetTabId = hit.tabId;
@@ -1235,9 +1408,80 @@
       return;
     }
 
+    var tabbar = $('tabbar');
+    if (tabbar && tabbar.parentElement) {
+      tabbar.parentElement.hidden = isFavScope;
+    }
+
+    $('btn-select-reorder').setAttribute('aria-pressed', ui.reorderMode ? 'true' : 'false');
+    $('reorder-banner').hidden = !(isMyScope && ui.reorderMode);
+    $('btn-select-delete').setAttribute('aria-pressed', ui.deleteMode ? 'true' : 'false');
+    $('delete-mode-banner').hidden = !(isMyScope && ui.deleteMode);
+
+    var grid = $('slot-grid');
+    clearEl(grid);
+
+    if (isFavScope) {
+      $('select-delete-confirm').hidden = true;
+      if (favItems.length === 0) {
+        var emptyBox = document.createElement('div');
+        emptyBox.className = 'fav-empty-card';
+        var emptyTitle = document.createElement('div');
+        emptyTitle.className = 'fav-empty-title';
+        emptyTitle.textContent = '⭐タブにはまだ座文がありません';
+        var emptyDesc = document.createElement('p');
+        emptyDesc.className = 'fav-empty-desc';
+        emptyDesc.textContent = '定型タブ・マイタブの「☆」や、QR読み取りモードで読み込んだ座文を⭐登録すると、ここに最大99件までまとめてすぐ呼び出せます。';
+        var goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.className = 'btn btn-soft btn-sm';
+        goBtn.textContent = '定型タブから探す';
+        goBtn.addEventListener('click', function () {
+          storeState.activeScope = 'preset';
+          persistStore();
+          renderSelect();
+        });
+        emptyBox.appendChild(emptyTitle);
+        emptyBox.appendChild(emptyDesc);
+        emptyBox.appendChild(goBtn);
+        grid.appendChild(emptyBox);
+        return;
+      }
+
+      for (var fi = 0; fi < favItems.length; fi++) {
+        (function (item) {
+          var isQrItem = item.scope === 'qr';
+          var badgePrefix = isQrItem ? '[QR] ' : (item.scope === 'my' ? '[マイ] ' : '[定型] ');
+          var card = buildSlotCard({
+            slot: item.slot,
+            slotIdx: item.slotIdx,
+            tabBadge: badgePrefix + item.tabName,
+            isFavorite: true,
+            onToggleFavorite: function () {
+              if (isQrItem) {
+                confirmRemoveQrFavorite(item.qrId, item.slot.label, renderSelect);
+              } else {
+                handleToggleSlotFavorite(item.tabId, item.slotIdx);
+              }
+            },
+            draggable: false
+          });
+          card.addEventListener('click', function () {
+            if (isQrItem) {
+              var qrObj = TemplatesStore.findQrFavoriteById(storeState.qrFavorites, item.qrId);
+              if (qrObj) openQrFavCompose(qrObj);
+              return;
+            }
+            openCompose(item.scope, item.tabId, item.slotIdx, false);
+          });
+          grid.appendChild(card);
+        })(favItems[fi]);
+      }
+      return;
+    }
+
     var scopeList = getScopeTabs(storeState.activeScope);
     var activeTab = getActiveTab();
-    var tabbar = $('tabbar');
     clearEl(tabbar);
 
     for (var i = 0; i < scopeList.length; i++) {
@@ -1265,11 +1509,6 @@
       })(scopeList[i]);
     }
 
-    $('btn-select-reorder').setAttribute('aria-pressed', ui.reorderMode ? 'true' : 'false');
-    $('reorder-banner').hidden = !(isMyScope && ui.reorderMode);
-    $('btn-select-delete').setAttribute('aria-pressed', ui.deleteMode ? 'true' : 'false');
-    $('delete-mode-banner').hidden = !(isMyScope && ui.deleteMode);
-
     var delConfirmEl = $('select-delete-confirm');
     if (isMyScope && ui.deleteMode && ui.pendingDeleteSlotIdx !== null) {
       var targetDelSlot = activeTab.slots[ui.pendingDeleteSlotIdx];
@@ -1285,15 +1524,22 @@
       delConfirmEl.hidden = true;
     }
 
-    var grid = $('slot-grid');
-    clearEl(grid);
+    // Normal Preset/My tabs keep fixed [1]..[20] slot order so spatial memory & My-Tab reorder stay intact
+    var orderedIndices = TemplatesStore.getOrderedSlotIndices(activeTab, storeState.favorites, {
+      hideEmpty: !isMyScope,
+      disableFavoriteSort: true
+    });
 
-    for (var s = 0; s < activeTab.slots.length; s++) {
+    for (var oi = 0; oi < orderedIndices.length; oi++) {
       (function (slotIdx, slot) {
         var isEmpty = !slot.label && !slot.text;
         var card = buildSlotCard({
           slot: slot,
           slotIdx: slotIdx,
+          isFavorite: TemplatesStore.isSlotFavorite(storeState.favorites, activeTab.id, slotIdx),
+          onToggleFavorite: (!isEmpty && !(isMyScope && (ui.deleteMode || ui.reorderMode)))
+            ? function () { handleToggleSlotFavorite(activeTab.id, slotIdx); }
+            : null,
           selectedSwap: isMyScope && ui.swapSourceIdx === slotIdx,
           deleteMode: isMyScope && ui.deleteMode,
           selectedDelete: isMyScope && ui.deleteMode && ui.pendingDeleteSlotIdx === slotIdx,
@@ -1319,6 +1565,7 @@
               renderSelect();
             } else {
               storeState.myTabs = TemplatesStore.swapSlots(storeState.myTabs, activeTab.id, ui.swapSourceIdx, slotIdx);
+              storeState.favorites = TemplatesStore.swapFavoritesForTab(storeState.favorites, activeTab.id, ui.swapSourceIdx, slotIdx);
               storeState.tabs = storeState.myTabs;
               ui.swapSourceIdx = null;
               persistStore();
@@ -1341,6 +1588,7 @@
             e.preventDefault();
             if (ui.dragSourceIdx !== null && ui.dragSourceIdx !== slotIdx) {
               storeState.myTabs = TemplatesStore.swapSlots(storeState.myTabs, activeTab.id, ui.dragSourceIdx, slotIdx);
+              storeState.favorites = TemplatesStore.swapFavoritesForTab(storeState.favorites, activeTab.id, ui.dragSourceIdx, slotIdx);
               storeState.tabs = storeState.myTabs;
               ui.dragSourceIdx = null;
               persistStore();
@@ -1351,7 +1599,7 @@
         }
 
         grid.appendChild(card);
-      })(s, activeTab.slots[s]);
+      })(orderedIndices[oi], activeTab.slots[orderedIndices[oi]]);
     }
   }
 
@@ -1642,11 +1890,16 @@
           var stepRow = document.createElement('div');
           stepRow.className = 'stepper-control';
 
+          var stepVal = field.step || 1;
+          var decimals = String(stepVal).indexOf('.') !== -1 ? String(stepVal).split('.')[1].length : 0;
+          var hasCustomStep = stepVal !== 1;
+          var stepLabel = hasCustomStep ? String(stepVal) : '';
+
           var minusBtn = document.createElement('button');
           minusBtn.type = 'button';
-          minusBtn.className = 'stepper-btn';
-          minusBtn.setAttribute('aria-label', field.key + ' を減らす');
-          minusBtn.textContent = '−';
+          minusBtn.className = hasCustomStep ? 'stepper-btn has-step-label' : 'stepper-btn';
+          minusBtn.setAttribute('aria-label', field.key + ' を ' + stepVal + ' 減らす');
+          minusBtn.textContent = '−' + stepLabel;
 
           var numInput = document.createElement('input');
           numInput.id = inputId;
@@ -1658,12 +1911,9 @@
 
           var plusBtn = document.createElement('button');
           plusBtn.type = 'button';
-          plusBtn.className = 'stepper-btn';
-          plusBtn.setAttribute('aria-label', field.key + ' を増やす');
-          plusBtn.textContent = '＋';
-
-          var stepVal = field.step || 1;
-          var decimals = String(stepVal).indexOf('.') !== -1 ? String(stepVal).split('.')[1].length : 0;
+          plusBtn.className = hasCustomStep ? 'stepper-btn has-step-label' : 'stepper-btn';
+          plusBtn.setAttribute('aria-label', field.key + ' を ' + stepVal + ' 増やす');
+          plusBtn.textContent = '＋' + stepLabel;
 
           function bumpNumber(delta) {
             var cur = parseFloat(String(values[field.key] || field.defaultValue || '0').replace(/,/g, ''));
@@ -2008,13 +2258,224 @@
     navigate('compose');
   }
 
+  function openOnetimeCompose(template, titleLabel, toastMsg) {
+    var cleanTpl = String(template || '');
+    if (cleanTpl.length > TemplatesStore.MAX_SLOT_TEXT) {
+      cleanTpl = cleanTpl.slice(0, TemplatesStore.MAX_SLOT_TEXT);
+    }
+    var roll;
+    if (cleanTpl === ui.onetime.rolledTemplate && ui.onetime.phenomenonRoll) {
+      roll = ui.onetime.phenomenonRoll;
+    } else {
+      roll = SnsImage.createPhenomenonRoll();
+      ui.onetime.rolledTemplate = cleanTpl;
+      ui.onetime.phenomenonRoll = roll;
+    }
+    ui.onetime.template = cleanTpl;
+    ui.onetime.locked = false;
+
+    var initialExt = TagEngine.extractFields(cleanTpl);
+    ui.compose = {
+      scope: 'onetime',
+      tabId: '__onetime__',
+      slotIdx: 0,
+      onetimeLabel: titleLabel || 'QR読込座文',
+      onetimeTemplate: cleanTpl,
+      editMode: false,
+      reviewMode: !initialExt.fields || initialExt.fields.length === 0,
+      directEdit: false,
+      directText: '',
+      overrideTemplate: null,
+      values: TagEngine.getDefaultValues(cleanTpl, null, getActivePersonaMap()),
+      phenomenonRoll: roll,
+      earnedFieldKeys: Object.create(null),
+      sessionFillGems: 0,
+      focusIdx: 0,
+      fullView: false,
+      lastFocusLine: 0,
+      autoAdvanceTimer: null,
+      extractedFields: initialExt.fields || [],
+      lastRendered: null
+    };
+    $('temp-memo-input').value = '';
+    $('temp-memo-box').hidden = true;
+    $('btn-toggle-memo').setAttribute('aria-pressed', 'false');
+    navigate('compose');
+    if (initialExt.overflowTagCount > 0) {
+      showToast('ジェム上限（重複なし' + TagEngine.MAX_UNIQUE_TAGS + '個）を超えた ' + initialExt.overflowTagCount + ' 種は通常テキストとして扱われます');
+    } else if (toastMsg) {
+      showToast(toastMsg);
+    }
+  }
+
+  function openQrFavCompose(qrItem) {
+    if (!qrItem) return;
+    var cleanTpl = String(qrItem.text || '').slice(0, TemplatesStore.MAX_SLOT_TEXT);
+    var slotKey = 'qr:' + qrItem.id;
+    var roll;
+    var earnedFieldKeys;
+    var sessionFillGems;
+    if (ui.lastComposeSelection.slotKey === slotKey && ui.lastComposeSelection.phenomenonRoll) {
+      roll = ui.lastComposeSelection.phenomenonRoll;
+      earnedFieldKeys = ui.lastComposeSelection.earnedFieldKeys || Object.create(null);
+      sessionFillGems = ui.lastComposeSelection.sessionFillGems || 0;
+    } else {
+      roll = SnsImage.createPhenomenonRoll();
+      earnedFieldKeys = Object.create(null);
+      sessionFillGems = 0;
+      ui.lastComposeSelection = {
+        slotKey: slotKey,
+        phenomenonRoll: roll,
+        earnedFieldKeys: earnedFieldKeys,
+        sessionFillGems: 0
+      };
+    }
+    var initialExt = TagEngine.extractFields(cleanTpl);
+    ui.compose = {
+      scope: 'qr',
+      tabId: '__qr__',
+      slotIdx: 0,
+      qrId: qrItem.id,
+      qrLabel: qrItem.label || 'QR座文',
+      qrTemplate: cleanTpl,
+      editMode: false,
+      reviewMode: !initialExt.fields || initialExt.fields.length === 0,
+      directEdit: false,
+      directText: '',
+      overrideTemplate: null,
+      values: TagEngine.getDefaultValues(cleanTpl, null, getActivePersonaMap()),
+      phenomenonRoll: roll,
+      earnedFieldKeys: earnedFieldKeys,
+      sessionFillGems: sessionFillGems,
+      focusIdx: 0,
+      fullView: false,
+      lastFocusLine: 0,
+      autoAdvanceTimer: null,
+      extractedFields: initialExt.fields || [],
+      lastRendered: null
+    };
+    $('temp-memo-input').value = '';
+    $('temp-memo-box').hidden = true;
+    $('btn-toggle-memo').setAttribute('aria-pressed', 'false');
+    navigate('compose');
+  }
+
+  function collectContactDiagnostics() {
+    var isStandalone = false;
+    try {
+      isStandalone = Boolean(
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+      );
+    } catch (_e) { /* ignore */ }
+    var displayMode = (typeof NativeBridge !== 'undefined' && NativeBridge.isNative())
+      ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')')
+      : (isStandalone ? 'PWA' : 'ブラウザ');
+    var vw = typeof window !== 'undefined' ? (window.innerWidth || 0) : 0;
+    var vh = typeof window !== 'undefined' ? (window.innerHeight || 0) : 0;
+    var userId = (typeof SnsImage !== 'undefined' && typeof SnsImage.getOrCreateUserId === 'function')
+      ? SnsImage.getOrCreateUserId(storage)
+      : '未発行';
+    var verEl = document.querySelector('.brand-ver');
+    var ver = verEl ? String(verEl.textContent || '').trim() : '0.4.15';
+    return {
+      version: ver,
+      displayMode: displayMode,
+      viewport: vw + 'x' + vh,
+      userId: userId
+    };
+  }
+
+  function openContactCompose(returnPage) {
+    var diag = collectContactDiagnostics();
+    var tpl = ContactZabun.buildInquiryTemplate(diag);
+    var initialExt = TagEngine.extractFields(tpl);
+    ui.compose = {
+      scope: 'contact',
+      tabId: '__contact__',
+      slotIdx: 0,
+      contactReturnPage: returnPage || 'settings',
+      contactDiag: diag,
+      contactTemplate: tpl,
+      editMode: false,
+      reviewMode: false,
+      directEdit: false,
+      directText: '',
+      overrideTemplate: null,
+      values: TagEngine.getDefaultValues(tpl, null, getActivePersonaMap()),
+      phenomenonRoll: SnsImage.createPhenomenonRoll(),
+      earnedFieldKeys: Object.create(null),
+      sessionFillGems: 0,
+      focusIdx: 0,
+      fullView: false,
+      lastFocusLine: 0,
+      autoAdvanceTimer: null,
+      extractedFields: initialExt.fields || [],
+      lastRendered: null
+    };
+    $('temp-memo-input').value = '';
+    $('temp-memo-box').hidden = true;
+    $('btn-toggle-memo').setAttribute('aria-pressed', 'false');
+    navigate('compose');
+    showToast('座文式お問い合わせフォームを開きました（端末情報を自動添付）');
+  }
+
   function getCurrentSlot() {
+    if (ui.compose.scope === 'contact') {
+      return {
+        scope: 'contact',
+        isPreset: false,
+        isOnetime: false,
+        isQrFav: false,
+        isContact: true,
+        tab: { id: '__contact__', name: 'お問い合わせ' },
+        slot: {
+          label: '座文式お問い合わせフォーム',
+          text: ui.compose.contactTemplate || ''
+        }
+      };
+    }
+    if (ui.compose.scope === 'qr') {
+      var liveQr = TemplatesStore.findQrFavoriteById(storeState.qrFavorites, ui.compose.qrId);
+      return {
+        scope: 'qr',
+        isPreset: false,
+        isOnetime: false,
+        isQrFav: true,
+        isContact: false,
+        qrId: ui.compose.qrId || (liveQr && liveQr.id) || '',
+        tab: { id: '__qr__', name: 'QR共有' },
+        slot: {
+          label: (liveQr && liveQr.label) || ui.compose.qrLabel || 'QR座文',
+          text: ui.compose.overrideTemplate !== null
+            ? ui.compose.overrideTemplate
+            : ((liveQr && liveQr.text) || ui.compose.qrTemplate || '')
+        }
+      };
+    }
+    if (ui.compose.scope === 'onetime') {
+      return {
+        scope: 'onetime',
+        isPreset: false,
+        isOnetime: true,
+        isQrFav: false,
+        isContact: false,
+        tab: { id: '__onetime__', name: 'QR読取' },
+        slot: {
+          label: ui.compose.onetimeLabel || 'QR読込座文',
+          text: ui.compose.overrideTemplate !== null ? ui.compose.overrideTemplate : (ui.compose.onetimeTemplate || '')
+        }
+      };
+    }
     var scope = ui.compose.scope === 'my' ? 'my' : 'preset';
     var tab = getTabByScopeAndId(scope, ui.compose.tabId);
     var baseSlot = tab.slots[ui.compose.slotIdx] || TemplatesStore.createEmptySlot();
     return {
       scope: scope,
       isPreset: scope === 'preset',
+      isOnetime: false,
+      isQrFav: false,
+      isContact: false,
       tab: tab,
       slot: {
         label: baseSlot.label,
@@ -2284,6 +2745,25 @@
     }
   }
 
+  function syncComposeViewModeButton() {
+    var btn = $('btn-compose-view-mode');
+    if (!btn) return;
+    var mode = ComposeDrum.getComposeViewMode(ui.compose);
+    var meta = ComposeDrum.getComposeViewModeMeta(mode);
+    btn.setAttribute('data-mode', mode);
+    btn.setAttribute('aria-pressed', mode !== 'live' ? 'true' : 'false');
+    btn.setAttribute('aria-label', meta.ariaLabel);
+    btn.title = meta.title;
+    btn.classList.toggle('active', mode !== 'live');
+    var lbl = $('compose-view-mode-label');
+    if (lbl) lbl.textContent = meta.buttonLabel;
+    var ico = $('compose-view-mode-icon');
+    if (ico) {
+      clearEl(ico);
+      ico.appendChild(createSvgIcon(meta.icon));
+    }
+  }
+
   function positionComposeDrum(animate, preserveCurrentLine) {
     var viewport = $('compose-drum-viewport');
     var reel = $('compose-preview');
@@ -2291,11 +2771,7 @@
 
     var isFull = Boolean(ui.compose && ui.compose.fullView);
     viewport.classList.toggle('is-fullview', isFull);
-    var fullBtn = $('btn-compose-fullview');
-    if (fullBtn) {
-      fullBtn.setAttribute('aria-pressed', isFull ? 'true' : 'false');
-      fullBtn.classList.toggle('active', isFull);
-    }
+    syncComposeViewModeButton();
 
     var fields = (ui.compose && ui.compose.extractedFields) || [];
     var activeIdx = ComposeDrum.clampFocusIndex(ui.compose.focusIdx, fields.length);
@@ -2457,6 +2933,9 @@
     var copyBtn = $('btn-execute-copy');
     var copyLabel = $('compose-copy-label');
 
+    var curSlotInfo = getCurrentSlot();
+    var isContactSlot = Boolean(curSlotInfo && curSlotInfo.isContact);
+
     if (count <= 0) {
       if (counterEl) counterEl.textContent = '0 / 0';
       if (fillEl) fillEl.style.width = '100%';
@@ -2464,8 +2943,11 @@
       if (prevBtn) prevBtn.disabled = true;
       if (nextBtn) nextBtn.disabled = true;
       if (advBtn) advBtn.hidden = true;
-      if (copyBtn) copyBtn.classList.add('is-primary-ready');
-      if (copyLabel) copyLabel.textContent = 'コピーして完了へ';
+      if (copyBtn) {
+        copyBtn.hidden = false;
+        copyBtn.classList.add('is-primary-ready');
+      }
+      if (copyLabel) copyLabel.textContent = isContactSlot ? 'お問い合わせを送信' : 'コピーして完了へ';
       return;
     }
 
@@ -2530,9 +3012,12 @@
       }
     }
     if (copyBtn) {
-      copyBtn.classList.toggle('is-primary-ready', !isLast && missingCount === 0);
-      if (copyLabel) {
-        copyLabel.textContent = 'コピー';
+      copyBtn.hidden = isContactSlot;
+      if (!isContactSlot) {
+        copyBtn.classList.toggle('is-primary-ready', !isLast && missingCount === 0);
+        if (copyLabel) {
+          copyLabel.textContent = 'コピー';
+        }
       }
     }
 
@@ -2547,9 +3032,25 @@
     }
   }
 
+  function syncComposeDockScrollCue() {
+    var body = $('compose-dock-body');
+    var cue = $('compose-dock-scroll-cue');
+    if (!body || !cue) return;
+    var hasMore = body.scrollHeight - body.clientHeight > 6 && body.scrollTop < body.scrollHeight - body.clientHeight - 6;
+    cue.hidden = !hasMore;
+  }
+
+  function scheduleComposeDockScrollCue() {
+    syncComposeDockScrollCue();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(syncComposeDockScrollCue);
+    }
+  }
+
   function syncComposeDockStep(animateDrum, autoFocusDesktop) {
     syncComposeDockUiOnly(autoFocusDesktop);
     positionComposeDrum(Boolean(animateDrum));
+    scheduleComposeDockScrollCue();
   }
 
   function setComposeFocusStep(nextIdx, animateDrum, autoFocusDesktop) {
@@ -2560,6 +3061,7 @@
     if (ui.compose.fullView) {
       ui.compose.fullView = false;
     }
+    if ($('compose-dock-body')) $('compose-dock-body').scrollTop = 0;
     syncComposeDockStep(animateDrum, autoFocusDesktop);
   }
 
@@ -2761,12 +3263,24 @@
     var tab = info.tab;
     var slot = info.slot;
     var isPreset = info.isPreset;
+    var isOnetime = Boolean(info.isOnetime);
+    var isQrFav = Boolean(info.isQrFav);
+    var isContact = Boolean(info.isContact);
+    var isReadonlyOrig = isPreset || isOnetime || isQrFav;
 
     var inFocusMode = ui.page === 'compose' && !ui.compose.editMode;
     var inReviewMode = inFocusMode && Boolean(ui.compose.reviewMode);
 
-    $('compose-tab-chip').textContent = (isPreset ? '定型: ' : 'マイ: ') + tab.name;
-    $('compose-title').textContent = '[' + (ui.compose.slotIdx + 1) + '] ' + (slot.label || '新規座文');
+    $('compose-tab-chip').textContent = isContact
+      ? 'お問い合わせ'
+      : (isQrFav ? 'QR共有' : (isOnetime ? 'QR読取' : ((isPreset ? '定型: ' : 'マイ: ') + tab.name)));
+    $('compose-title').textContent = isContact
+      ? '座文式お問い合わせフォーム'
+      : ((isOnetime || isQrFav) ? (slot.label || 'QR読込座文') : ('[' + (ui.compose.slotIdx + 1) + '] ' + (slot.label || '新規座文')));
+    var backBtnSpans = $('btn-compose-back') ? $('btn-compose-back').querySelectorAll('span') : [];
+    if (backBtnSpans.length >= 2) {
+      backBtnSpans[1].textContent = isContact ? '戻る' : (isOnetime ? 'QR読取' : '一覧');
+    }
     $('compose-use-panel').hidden = ui.compose.editMode || inReviewMode;
     if ($('compose-review-panel')) {
       $('compose-review-panel').hidden = !inReviewMode;
@@ -2780,19 +3294,63 @@
     $('compose-delete-confirm').hidden = true;
     $('edit-delete-confirm').hidden = true;
     var hasSlotContent = Boolean(slot.label || slot.text);
-    $('btn-compose-delete').hidden = isPreset || !hasSlotContent;
+    $('btn-compose-delete').hidden = isReadonlyOrig || isContact || !hasSlotContent;
+    if ($('btn-enter-edit')) $('btn-enter-edit').hidden = isContact;
+    if ($('btn-copy-raw')) $('btn-copy-raw').hidden = isContact;
+    var composeFavBtn = $('btn-compose-fav');
+    if (composeFavBtn) {
+      var showFavBtn = !isContact && hasSlotContent;
+      composeFavBtn.hidden = !showFavBtn;
+      if (showFavBtn) {
+        var isCurFav = false;
+        if (isQrFav) {
+          isCurFav = Boolean(TemplatesStore.findQrFavoriteById(storeState.qrFavorites, info.qrId));
+        } else if (isOnetime) {
+          isCurFav = Boolean(TemplatesStore.findQrFavoriteByText(storeState.qrFavorites, slot.text));
+        } else {
+          isCurFav = TemplatesStore.isSlotFavorite(storeState.favorites, tab.id, ui.compose.slotIdx);
+        }
+        composeFavBtn.classList.toggle('is-favorited', isCurFav);
+        composeFavBtn.setAttribute('aria-pressed', isCurFav ? 'true' : 'false');
+        if ($('btn-compose-fav-ico')) $('btn-compose-fav-ico').textContent = isCurFav ? '⭐' : '☆';
+        if ($('btn-compose-fav-label')) $('btn-compose-fav-label').textContent = isCurFav ? '登録済' : '⭐登録';
+      }
+    }
+    if ($('compose-copy-label')) {
+      $('compose-copy-label').textContent = isContact
+        ? (ContactZabun.ENDPOINT_URL ? 'お問い合わせを送信' : '送信メニューへ')
+        : 'コピーして完了へ';
+    }
+    var reviewCopyBtn = $('btn-review-copy');
+    if (reviewCopyBtn) {
+      var reviewCopySpans = reviewCopyBtn.querySelectorAll('span');
+      if (reviewCopySpans.length >= 1) {
+        var desiredIcon = isContact ? 'send' : 'copy';
+        if (reviewCopySpans[0].getAttribute('data-icon') !== desiredIcon) {
+          reviewCopySpans[0].setAttribute('data-icon', desiredIcon);
+          clearEl(reviewCopySpans[0]);
+          var icoSvg = createSvgIcon(desiredIcon);
+          if (icoSvg) reviewCopySpans[0].appendChild(icoSvg);
+        }
+      }
+      if (reviewCopySpans.length >= 2) {
+        reviewCopySpans[1].textContent = isContact
+          ? (ContactZabun.ENDPOINT_URL ? 'お問い合わせを送信' : '送信メニューを開く')
+          : 'コピーする';
+      }
+    }
 
     var editBtnLabel = $('btn-enter-edit').querySelectorAll('span')[1];
     if (editBtnLabel) {
-      editBtnLabel.textContent = isPreset ? '編集（マイタブ保存）' : '編集';
+      editBtnLabel.textContent = isReadonlyOrig ? '編集（マイタブ保存）' : '編集';
     }
 
     if (ui.compose.editMode) {
       cancelComposeAutoAdvance();
       stopDrumAnimationLoop();
-      $('edit-preset-notice').hidden = !isPreset;
-      $('btn-delete-slot').hidden = isPreset || !hasSlotContent;
-      $('btn-save-edit').textContent = isPreset ? 'マイタブへ複製して保存' : '保存して確認へ';
+      $('edit-preset-notice').hidden = !isReadonlyOrig;
+      $('btn-delete-slot').hidden = isReadonlyOrig || !hasSlotContent;
+      $('btn-save-edit').textContent = (isOnetime || isQrFav) ? 'マイタブへ保存' : (isPreset ? 'マイタブへ複製して保存' : '保存して確認へ');
       $('edit-label-input').value = slot.label;
       $('edit-text-input').value = slot.text;
       cancelCraftUi(true);
@@ -2866,10 +3424,9 @@
       onSwapCalc: function (calcStart) {
         var swapped = TagEngine.swapCalcOperands(slot.text, calcStart);
         if (swapped !== slot.text) {
-          if (isPreset) {
-            // Keep preset immutable: only swap in current session preview
+          if (isReadonlyOrig || isContact) {
             ui.compose.overrideTemplate = swapped;
-            showToast('表示上の前後を入れ替えました（定型タブ原本は保持）');
+            showToast(isPreset ? '表示上の前後を入れ替えました（定型タブ原本は保持）' : '計算式の前後を入れ替えました');
           } else {
             storeState.myTabs = TemplatesStore.updateSlot(storeState.myTabs, tab.id, ui.compose.slotIdx, slot.label, swapped);
             storeState.tabs = storeState.myTabs;
@@ -2883,8 +3440,7 @@
 
     $('compose-drum-viewport').hidden = ui.compose.directEdit;
     $('compose-direct-wrap').hidden = !ui.compose.directEdit;
-    $('btn-toggle-direct-edit').setAttribute('aria-pressed', ui.compose.directEdit ? 'true' : 'false');
-    $('btn-toggle-direct-edit').classList.toggle('active', ui.compose.directEdit);
+    syncComposeViewModeButton();
 
     ui.compose.lastRendered = rendered;
     renderComposeDrumPreview(rendered, false);
@@ -3300,7 +3856,7 @@
         var sp = document.createElement('span');
         var isFresh = hasFlash && tok.start >= flashStart && tok.start < flashEnd;
         sp.className = classifyCraftTokenClass(tok) + (isFresh ? ' craft-hl-fresh' : '');
-        sp.textContent = tok.raw;
+        sp.textContent = tok.sourceRaw !== undefined ? tok.sourceRaw : tok.raw;
         bd.appendChild(sp);
       }
     }
@@ -4001,7 +4557,50 @@
     openModal('unfilled-copy-modal');
   }
 
+  var lastContactDraft = { subject: '', body: '' };
+
+  function openContactSendModal(subject, body, statusMsg) {
+    lastContactDraft = { subject: subject, body: body };
+    if ($('contact-send-preview')) $('contact-send-preview').value = body;
+    if ($('contact-send-status') && statusMsg) $('contact-send-status').textContent = statusMsg;
+    openModal('contact-send-modal');
+  }
+
+  function handleContactSubmit(text) {
+    var vals = (ui.compose && ui.compose.values) || {};
+    var diag = (ui.compose && ui.compose.contactDiag) || collectContactDiagnostics();
+    var subject = ContactZabun.buildSubject(vals);
+    if (ContactZabun.ENDPOINT_URL && typeof fetch === 'function') {
+      var payload = ContactZabun.buildPayload(text, vals, diag);
+      showToast('お問い合わせを送信中...');
+      fetch(ContactZabun.ENDPOINT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (res && res.ok) {
+          showToast('お問い合わせを送信しました！ありがとうございます');
+          navigate((ui.compose && ui.compose.contactReturnPage) || 'settings');
+        } else {
+          openContactSendModal(subject, text, '自動送信に失敗しました。下の方法から送信してください。');
+        }
+      }).catch(function () {
+        openContactSendModal(subject, text, '通信エラーが発生しました。下の方法から送信してください。');
+      });
+      return;
+    }
+    openContactSendModal(
+      subject,
+      text,
+      'お問い合わせ座文が完成しました。下のボタンから送信してください。'
+    );
+  }
+
   function proceedComposeCopy(info, text, strippedCount) {
+    if (info && info.isContact) {
+      handleContactSubmit(text);
+      return;
+    }
     var totalTplGems = GemLedger.countGemsInTemplate(info.slot.text, TagEngine);
     guardCopyWithPersonaWarning(text, function () {
       var fillEarned = ui.compose.sessionFillGems || 0;
@@ -4212,6 +4811,9 @@
     ui.tutorial.completed[stepIdx] = true;
     var doneCount = Object.keys(ui.tutorial.completed).length;
     $('tutorial-done-count').textContent = '体験済み ' + doneCount + ' / ' + TemplatesStore.TUTORIAL_STEPS.length;
+    if (doneCount >= TemplatesStore.TUTORIAL_STEPS.length) {
+      awardAchievement('tutorial_complete');
+    }
   }
 
   function updateTutorialMissingBadge(missingCount) {
@@ -4309,38 +4911,8 @@
 
   // ==================== 6. ONE-TIME SCREEN ====================
   function renderOnetime() {
-    $('onetime-input-card').hidden = ui.onetime.locked;
-    $('onetime-fill-card').hidden = !ui.onetime.locked;
-    $('onetime-template-input').value = ui.onetime.template;
-
-    if (!ui.onetime.locked) return;
-
-    var otExt = TagEngine.extractFields(ui.onetime.template);
-    var hasOtPersona = otExt.fields.some(function (f) { return f.kind === 'persona'; });
-    renderPersonaActiveBar('onetime-persona-bar', 'onetime-persona-select', 'onetime-persona-single', hasOtPersona);
-
-    var rendered = renderDynamicForm({
-      prefix: 'ot',
-      template: ui.onetime.template,
-      values: ui.onetime.values,
-      fieldsContainer: $('onetime-fields'),
-      calcsContainer: $('onetime-calcs'),
-      showHistory: false,
-      onChange: function (textOnly) {
-        if (textOnly) {
-          var latest = updateCalcCardsOnly(ui.onetime.template, ui.onetime.values, $('onetime-calcs'));
-          renderRichPreview($('onetime-preview'), latest, $('onetime-fields'));
-        } else {
-          renderOnetime();
-        }
-      },
-      onSwapCalc: function (calcStart) {
-        ui.onetime.template = TagEngine.swapCalcOperands(ui.onetime.template, calcStart);
-        renderOnetime();
-      }
-    });
-
-    renderRichPreview($('onetime-preview'), rendered, $('onetime-fields'));
+    if ($('onetime-input-card')) $('onetime-input-card').hidden = false;
+    if ($('onetime-template-input')) $('onetime-template-input').value = ui.onetime.template || '';
   }
 
   // ==================== 7. AI SUPPORT SCREEN ====================
@@ -4379,11 +4951,17 @@
       'マイタブ ' + storeState.myTabs.length + '/' + maxMyTabs + ' ・ ペルソナ ' + personaState.personas.length + '/' + maxPersonas;
     $('settings-persona-quota').textContent =
       personaState.personas.length + ' / ' + maxPersonas + ' 件';
+    var certUserId = (typeof SnsImage !== 'undefined' && typeof SnsImage.getOrCreateUserId === 'function')
+      ? SnsImage.getOrCreateUserId(storage)
+      : '未発行';
+    if ($('settings-user-id')) {
+      $('settings-user-id').textContent = certUserId;
+    }
     var storageLabel = durableStore
       ? durableStore.getStatus().label
       : (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() ? ('アプリ版(' + NativeBridge.getPlatform().toUpperCase() + ')') : (storage.isPersistent() ? 'ブラウザ保存有効' : '一時メモリ保存モード'));
     $('settings-meta-info').textContent =
-      '#RE:WRITE Ver.0.4.4 (' + planCfg.label + ') ｜ 定型 6タブ(54件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
+      '#RE:WRITE Ver.0.5.10 (' + planCfg.label + ') ｜ ID: ' + certUserId + ' ｜ 定型 8タブ(厳選88件) / マイ ' + storeState.myTabs.length + '/' + maxMyTabs + 'タブ(' + mySlotCount + '件) ｜ ペルソナ ' + personaState.personas.length + '/' + maxPersonas + ' ｜ 💎総ジェム ' + GemLedger.getTotal(gemState) + ' ｜ ' +
       storageLabel;
   }
 
@@ -4639,20 +5217,33 @@
         delBtn.textContent = '削除';
         delBtn.disabled = storeState.myTabs.length <= 1;
         delBtn.addEventListener('click', function () {
-          var res = TemplatesStore.deleteTab(storeState.myTabs, tab.id);
-          if (!res.ok) {
-            showToast(res.error);
-            return;
+          var filledCnt = 0;
+          for (var si = 0; si < tab.slots.length; si++) {
+            if (tab.slots[si] && (tab.slots[si].label || tab.slots[si].text)) filledCnt += 1;
           }
-          storeState.myTabs = res.tabs;
-          storeState.tabs = storeState.myTabs;
-          if (storeState.activeMyTabId === tab.id) {
-            storeState.activeMyTabId = storeState.myTabs[0].id;
-          }
-          persistStore();
-          showToast('マイタブを削除しました');
-          renderTabModal();
-          if (ui.page === 'select') renderSelect();
+          openConfirmModal({
+            title: 'マイタブを削除しますか？',
+            message: 'マイタブ「' + tab.name + '」' + (filledCnt > 0 ? '（登録済みの座文 ' + filledCnt + ' 件を含む）' : '') + 'を削除します。\nこの操作は元に戻せません。',
+            confirmLabel: '削除する',
+            danger: true,
+            onConfirm: function () {
+              var res = TemplatesStore.deleteTab(storeState.myTabs, tab.id);
+              if (!res.ok) {
+                showToast(res.error);
+                return;
+              }
+              storeState.myTabs = res.tabs;
+              storeState.tabs = storeState.myTabs;
+              storeState.favorites = TemplatesStore.clearFavoritesForTab(storeState.favorites, tab.id);
+              if (storeState.activeMyTabId === tab.id) {
+                storeState.activeMyTabId = storeState.myTabs[0].id;
+              }
+              persistStore();
+              showToast('マイタブを削除しました');
+              renderTabModal();
+              if (ui.page === 'select') renderSelect();
+            }
+          });
         });
 
         li.appendChild(input);
@@ -4867,22 +5458,33 @@
     ui.snsImage.objectUrl = '';
   }
 
-  function setSnsZoomed(flag) {
-    ui.snsImage.zoomed = Boolean(flag);
+  function setSnsZoomed(levelOrFlag) {
+    var lvl = typeof levelOrFlag === 'number'
+      ? Math.max(0, Math.min(2, Math.floor(levelOrFlag)))
+      : (levelOrFlag ? 1 : 0);
+    ui.snsImage.zoomLevel = lvl;
+    ui.snsImage.zoomed = lvl > 0;
     var stageEl = $('sns-preview-stage');
     var fab = $('btn-sns-zoom-toggle');
     if (stageEl) {
-      stageEl.classList.toggle('is-zoomed', ui.snsImage.zoomed);
-      if (!ui.snsImage.zoomed) {
+      stageEl.classList.toggle('is-zoomed', lvl >= 1);
+      stageEl.classList.toggle('is-zoomed-max', lvl >= 2);
+      if (lvl === 0) {
         stageEl.scrollTop = 0;
         stageEl.scrollLeft = 0;
       }
     }
     if (fab) {
-      fab.classList.toggle('active', ui.snsImage.zoomed);
-      fab.setAttribute('aria-pressed', ui.snsImage.zoomed ? 'true' : 'false');
-      fab.textContent = ui.snsImage.zoomed ? '↩ 全体に戻す' : '🔍 拡大表示';
+      fab.classList.toggle('active', lvl === 1);
+      fab.classList.toggle('is-max', lvl === 2);
+      fab.setAttribute('aria-pressed', lvl > 0 ? 'true' : 'false');
+      fab.textContent = lvl === 0 ? '🔍 拡大表示' : (lvl === 1 ? '🔍 更に拡大' : '↩ 通常に戻す');
     }
+  }
+
+  function cycleSnsZoom() {
+    var cur = typeof ui.snsImage.zoomLevel === 'number' ? ui.snsImage.zoomLevel : (ui.snsImage.zoomed ? 1 : 0);
+    setSnsZoomed((cur + 1) % 3);
   }
 
   function cleanupSnsImageResources() {
@@ -4928,6 +5530,19 @@
     if (fab) fab.hidden = false;
   }
 
+  function canShareImageFiles() {
+    if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative()) return true;
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function' || typeof File === 'undefined') {
+      return false;
+    }
+    try {
+      var probe = new File([new Uint8Array([137, 80, 78, 71])], 'probe.png', { type: 'image/png' });
+      return Boolean(navigator.canShare({ files: [probe] }));
+    } catch (_e) {
+      return false;
+    }
+  }
+
   function renderSnsImageModal() {
     setSnsZoomed(false);
     var isQrMode = ui.snsImage.mode === 'qr';
@@ -4939,7 +5554,16 @@
     $('sns-size-row').hidden = isQrMode;
     $('sns-qr-notice').hidden = !isQrMode;
     $('sns-qr-error').hidden = true;
-    $('btn-sns-download-label').textContent = isQrMode ? '単体QR画像（PNG）を保存' : '座文スクショ（PNG）を保存';
+    var shareMode = canShareImageFiles();
+    $('btn-sns-download-label').textContent = shareMode
+      ? (isQrMode ? '写真に保存 / 共有（QR）' : '写真に保存 / 共有')
+      : (isQrMode ? '単体QR画像（PNG）を保存' : '座文スクショ（PNG）を保存');
+    var saveHintEl = $('sns-save-hint');
+    if (saveHintEl) {
+      saveHintEl.textContent = shareMode
+        ? '共有シートの「画像を保存」でフォトライブラリへ保存できます（長押し保存も可）'
+        : 'スマホは共有シートまたは画像長押しで写真に保存できます';
+    }
 
     var sizeWrap = $('sns-size-pills');
     clearEl(sizeWrap);
@@ -4976,15 +5600,20 @@
         btn.className = (th.id === ui.snsImage.themeId ? 'choice-pill active' : 'choice-pill') + (unlocked ? '' : ' is-locked');
         btn.setAttribute('role', 'tab');
         btn.setAttribute('aria-selected', th.id === ui.snsImage.themeId ? 'true' : 'false');
-        btn.textContent = unlocked ? th.label : ('🔒 ' + th.label + ' (' + req.threshold.toLocaleString() + '💎)');
+        btn.textContent = unlocked ? th.label : ('🔒 ' + th.label);
         if (!unlocked && req) {
           var rem = Math.max(0, req.threshold - GemLedger.getTotal(gemState));
-          btn.title = '総ジェム数 ' + req.threshold.toLocaleString() + ' で解放（あと ' + rem.toLocaleString() + ' ジェム）';
+          btn.title = req.achievementLabel
+            ? (req.achievementLabel + ' または 総ジェム ' + req.threshold.toLocaleString() + ' で解放（あと ' + rem.toLocaleString() + ' ジェム）')
+            : ('総ジェム数 ' + req.threshold.toLocaleString() + ' で解放（あと ' + rem.toLocaleString() + ' ジェム）');
         }
         btn.addEventListener('click', function () {
           if (!unlocked && req) {
             var rem2 = Math.max(0, req.threshold - GemLedger.getTotal(gemState));
-            showToast('🔒 「' + th.label + '」は総ジェム数 ' + req.threshold.toLocaleString() + ' で解放されます（あと ' + rem2.toLocaleString() + ' ジェム）');
+            var msg = req.achievementLabel
+              ? ('🔒 「' + th.label + '」は「' + req.achievementLabel + '」または総ジェム ' + req.threshold.toLocaleString() + ' で解放（あと ' + rem2.toLocaleString() + ' ジェム）')
+              : ('🔒 「' + th.label + '」は総ジェム数 ' + req.threshold.toLocaleString() + ' で解放されます（あと ' + rem2.toLocaleString() + ' ジェム）');
+            showToast(msg);
             return;
           }
           ui.snsImage.themeId = th.id;
@@ -5003,11 +5632,13 @@
       }
       var phenProb = GemLedger.getPhenomenonProbability(gemState);
       var incSecret = GemLedger.hasSecretPhenomenon(gemState);
+      var certUserId = SnsImage.getOrCreateUserId(storage);
       var canvas = document.createElement('canvas');
       var res = SnsImage.renderToCanvas(canvas, ui.snsImage.text || '', {
         sizeId: ui.snsImage.sizeId,
         themeId: ui.snsImage.themeId,
         showWatermark: true,
+        userId: certUserId,
         phenomenonRoll: ui.snsImage.phenomenonRoll,
         phenomenonProbability: phenProb,
         includeSecretPhenomenon: incSecret
@@ -5101,6 +5732,7 @@
       }
 
       applySnsPreviewImage(qrPng.dataUrl, SnsImage.buildQrFilename(new Date()));
+      awardAchievement('qr_used');
 
       var ratio = shareRes.rawBytes > 0 ? Math.round((shareRes.compressedBytes / shareRes.rawBytes) * 100) : 100;
       $('sns-image-meta').textContent =
@@ -5239,6 +5871,17 @@
     closeModal('settings-modal');
     openModal('upgrade-modal');
   });
+  if ($('btn-copy-user-id')) {
+    $('btn-copy-user-id').addEventListener('click', function () {
+      var uid = (typeof SnsImage !== 'undefined' && typeof SnsImage.getOrCreateUserId === 'function')
+        ? SnsImage.getOrCreateUserId(storage)
+        : '';
+      if (!uid) return;
+      copyTextSafely(uid).then(function (ok) {
+        showToast(ok ? ('ユーザーID（' + uid + '）をコピーしました') : 'IDを長押ししてコピーしてください');
+      });
+    });
+  }
   $('btn-persona-add').addEventListener('click', function () {
     var check = PlanEntitlements.canAddPersona(personaState.personas.length, planState);
     if (!check.allowed && check.requiresUpgrade) {
@@ -5281,31 +5924,32 @@
   });
   $('btn-persona-delete').addEventListener('click', function () {
     var active = PersonaStore.getActivePersona(personaState);
-    var prevMap = getActivePersonaMap();
-    var res = PersonaStore.deletePersona(personaState, active.id);
-    if (!res.ok) {
-      showToast(res.error);
-      return;
-    }
-    personaState = res.state;
-    persistPersona();
-    renderPersonaSettings();
-    syncWorkspaceAfterPersonaChange(prevMap, true);
-    showToast('ペルソナを削除しました');
+    if (!active) return;
+    openConfirmModal({
+      title: 'ペルソナを削除しますか？',
+      message: 'ペルソナ「' + (active.name || '名称未設定') + '」の登録情報をすべて削除します。\nこの操作は元に戻せません。',
+      confirmLabel: '削除する',
+      danger: true,
+      onConfirm: function () {
+        var prevMap = getActivePersonaMap();
+        var res = PersonaStore.deletePersona(personaState, active.id);
+        if (!res.ok) {
+          showToast(res.error);
+          return;
+        }
+        personaState = res.state;
+        persistPersona();
+        renderPersonaSettings();
+        syncWorkspaceAfterPersonaChange(prevMap, true);
+        showToast('ペルソナを削除しました');
+      }
+    });
   });
   $('btn-compose-open-persona').addEventListener('click', function () { openSettingsModal(true); });
   $('btn-edit-open-persona').addEventListener('click', function () { openSettingsModal(true); });
-  $('btn-onetime-open-persona').addEventListener('click', function () { openSettingsModal(true); });
   $('compose-persona-select').addEventListener('change', function () {
     var prevMap = getActivePersonaMap();
     personaState = PersonaStore.setActivePersona(personaState, $('compose-persona-select').value);
-    persistPersona();
-    syncWorkspaceAfterPersonaChange(prevMap, true);
-    showToast('ペルソナを「' + PersonaStore.getActivePersona(personaState).name + '」に切り替えました');
-  });
-  $('onetime-persona-select').addEventListener('change', function () {
-    var prevMap = getActivePersonaMap();
-    personaState = PersonaStore.setActivePersona(personaState, $('onetime-persona-select').value);
     persistPersona();
     syncWorkspaceAfterPersonaChange(prevMap, true);
     showToast('ペルソナを「' + PersonaStore.getActivePersona(personaState).name + '」に切り替えました');
@@ -5332,7 +5976,19 @@
   }
   $('btn-settings-clear-history').addEventListener('click', function () {
     $('confirm-reset-defaults').hidden = true;
-    $('confirm-clear-history').hidden = !$('confirm-clear-history').hidden;
+    $('confirm-clear-history').hidden = true;
+    openConfirmModal({
+      title: '入力履歴チップをクリアしますか？',
+      message: '保存されているすべての入力履歴チップを消去します。\n（登録済みの座文やペルソナは保持されます）',
+      confirmLabel: '履歴をクリア',
+      danger: true,
+      onConfirm: function () {
+        storeState = TemplatesStore.clearVarHistory(storage, storeState);
+        closeModal('settings-modal');
+        showToast('入力履歴チップをすべてクリアしました');
+        if (ui.page === 'compose') renderCompose();
+      }
+    });
   });
   $('btn-cancel-clear-history').addEventListener('click', function () {
     $('confirm-clear-history').hidden = true;
@@ -5344,9 +6000,57 @@
     showToast('入力履歴チップをすべてクリアしました');
     if (ui.page === 'compose') renderCompose();
   });
+  if ($('btn-settings-clear-favorites')) {
+    $('btn-settings-clear-favorites').addEventListener('click', function () {
+      $('confirm-clear-history').hidden = true;
+      $('confirm-reset-defaults').hidden = true;
+      var totalFavs = TemplatesStore.countTotalFavorites(storeState.favorites, storeState.qrFavorites);
+      if (totalFavs === 0) {
+        showToast('⭐タブに登録されている座文はありません');
+        return;
+      }
+      var qrCount = Array.isArray(storeState.qrFavorites) ? storeState.qrFavorites.length : 0;
+      var detail = qrCount > 0
+        ? '⭐タブに登録されている全 ' + totalFavs + ' 件を解除します。\n※QRから取り込んだ⭐座文（' + qrCount + '件）は完全に削除されます。\n（定型タブ・マイタブの元の座文はそのまま残ります）'
+        : '⭐タブに登録されている全 ' + totalFavs + ' 件を解除します。\n（定型タブ・マイタブの元の座文はそのまま残ります）';
+      openConfirmModal({
+        title: 'お気に入りをすべて解除しますか？',
+        message: detail,
+        confirmLabel: 'すべて解除する',
+        danger: true,
+        onConfirm: function () {
+          storeState = TemplatesStore.clearAllFavorites(storage, storeState);
+          persistStore();
+          closeModal('settings-modal');
+          showToast('お気に入りをすべて解除しました');
+          if (ui.page === 'compose' && ui.compose && ui.compose.scope === 'qr') {
+            navigate('select');
+          } else if (ui.page === 'compose') {
+            renderCompose();
+          } else if (ui.page === 'select') {
+            renderSelect();
+          }
+        }
+      });
+    });
+  }
   $('btn-settings-reset-defaults').addEventListener('click', function () {
     $('confirm-clear-history').hidden = true;
-    $('confirm-reset-defaults').hidden = !$('confirm-reset-defaults').hidden;
+    $('confirm-reset-defaults').hidden = true;
+    openConfirmModal({
+      title: 'マイタブをすべて初期化しますか？',
+      message: 'すべてのマイタブと登録済み座文を削除し、空の「マイタブ1」へ戻します（定型タブは保持されます）。\n必要であれば先に「入出力」でバックアップしてください。',
+      confirmLabel: 'マイタブを初期化する',
+      danger: true,
+      onConfirm: function () {
+        storeState = TemplatesStore.resetMyTabs(storage, storeState);
+        ui.searchQuery = '';
+        $('select-search-input').value = '';
+        closeModal('settings-modal');
+        showToast('マイタブを空の初期状態に戻しました（定型タブはそのまま保持）');
+        navigate('select');
+      }
+    });
   });
   $('btn-cancel-reset-defaults').addEventListener('click', function () {
     $('confirm-reset-defaults').hidden = true;
@@ -5375,6 +6079,30 @@
     persistStore();
     renderSelect();
   });
+  if ($('btn-scope-fav')) {
+    $('btn-scope-fav').addEventListener('click', function () {
+      storeState.activeScope = 'fav';
+      ui.reorderMode = false;
+      ui.deleteMode = false;
+      ui.swapSourceIdx = null;
+      ui.pendingDeleteSlotIdx = null;
+      persistStore();
+      renderSelect();
+    });
+  }
+  if ($('btn-top-favorites')) {
+    $('btn-top-favorites').addEventListener('click', function () {
+      storeState.activeScope = 'fav';
+      ui.searchQuery = '';
+      if ($('select-search-input')) $('select-search-input').value = '';
+      ui.reorderMode = false;
+      ui.deleteMode = false;
+      ui.swapSourceIdx = null;
+      ui.pendingDeleteSlotIdx = null;
+      persistStore();
+      navigate('select');
+    });
+  }
   $('select-search-input').addEventListener('input', function () {
     ui.searchQuery = $('select-search-input').value;
     renderSelect();
@@ -5402,6 +6130,7 @@
   function deleteMySlot(tabId, slotIdx) {
     storeState.myTabs = TemplatesStore.updateSlot(storeState.myTabs, tabId, slotIdx, '', '');
     storeState.tabs = storeState.myTabs;
+    storeState.favorites = TemplatesStore.clearFavoriteForSlot(storeState.favorites, tabId, slotIdx);
     storeState.activeScope = 'my';
     storeState.activeMyTabId = tabId;
     var deletedKey = 'my:' + tabId + ':' + slotIdx;
@@ -5457,7 +6186,64 @@
   });
 
   // Compose screen bindings
-  $('btn-compose-back').addEventListener('click', function () { navigate('select'); });
+  $('btn-compose-back').addEventListener('click', function () {
+    if (ui.compose && ui.compose.scope === 'contact') {
+      navigate(ui.compose.contactReturnPage || 'settings');
+      return;
+    }
+    if (ui.compose && ui.compose.scope === 'onetime') {
+      var info = getCurrentSlot();
+      var vals = ui.compose.values || {};
+      var defaults = TagEngine.getDefaultValues(info.slot.text, null, getActivePersonaMap());
+      var hasInput = false;
+      var keys = Object.keys(vals);
+      for (var i = 0; i < keys.length; i++) {
+        if (String(vals[keys[i]] || '') !== String(defaults[keys[i]] || '')) {
+          hasInput = true;
+          break;
+        }
+      }
+      if (hasInput) {
+        openConfirmModal({
+          title: 'QR読み取り画面へ戻りますか？',
+          message: '現在入力している穴埋め内容はクリアされます。QR読み取り画面へ戻りますか？',
+          confirmLabel: '戻る',
+          danger: true,
+          onConfirm: function () {
+            ui.onetime.locked = false;
+            navigate('onetime');
+          }
+        });
+        return;
+      }
+      ui.onetime.locked = false;
+      navigate('onetime');
+      return;
+    }
+    navigate('select');
+  });
+  if ($('btn-settings-contact')) {
+    $('btn-settings-contact').addEventListener('click', function () {
+      openContactCompose('settings');
+    });
+  }
+  if ($('btn-top-contact')) {
+    $('btn-top-contact').addEventListener('click', function () {
+      openContactCompose('top');
+    });
+  }
+  if ($('btn-contact-mailto')) {
+    $('btn-contact-mailto').addEventListener('click', function () {
+      var url = ContactZabun.buildMailtoUrl(lastContactDraft.subject, lastContactDraft.body);
+      window.location.href = url;
+    });
+  }
+  if ($('btn-contact-github')) {
+    $('btn-contact-github').addEventListener('click', function () {
+      var url = ContactZabun.buildGitHubIssueUrl(lastContactDraft.subject, lastContactDraft.body);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    });
+  }
   $('btn-toggle-memo').addEventListener('click', function () {
     var box = $('temp-memo-box');
     box.hidden = !box.hidden;
@@ -5476,15 +6262,23 @@
     renderCompose();
   });
   $('btn-reset-values').addEventListener('click', function () {
-    cancelComposeAutoAdvance();
-    var info = getCurrentSlot();
-    ui.compose.values = TagEngine.getDefaultValues(info.slot.text, null, getActivePersonaMap());
-    ui.compose.directEdit = false;
-    ui.compose.reviewMode = false;
-    ui.compose.focusIdx = 0;
-    ui.compose.fullView = false;
-    renderCompose();
-    showToast('入力をリセットしました');
+    openConfirmModal({
+      title: '入力をリセットしますか？',
+      message: '現在入力している穴埋め内容と微調整をすべて初期状態に戻します。',
+      confirmLabel: 'リセットする',
+      danger: true,
+      onConfirm: function () {
+        cancelComposeAutoAdvance();
+        var info = getCurrentSlot();
+        ui.compose.values = TagEngine.getDefaultValues(info.slot.text, null, getActivePersonaMap());
+        ui.compose.directEdit = false;
+        ui.compose.reviewMode = false;
+        ui.compose.focusIdx = 0;
+        ui.compose.fullView = false;
+        renderCompose();
+        showToast('入力をリセットしました');
+      }
+    });
   });
   if ($('btn-compose-prev-step')) {
     $('btn-compose-prev-step').addEventListener('click', function () {
@@ -5565,17 +6359,57 @@
       showToast(next ? 'ダイヤル音をONにしました' : 'ダイヤル音を消音にしました');
     });
   }
-  if ($('btn-compose-fullview')) {
-    $('btn-compose-fullview').addEventListener('click', function () {
-      ui.compose.fullView = !ui.compose.fullView;
-      if (ui.compose.directEdit && ui.compose.fullView) {
+  if ($('btn-compose-view-mode')) {
+    $('btn-compose-view-mode').addEventListener('click', function () {
+      var curMode = ComposeDrum.getComposeViewMode(ui.compose);
+      var nextMode = ComposeDrum.getNextComposeViewMode(curMode);
+      var targetLineIdx = Math.max(0, Math.round(drumPhysics.current || 0));
+
+      if (nextMode === 'full') {
+        ui.compose.fullView = true;
         ui.compose.directEdit = false;
-        $('compose-drum-viewport').hidden = false;
-        $('compose-direct-wrap').hidden = true;
-        $('btn-toggle-direct-edit').setAttribute('aria-pressed', 'false');
-        $('btn-toggle-direct-edit').classList.remove('active');
+        renderCompose();
+        showToast(ComposeDrum.getComposeViewModeMeta('full').toast);
+        return;
       }
-      positionComposeDrum(false);
+
+      if (nextMode === 'direct') {
+        ui.compose.fullView = false;
+        ui.compose.directEdit = true;
+        renderCompose();
+        var ta = $('compose-direct-input');
+        if (ta) {
+          var offset = ComposeDrum.getLineStartCharOffset(ta.value, targetLineIdx);
+          try {
+            ta.focus({ preventScroll: true });
+          } catch (_) {
+            ta.focus();
+          }
+          if (typeof ta.setSelectionRange === 'function') {
+            ta.setSelectionRange(offset, offset);
+          }
+          var scrollCaretIntoView = function () {
+            var lh = 24;
+            if (typeof window.getComputedStyle === 'function') {
+              var parsed = parseFloat(window.getComputedStyle(ta).lineHeight);
+              if (Number.isFinite(parsed) && parsed > 0) lh = parsed;
+            }
+            ta.scrollTop = Math.max(0, Math.round((targetLineIdx - 1) * lh));
+          };
+          scrollCaretIntoView();
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(scrollCaretIntoView);
+          }
+        }
+        showToast(ComposeDrum.getComposeViewModeMeta('direct').toast);
+        return;
+      }
+
+      ui.compose.fullView = false;
+      ui.compose.directEdit = false;
+      resetMobileViewportZoom(false);
+      renderCompose();
+      showToast(ComposeDrum.getComposeViewModeMeta('live').toast);
     });
   }
 
@@ -5744,46 +6578,6 @@
       ui.compose.phenomenonRoll = SnsImage.createPhenomenonRoll();
     }
     openSnsImageModal(info.slot.text, info.slot.label || '共有用 #座文 QR', ui.compose.phenomenonRoll);
-  });
-  $('btn-onetime-raw-screenshot').addEventListener('click', function () {
-    if (!ui.onetime.phenomenonRoll) {
-      ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
-    }
-    openSnsImageModal(ui.onetime.template, 'ワンタイム #座文 QR', ui.onetime.phenomenonRoll);
-  });
-  $('btn-toggle-direct-edit').addEventListener('click', function () {
-    var targetLineIdx = Math.max(0, Math.round(drumPhysics.current || 0));
-    ui.compose.directEdit = !ui.compose.directEdit;
-    if (!ui.compose.directEdit) {
-      resetMobileViewportZoom(false);
-    }
-    renderCompose();
-    if (ui.compose.directEdit) {
-      var ta = $('compose-direct-input');
-      if (ta) {
-        var offset = ComposeDrum.getLineStartCharOffset(ta.value, targetLineIdx);
-        try {
-          ta.focus({ preventScroll: true });
-        } catch (_) {
-          ta.focus();
-        }
-        if (typeof ta.setSelectionRange === 'function') {
-          ta.setSelectionRange(offset, offset);
-        }
-        var scrollCaretIntoView = function () {
-          var lh = 24;
-          if (typeof window.getComputedStyle === 'function') {
-            var parsed = parseFloat(window.getComputedStyle(ta).lineHeight);
-            if (Number.isFinite(parsed) && parsed > 0) lh = parsed;
-          }
-          ta.scrollTop = Math.max(0, Math.round((targetLineIdx - 1) * lh));
-        };
-        scrollCaretIntoView();
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(scrollCaretIntoView);
-        }
-      }
-    }
   });
   $('compose-direct-input').addEventListener('input', function () {
     ui.compose.directText = $('compose-direct-input').value;
@@ -6039,14 +6833,30 @@
     openModal('reserved-modal');
   });
   $('btn-cancel-edit').addEventListener('click', function () {
-    cancelCraftUi(true);
     var info = getCurrentSlot();
-    if (!info.slot.label && !info.slot.text) {
-      navigate('select');
-    } else {
-      ui.compose.editMode = false;
-      renderCompose();
+    var curLabel = $('edit-label-input') ? $('edit-label-input').value : '';
+    var curText = $('edit-text-input') ? $('edit-text-input').value : '';
+    var hasUnsaved = curLabel !== (info.slot.label || '') || curText !== (info.slot.text || '');
+    var doCancelEdit = function () {
+      cancelCraftUi(true);
+      if (!info.slot.label && !info.slot.text) {
+        navigate('select');
+      } else {
+        ui.compose.editMode = false;
+        renderCompose();
+      }
+    };
+    if (hasUnsaved) {
+      openConfirmModal({
+        title: '編集内容を破棄しますか？',
+        message: '保存していない変更があります。このまま戻ると編集内容は失われます。',
+        confirmLabel: '破棄して戻る',
+        danger: true,
+        onConfirm: doCancelEdit
+      });
+      return;
     }
+    doCancelEdit();
   });
   $('btn-save-edit').addEventListener('click', function () {
     cancelCraftUi(true);
@@ -6063,8 +6873,8 @@
     var finalLabel = label || text.trim().split('\n')[0].slice(0, 14);
     var info = getCurrentSlot();
 
-    if (info.isPreset) {
-      // Preset tab is immutable: always copy modified template into My Tabs
+    if (info.isPreset || info.isOnetime || info.isQrFav) {
+      // Preset tab, QR-imported & QR-favorite zabun: save into an empty slot in My Tabs
       var copied = saveTemplateToEmptySlot(finalLabel, text);
       if (!copied) return;
       ui.compose.scope = 'my';
@@ -6078,7 +6888,11 @@
         slotKey: 'my:' + copied.tabId + ':' + copied.slotIdx,
         phenomenonRoll: ui.compose.phenomenonRoll
       };
-      showToast('マイタブ「' + copied.tabName + '」[' + (copied.slotIdx + 1) + ']へ複製保存しました（定型タブは変更なし）');
+      showToast(
+        (info.isOnetime || info.isQrFav)
+          ? 'マイタブ「' + copied.tabName + '」[' + (copied.slotIdx + 1) + ']へ保存しました'
+          : 'マイタブ「' + copied.tabName + '」[' + (copied.slotIdx + 1) + ']へ複製保存しました（定型タブは変更なし）'
+      );
       renderCompose();
       return;
     }
@@ -6093,14 +6907,63 @@
     showToast('マイタブの座文を保存しました');
     renderCompose();
   });
+  if ($('btn-compose-fav')) {
+    $('btn-compose-fav').addEventListener('click', function () {
+      var info = getCurrentSlot();
+      if (info.isContact) return;
+      if (info.isQrFav) {
+        confirmRemoveQrFavorite(info.qrId, info.slot.label, function () {
+          storeState.activeScope = 'fav';
+          persistStore();
+          navigate('select');
+        });
+        return;
+      }
+      if (info.isOnetime) {
+        var existingQr = TemplatesStore.findQrFavoriteByText(storeState.qrFavorites, info.slot.text);
+        if (existingQr) {
+          confirmRemoveQrFavorite(existingQr.id, existingQr.label, renderCompose);
+          return;
+        }
+        var addedQr = TemplatesStore.addQrFavorite(storeState.qrFavorites, info.slot.label, info.slot.text, storeState.favorites);
+        if (!addedQr.ok) {
+          showToast(addedQr.error || '⭐タブに登録できませんでした');
+          return;
+        }
+        storeState.qrFavorites = addedQr.qrFavorites;
+        persistStore();
+        showToast('⭐タブに登録しました（マイタブ枠は消費しません）');
+        renderCompose();
+        return;
+      }
+      var toggled = TemplatesStore.toggleFavorite(storeState.favorites, info.tab.id, ui.compose.slotIdx, storeState.qrFavorites);
+      if (toggled.limitReached) {
+        showToast(toggled.error || '⭐タブは最大99件まで登録できます');
+        return;
+      }
+      storeState.favorites = toggled.favorites;
+      persistStore();
+      showToast(toggled.isFavorite ? '⭐タブに登録しました' : '⭐タブから解除しました');
+      renderCompose();
+    });
+  }
   $('btn-compose-delete').addEventListener('click', function () {
     var info = getCurrentSlot();
     if (info.isPreset) {
       showToast('定型タブは削除できません');
       return;
     }
-    $('compose-delete-confirm').hidden = !$('compose-delete-confirm').hidden;
-    scheduleDrumRelayout(true);
+    $('compose-delete-confirm').hidden = true;
+    openConfirmModal({
+      title: 'この座文を削除しますか？',
+      message: '座文「' + (info.slot.label || '無題の座文') + '」をマイタブから削除します。\nこの操作は元に戻せません。',
+      confirmLabel: '削除する',
+      danger: true,
+      onConfirm: function () {
+        deleteMySlot(ui.compose.tabId, ui.compose.slotIdx);
+        navigate('select');
+      }
+    });
   });
   $('btn-cancel-compose-delete').addEventListener('click', function () {
     $('compose-delete-confirm').hidden = true;
@@ -6119,10 +6982,17 @@
       showToast('定型タブは削除できません');
       return;
     }
-    $('edit-delete-confirm').hidden = false;
-    if (typeof $('edit-delete-confirm').scrollIntoView === 'function') {
-      $('edit-delete-confirm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+    $('edit-delete-confirm').hidden = true;
+    openConfirmModal({
+      title: 'この座文を削除しますか？',
+      message: '座文「' + (info.slot.label || '無題の座文') + '」をマイタブから削除します。\nこの操作は元に戻せません。',
+      confirmLabel: '削除する',
+      danger: true,
+      onConfirm: function () {
+        deleteMySlot(ui.compose.tabId, ui.compose.slotIdx);
+        navigate('select');
+      }
+    });
   });
   $('btn-cancel-edit-delete').addEventListener('click', function () {
     $('edit-delete-confirm').hidden = true;
@@ -6144,36 +7014,72 @@
     ui.snsImage.mode = 'qr';
     renderSnsImageModal();
   });
+  function triggerFallbackPngDownload(filename) {
+    var href = ui.snsImage.objectUrl || ui.snsImage.dataUrl;
+    if (!href) return;
+    var a = document.createElement('a');
+    a.href = href;
+    a.download = filename || 'rewrite-image.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(ui.snsImage.mode === 'qr' ? '単体QR画像（PNG）を保存しました' : '座文スクショ（PNG）を保存しました');
+  }
+
   $('btn-sns-download').addEventListener('click', function (e) {
     if (!ui.snsImage.objectUrl && !ui.snsImage.dataUrl) {
       e.preventDefault();
       showToast('保存できる画像がありません');
       return;
     }
-    if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() && ui.snsImage.blob) {
+    var fn = $('btn-sns-download').getAttribute('download') || 'rewrite-image.png';
+    var title = ui.snsImage.mode === 'qr' ? '共有用 #座文 QR' : '座文鑑別書 PNG';
+    var blob = ui.snsImage.blob || dataUrlToPngBlob(ui.snsImage.dataUrl);
+
+    if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative() && blob) {
       e.preventDefault();
-      var fn = $('btn-sns-download').getAttribute('download') || 'rewrite-image.png';
-      var title = ui.snsImage.mode === 'qr' ? '共有用 #座文 QR' : '座文鑑別書 PNG';
-      NativeBridge.shareImageBlob(ui.snsImage.blob, fn, title).then(function (r) {
+      NativeBridge.shareImageBlob(blob, fn, title).then(function (r) {
         if (r && r.ok) {
-          showToast('共有メニューを開きました');
+          showToast('共有メニューを開きました（「画像を保存」で写真に入ります）');
         } else {
           showToast('画像を長押しして保存してください');
         }
       });
       return;
     }
+
+    if (blob && canShareImageFiles()) {
+      try {
+        var file = new File([blob], fn, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          e.preventDefault();
+          navigator.share({ files: [file], title: title }).then(
+            function () {
+              showToast('共有メニューを開きました（「画像を保存」で写真に入ります）');
+            },
+            function (err) {
+              if (err && err.name === 'AbortError') return;
+              triggerFallbackPngDownload(fn);
+            }
+          );
+          return;
+        }
+      } catch (_shareErr) {
+        // Fall through to standard PNG download
+      }
+    }
+
     showToast(ui.snsImage.mode === 'qr' ? '単体QR画像（PNG）を保存しました' : '座文スクショ（PNG）を保存しました');
   });
   if ($('btn-sns-zoom-toggle')) {
     $('btn-sns-zoom-toggle').addEventListener('click', function () {
-      setSnsZoomed(!ui.snsImage.zoomed);
+      cycleSnsZoom();
     });
   }
   if ($('sns-preview-img')) {
     $('sns-preview-img').addEventListener('click', function () {
       if (!ui.snsImage.objectUrl && !ui.snsImage.dataUrl) return;
-      setSnsZoomed(!ui.snsImage.zoomed);
+      cycleSnsZoom();
     });
   }
   $('btn-sns-copy-img').addEventListener('click', function () {
@@ -6293,16 +7199,32 @@
     showToast('お手本データを入力しました');
   });
   $('btn-tutorial-clear-vals').addEventListener('click', function () {
-    ui.tutorial.values = TagEngine.getDefaultValues(ui.tutorial.template, null, getActivePersonaMap());
-    renderTutorial();
-    showToast('入力を初期状態に戻しました');
+    openConfirmModal({
+      title: '入力をリセットしますか？',
+      message: '現在の入力内容を初期状態に戻します。',
+      confirmLabel: 'リセットする',
+      danger: true,
+      onConfirm: function () {
+        ui.tutorial.values = TagEngine.getDefaultValues(ui.tutorial.template, null, getActivePersonaMap());
+        renderTutorial();
+        showToast('入力を初期状態に戻しました');
+      }
+    });
   });
   $('btn-tutorial-reset-tpl').addEventListener('click', function () {
-    var step = TemplatesStore.TUTORIAL_STEPS[ui.tutorial.stepIdx];
-    ui.tutorial.template = step.template;
-    ui.tutorial.values = TagEngine.getDefaultValues(step.template, null, getActivePersonaMap());
-    renderTutorial();
-    showToast('座文を元のサンプルに戻しました');
+    openConfirmModal({
+      title: '座文を元に戻しますか？',
+      message: '編集したチュートリアル座文を元のサンプルへ戻します。',
+      confirmLabel: '元に戻す',
+      danger: true,
+      onConfirm: function () {
+        var step = TemplatesStore.TUTORIAL_STEPS[ui.tutorial.stepIdx];
+        ui.tutorial.template = step.template;
+        ui.tutorial.values = TagEngine.getDefaultValues(step.template, null, getActivePersonaMap());
+        renderTutorial();
+        showToast('座文を元のサンプルに戻しました');
+      }
+    });
   });
   $('btn-tutorial-toggle-edit').addEventListener('click', function () {
     ui.tutorial.editOpen = !ui.tutorial.editOpen;
@@ -6339,7 +7261,7 @@
   $('btn-tutorial-save').addEventListener('click', function () {
     var step = TemplatesStore.TUTORIAL_STEPS[ui.tutorial.stepIdx];
     markTutorialCompleted(ui.tutorial.stepIdx);
-    saveTemplateToEmptySlot('体験:' + step.title.replace(/^\d+\.\s*/, ''), ui.tutorial.template);
+    saveTemplateToEmptySlot('基本:' + step.title.replace(/^\d+\.\s*/, ''), ui.tutorial.template);
   });
 
   // One-time bindings
@@ -6354,58 +7276,7 @@
       showToast('座文を貼り付けてください');
       return;
     }
-    var nextTpl = $('onetime-template-input').value;
-    if (nextTpl !== ui.onetime.rolledTemplate || !ui.onetime.phenomenonRoll) {
-      ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
-      ui.onetime.rolledTemplate = nextTpl;
-    }
-    ui.onetime.template = nextTpl;
-    var otExtracted = TagEngine.extractFields(ui.onetime.template);
-    if (otExtracted.overflowTagCount > 0) {
-      showToast('ジェム上限（重複なし' + TagEngine.MAX_UNIQUE_TAGS + '個）を超えた ' + otExtracted.overflowTagCount + ' 種は通常テキストとして扱われます');
-    }
-    ui.onetime.values = TagEngine.getDefaultValues(ui.onetime.template, null, getActivePersonaMap());
-    ui.onetime.locked = true;
-    renderOnetime();
-  });
-  $('btn-onetime-unlock').addEventListener('click', function () {
-    ui.onetime.locked = false;
-    renderOnetime();
-  });
-  $('btn-onetime-copy').addEventListener('click', function () {
-    var renderedObj = TagEngine.renderTemplate(ui.onetime.template, ui.onetime.values, { personaValues: getActivePersonaMap() });
-    var otExt = TagEngine.extractFields(ui.onetime.template);
-    var otUnfilled = TagEngine.getUnfilledItems(renderedObj, otExt.fields);
-    var otGems = GemLedger.countGemsInTemplate(ui.onetime.template, TagEngine);
-    var proceedOnetime = function (finalText, strippedCnt) {
-      guardCopyWithPersonaWarning(finalText, function () {
-        completeCopyFlow(finalText, 'onetime', otGems, 0, strippedCnt || 0);
-      });
-    };
-    if (otUnfilled.length > 0) {
-      openUnfilledCopyModal({
-        items: otUnfilled,
-        rawText: renderedObj.text,
-        strippedText: TagEngine.buildTextWithoutUnfilled(renderedObj),
-        onJump: function (item) {
-          var fieldsEl = $('onetime-fields');
-          if (!fieldsEl || !item.key) return;
-          var target = fieldsEl.querySelector('[data-field-key="' + item.key.replace(/"/g, '') + '"]');
-          if (target) {
-            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            var input = target.querySelector('input, textarea, button');
-            if (input && typeof input.focus === 'function') {
-              input.focus();
-            }
-          }
-        },
-        onCopy: function (finalText, wasStripped) {
-          proceedOnetime(finalText, wasStripped ? otUnfilled.length : 0);
-        }
-      });
-      return;
-    }
-    proceedOnetime(renderedObj.text, 0);
+    openOnetimeCompose($('onetime-template-input').value, 'QR読込座文');
   });
 
   // AI Support bindings
@@ -6428,10 +7299,8 @@
       showToast('AIが生成した #座文 を貼り付けてください');
       return;
     }
-    ui.onetime.template = $('ai-result-input').value;
-    ui.onetime.values = TagEngine.getDefaultValues(ui.onetime.template, null, getActivePersonaMap());
-    ui.onetime.locked = true;
-    navigate('onetime');
+    var aiTitle = ($('ai-result-title') && $('ai-result-title').value.trim()) || 'AI作成座文';
+    openOnetimeCompose($('ai-result-input').value, aiTitle);
   });
   $('btn-ai-save-slot').addEventListener('click', function () {
     var resText = $('ai-result-input').value.trim();
@@ -6633,7 +7502,32 @@
   }
 
   $('btn-io-import-append').addEventListener('click', function () { runImport('append'); });
-  $('btn-io-import-replace').addEventListener('click', function () { runImport('replace'); });
+  $('btn-io-import-replace').addEventListener('click', function () {
+    openConfirmModal({
+      title: '現在のマイタブをすべて置換しますか？',
+      message: '現在保存されているすべてのマイタブと座文が、インポート内容で上書きされます。\nこの操作は元に戻せません。',
+      confirmLabel: 'すべて置換する',
+      danger: true,
+      onConfirm: function () {
+        runImport('replace');
+      }
+    });
+  });
+
+  if ($('btn-action-confirm-cancel')) {
+    $('btn-action-confirm-cancel').addEventListener('click', function () {
+      pendingConfirmCallback = null;
+      closeModal('action-confirm-modal');
+    });
+  }
+  if ($('btn-action-confirm-ok')) {
+    $('btn-action-confirm-ok').addEventListener('click', function () {
+      var cb = pendingConfirmCallback;
+      pendingConfirmCallback = null;
+      closeModal('action-confirm-modal');
+      if (typeof cb === 'function') cb();
+    });
+  }
 
   // Reset any residual mobile viewport zoom after leaving an input/textarea/select
   document.addEventListener('focusout', function (e) {
@@ -6673,6 +7567,328 @@
     }
   });
 
+  function openOnetimeWithImportedZabun(tpl, toastMsg) {
+    awardAchievement('qr_used');
+    openOnetimeCompose(tpl, 'QR読込座文', toastMsg || 'QRコードから座文を読み込みました');
+  }
+
+  function decodeQrFromImageElement(img) {
+    var natW = img.naturalWidth || img.width || 0;
+    var natH = img.naturalHeight || img.height || 0;
+    if (!natW || !natH) {
+      return Promise.resolve({ ok: false, error: '画像を読み込めませんでした' });
+    }
+
+    function runPureJsDecode(maxDim) {
+      var scale = Math.min(1, maxDim / Math.max(natW, natH));
+      var w = Math.max(1, Math.round(natW * scale));
+      var h = Math.max(1, Math.round(natH * scale));
+      var canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+      if (!ctx) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return { ok: false, error: '画像解析用のCanvasを作成できませんでした' };
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      var imgData = ctx.getImageData(0, 0, w, h);
+      canvas.width = 0;
+      canvas.height = 0;
+      if (typeof QrDecoder === 'undefined' || typeof QrDecoder.decodeImageData !== 'function') {
+        return { ok: false, error: 'QR解析モジュールが利用できません' };
+      }
+      return QrDecoder.decodeImageData(imgData.data, w, h);
+    }
+
+    function fallbackChain() {
+      var res1 = runPureJsDecode(1600);
+      if (res1 && res1.ok) return Promise.resolve(res1);
+      if (Math.max(natW, natH) > 960) {
+        var res2 = runPureJsDecode(900);
+        if (res2 && res2.ok) return Promise.resolve(res2);
+      }
+      return Promise.resolve(res1);
+    }
+
+    if (typeof BarcodeDetector !== 'undefined') {
+      try {
+        var detector = new BarcodeDetector({ formats: ['qr_code'] });
+        return detector.detect(img).then(
+          function (codes) {
+            if (Array.isArray(codes) && codes.length > 0 && codes[0].rawValue) {
+              return { ok: true, text: String(codes[0].rawValue) };
+            }
+            return fallbackChain();
+          },
+          function () {
+            return fallbackChain();
+          }
+        );
+      } catch (_bdErr) {
+        return fallbackChain();
+      }
+    }
+    return fallbackChain();
+  }
+
+  function importZabunFromQrImageFile(file) {
+    if (!file) return;
+    showToast('QR画像を読み取り中...');
+    var objUrl = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      decodeQrFromImageElement(img).then(function (dec) {
+        try { URL.revokeObjectURL(objUrl); } catch (_e) {}
+        if (!dec || !dec.ok || !dec.text) {
+          showToast((dec && dec.error) || 'QRコードを読み取れませんでした');
+          return;
+        }
+        if (typeof QrDecoder !== 'undefined' && typeof QrDecoder.extractZabunFromDecodedTextAsync === 'function') {
+          QrDecoder.extractZabunFromDecodedTextAsync(dec.text).then(function (extracted) {
+            if (!extracted || !extracted.ok || !extracted.text) {
+              showToast((extracted && extracted.error) || '座文の復元に失敗しました');
+              return;
+            }
+            openOnetimeWithImportedZabun(extracted.text, 'QR画像から座文を読み込みました！');
+          });
+        } else {
+          openOnetimeWithImportedZabun(dec.text, 'QR画像から座文を読み込みました！');
+        }
+      });
+    };
+    img.onerror = function () {
+      try { URL.revokeObjectURL(objUrl); } catch (_e) {}
+      showToast('画像ファイルを開けませんでした');
+    };
+    img.src = objUrl;
+  }
+
+  var qrCameraState = {
+    stream: null,
+    timer: null,
+    busy: false,
+    detector: null,
+    canvas: null
+  };
+
+  function setQrCameraUiActive(active, statusText) {
+    var stage = $('qr-camera-stage');
+    var labelEl = $('btn-qr-camera-toggle-label');
+    var statusEl = $('qr-camera-status');
+    if (stage) stage.hidden = !active;
+    if (labelEl) labelEl.textContent = active ? 'カメラを閉じる' : 'カメラでQRをスキャン';
+    if (statusEl && statusText) statusEl.textContent = statusText;
+  }
+
+  function stopQrCamera() {
+    if (qrCameraState.timer) {
+      clearInterval(qrCameraState.timer);
+      qrCameraState.timer = null;
+    }
+    qrCameraState.busy = false;
+    if (qrCameraState.stream) {
+      try {
+        var tracks = qrCameraState.stream.getTracks();
+        for (var i = 0; i < tracks.length; i++) {
+          tracks[i].stop();
+        }
+      } catch (_e) { /* ignore */ }
+      qrCameraState.stream = null;
+    }
+    var video = $('qr-camera-video');
+    if (video) {
+      try { video.pause(); } catch (_e2) { /* ignore */ }
+      video.srcObject = null;
+    }
+    setQrCameraUiActive(false, 'QRコードを枠内に映してください');
+  }
+
+  function handleCameraQrDecodedText(rawText) {
+    stopQrCamera();
+    if (typeof QrDecoder !== 'undefined' && typeof QrDecoder.extractZabunFromDecodedTextAsync === 'function') {
+      QrDecoder.extractZabunFromDecodedTextAsync(rawText).then(function (extracted) {
+        if (!extracted || !extracted.ok || !extracted.text) {
+          showToast((extracted && extracted.error) || '座文の復元に失敗しました');
+          return;
+        }
+        openOnetimeWithImportedZabun(extracted.text, 'カメラでQRコードを読み取りました！');
+      });
+    } else {
+      openOnetimeWithImportedZabun(rawText, 'カメラでQRコードを読み取りました！');
+    }
+  }
+
+  function decodeQrFromVideoFrame(video) {
+    var vw = video.videoWidth || 0;
+    var vh = video.videoHeight || 0;
+    if (!vw || !vh) return Promise.resolve({ ok: false });
+
+    function runPureJsFrameDecode() {
+      var maxDim = 960;
+      var scale = Math.min(1, maxDim / Math.max(vw, vh));
+      var w = Math.max(1, Math.round(vw * scale));
+      var h = Math.max(1, Math.round(vh * scale));
+      if (!qrCameraState.canvas) {
+        qrCameraState.canvas = document.createElement('canvas');
+      }
+      var canvas = qrCameraState.canvas;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      var ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+      if (!ctx || typeof QrDecoder === 'undefined' || typeof QrDecoder.decodeImageData !== 'function') {
+        return { ok: false };
+      }
+      ctx.drawImage(video, 0, 0, w, h);
+      var imgData = ctx.getImageData(0, 0, w, h);
+      return QrDecoder.decodeImageData(imgData.data, w, h);
+    }
+
+    if (qrCameraState.detector) {
+      return qrCameraState.detector.detect(video).then(
+        function (codes) {
+          if (Array.isArray(codes) && codes.length > 0 && codes[0].rawValue) {
+            return { ok: true, text: String(codes[0].rawValue) };
+          }
+          return runPureJsFrameDecode();
+        },
+        function () {
+          return runPureJsFrameDecode();
+        }
+      );
+    }
+    return Promise.resolve(runPureJsFrameDecode());
+  }
+
+  function scanQrCameraFrame() {
+    if (!qrCameraState.stream || qrCameraState.busy) return;
+    var video = $('qr-camera-video');
+    if (!video || video.readyState < 2) return;
+    qrCameraState.busy = true;
+    decodeQrFromVideoFrame(video).then(
+      function (res) {
+        qrCameraState.busy = false;
+        if (qrCameraState.stream && res && res.ok && res.text) {
+          handleCameraQrDecodedText(res.text);
+        }
+      },
+      function () {
+        qrCameraState.busy = false;
+      }
+    );
+  }
+
+  function startQrCamera() {
+    if (qrCameraState.stream) {
+      stopQrCamera();
+      return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      showToast('この環境ではカメラが利用できません。「画像・写真から読込」をお使いください');
+      return;
+    }
+    setQrCameraUiActive(true, 'カメラを起動しています...');
+    if (!qrCameraState.detector && typeof BarcodeDetector !== 'undefined') {
+      try {
+        qrCameraState.detector = new BarcodeDetector({ formats: ['qr_code'] });
+      } catch (_bdErr) {
+        qrCameraState.detector = null;
+      }
+    }
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    }).then(
+      function (stream) {
+        if (ui.page !== 'onetime') {
+          try {
+            var tracks = stream.getTracks();
+            for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+          } catch (_e) { /* ignore */ }
+          setQrCameraUiActive(false);
+          return;
+        }
+        qrCameraState.stream = stream;
+        var video = $('qr-camera-video');
+        if (video) {
+          video.srcObject = stream;
+          var playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(function () { /* ignore autoplay restriction */ });
+          }
+        }
+        setQrCameraUiActive(true, 'QRコードを枠内に映してください');
+        qrCameraState.timer = setInterval(scanQrCameraFrame, 260);
+      },
+      function () {
+        stopQrCamera();
+        showToast('カメラを起動できませんでした（権限を確認するか「画像・写真から読込」をお使いください）');
+      }
+    );
+  }
+
+  function triggerQrImagePicker() {
+    stopQrCamera();
+    var input = $('qr-image-file-input');
+    if (!input) return;
+    input.value = '';
+    input.click();
+  }
+
+  if ($('btn-qr-camera-toggle')) {
+    $('btn-qr-camera-toggle').addEventListener('click', startQrCamera);
+  }
+  if ($('btn-qr-camera-stop')) {
+    $('btn-qr-camera-stop').addEventListener('click', stopQrCamera);
+  }
+  if ($('btn-select-qr-import')) {
+    $('btn-select-qr-import').addEventListener('click', triggerQrImagePicker);
+  }
+  if ($('btn-onetime-qr-import')) {
+    $('btn-onetime-qr-import').addEventListener('click', triggerQrImagePicker);
+  }
+  if ($('qr-drop-zone')) {
+    var qrDropEl = $('qr-drop-zone');
+    qrDropEl.addEventListener('click', triggerQrImagePicker);
+    qrDropEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerQrImagePicker();
+      }
+    });
+    qrDropEl.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      qrDropEl.classList.add('is-dragover');
+    });
+    qrDropEl.addEventListener('dragleave', function () {
+      qrDropEl.classList.remove('is-dragover');
+    });
+    qrDropEl.addEventListener('drop', function (e) {
+      e.preventDefault();
+      qrDropEl.classList.remove('is-dragover');
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) {
+        importZabunFromQrImageFile(files[0]);
+      }
+    });
+  }
+  if ($('qr-image-file-input')) {
+    $('qr-image-file-input').addEventListener('change', function (e) {
+      var files = e.target && e.target.files;
+      if (files && files.length > 0) {
+        importZabunFromQrImageFile(files[0]);
+      }
+    });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && qrCameraState.stream) {
+      stopQrCamera();
+    }
+  });
+
   function handleShareHashImport(hashStr) {
     if (typeof QrShare === 'undefined' || !QrShare.extractSharePayloadFromHash) return false;
     var payload = QrShare.extractSharePayloadFromHash(hashStr);
@@ -6683,27 +7899,139 @@
         showToast((decoded && decoded.error) || 'QR共有の座文を読み込めませんでした');
         return;
       }
-      var tpl = String(decoded.text);
-      ui.onetime.template = tpl;
-      ui.onetime.rolledTemplate = tpl;
-      ui.onetime.phenomenonRoll = SnsImage.createPhenomenonRoll();
-      ui.onetime.values = TagEngine.getDefaultValues(tpl, null, getActivePersonaMap());
-      ui.onetime.locked = true;
-      navigate('onetime');
-      renderOnetime();
-      showToast('QR共有の座文をワンタイムモードへ読み込みました');
+      openOnetimeWithImportedZabun(decoded.text, 'QR共有の座文を読み込みました');
     });
     return true;
   }
 
+  function hasComposeUserInput() {
+    if (ui.page !== 'compose' || ui.compose.editMode) return false;
+    var info = getCurrentSlot();
+    var vals = ui.compose.values || {};
+    var defaults = TagEngine.getDefaultValues(info.slot.text, null, getActivePersonaMap());
+    var keys = Object.keys(vals);
+    for (var i = 0; i < keys.length; i++) {
+      if (String(vals[keys[i]] || '') !== String(defaults[keys[i]] || '')) return true;
+    }
+    return false;
+  }
+
+  function hasUnsavedComposeEdit() {
+    if (ui.page !== 'compose' || !ui.compose.editMode) return false;
+    var info = getCurrentSlot();
+    var curLabel = $('edit-label-input') ? $('edit-label-input').value : '';
+    var curText = $('edit-text-input') ? $('edit-text-input').value : '';
+    return curLabel !== (info.slot.label || '') || curText !== (info.slot.text || '');
+  }
+
+  function handleAppBackNavigation() {
+    var front = getFrontModalEl();
+    if (front) {
+      closeModal(front.id);
+      return true;
+    }
+    if (ui.page === 'compose' && ui.compose.editMode) {
+      if ($('btn-cancel-edit')) $('btn-cancel-edit').click();
+      return true;
+    }
+    if (ui.page === 'compose' && ui.compose.reviewMode && (ui.compose.extractedFields || []).length > 0) {
+      exitComposeReviewMode();
+      return true;
+    }
+    if (ui.page === 'done') {
+      navigate(ui.done.returnPage || 'compose');
+      return true;
+    }
+    if (ui.page === 'compose') {
+      if (ui.compose.scope === 'onetime') {
+        if ($('btn-compose-back')) $('btn-compose-back').click();
+        return true;
+      }
+      if (hasComposeUserInput()) {
+        openConfirmModal({
+          title: '座文一覧へ戻りますか？',
+          message: '現在入力している穴埋め内容はクリアされます。座文一覧へ戻りますか？',
+          confirmLabel: '一覧へ戻る',
+          danger: true,
+          onConfirm: function () { navigate('select'); }
+        });
+        return true;
+      }
+      navigate('select');
+      return true;
+    }
+    if (ui.page !== 'top') {
+      navigate('top');
+      return true;
+    }
+    return false;
+  }
+
   window.addEventListener('hashchange', function () {
-    if (handleShareHashImport(window.location.hash)) return;
-    var hash = (window.location.hash || '').replace(/^#/, '');
-    var valid = ['top', 'select', 'compose', 'done', 'tutorial', 'onetime', 'ai'];
-    if (valid.indexOf(hash) !== -1 && hash !== ui.page) {
-      navigate(hash);
+    if (handleShareHashImport(window.location.hash)) {
+      clearShareHashSilently();
     }
   });
+
+  function canUseHistoryGuard() {
+    /* google-sites-audit: allow-history */
+    var hasHistoryApi = typeof window !== 'undefined' && window.history && typeof window.history.pushState === 'function';
+    return hasHistoryApi &&
+      window.location &&
+      /^https?:$/i.test(window.location.protocol) &&
+      !/googleusercontent\.com/i.test(window.location.hostname || '');
+  }
+
+  function clearShareHashSilently() {
+    if (!canUseHistoryGuard() || !window.location.hash) return;
+    try {
+      var cleanUrl = window.location.pathname + window.location.search;
+      /* google-sites-audit: allow-history */
+      window.history.replaceState({ rewriteGuard: 1 }, '', cleanUrl);
+    } catch (_e) {}
+  }
+
+  function installPwaNavigationGuards() {
+    // 1. Popstate sentinel guard: keeps Back/Forward inside app without leaving or jumping to stale history
+    if (canUseHistoryGuard()) {
+      try {
+        var curUrl = window.location.pathname + window.location.search + window.location.hash;
+        /* google-sites-audit: allow-history */
+        window.history.replaceState({ rewriteGuard: 0 }, '', curUrl);
+        /* google-sites-audit: allow-history */
+        window.history.pushState({ rewriteGuard: 1 }, '', curUrl);
+      } catch (_hErr) {}
+
+      window.addEventListener('popstate', function () {
+        try {
+          var stayUrl = window.location.pathname + window.location.search;
+          /* google-sites-audit: allow-history */
+          window.history.pushState({ rewriteGuard: 1 }, '', stayUrl);
+        } catch (_pErr) {}
+        handleAppBackNavigation();
+      });
+    }
+
+    // 2. iOS Safari / PWA edge-swipe back/forward prevention (left/right 22px edge)
+    document.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      var x = e.touches[0].clientX;
+      var vw = window.innerWidth || 0;
+      if (vw <= 0 || (x > 22 && x < vw - 22)) return;
+      var target = e.target;
+      if (isFormControlEl(target)) return;
+      if (target && target.closest && target.closest('.tabs-bar, .hero-slider-viewport, .pill-group')) return;
+      e.preventDefault();
+    }, { passive: false });
+
+    // 3. Warn before accidental tab close or reload when unsaved edits or filled inputs exist
+    window.addEventListener('beforeunload', function (e) {
+      if (hasUnsavedComposeEdit() || hasComposeUserInput()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  }
 
   if ($('nav-gem-btn')) {
     $('nav-gem-btn').addEventListener('click', function () {
@@ -6714,36 +8042,10 @@
 
   if (typeof NativeBridge !== 'undefined' && NativeBridge.isNative()) {
     NativeBridge.setupAppLifecycle({
-      onBackButton: function () {
-        var front = getFrontModalEl();
-        if (front) {
-          closeModal(front.id);
-          return true;
-        }
-        if (ui.page === 'compose' && ui.compose.editMode) {
-          ui.compose.editMode = false;
-          renderCompose();
-          return true;
-        }
-        if (ui.page === 'compose' && ui.compose.reviewMode && (ui.compose.extractedFields || []).length > 0) {
-          exitComposeReviewMode();
-          return true;
-        }
-        if (ui.page === 'done') {
-          navigate(ui.done.returnPage || 'compose');
-          return true;
-        }
-        if (ui.page === 'compose') {
-          navigate('select');
-          return true;
-        }
-        if (ui.page !== 'top') {
-          navigate('top');
-          return true;
-        }
-        return false;
-      }
+      onBackButton: handleAppBackNavigation
     });
+  } else {
+    installPwaNavigationGuards();
   }
 
   // Unlock Web Audio on first user interaction anywhere so wheel scrolling on the drum plays immediately
@@ -6760,12 +8062,31 @@
     document.addEventListener(audioUnlockEvents[auIdx], handleFirstAudioUnlock, { capture: true, passive: true });
   }
 
+  if ($('compose-dock-body')) {
+    $('compose-dock-body').addEventListener('scroll', syncComposeDockScrollCue, { passive: true });
+    window.addEventListener('resize', syncComposeDockScrollCue, { passive: true });
+  }
+  if ($('compose-dock-scroll-cue')) {
+    $('compose-dock-scroll-cue').addEventListener('click', function () {
+      var body = $('compose-dock-body');
+      if (!body) return;
+      var delta = Math.max(84, Math.round(body.clientHeight * 0.7));
+      if (typeof body.scrollBy === 'function') {
+        body.scrollBy({ top: delta, behavior: 'smooth' });
+      } else {
+        body.scrollTop += delta;
+      }
+    });
+  }
+
   hydrateIcons();
   renderDrumSoundButton();
   renderNavGemChip(0);
   renderTop();
   syncGlobalNav('top');
-  handleShareHashImport(window.location && window.location.hash ? window.location.hash : '');
+  if (handleShareHashImport(window.location && window.location.hash ? window.location.hash : '')) {
+    clearShareHashSilently();
+  }
   if (durableStore) {
     durableStore.hydrate();
     window.addEventListener('pagehide', function () { durableStore.flush(); });

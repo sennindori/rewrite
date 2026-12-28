@@ -396,3 +396,96 @@ test('TagEngine: escapes @@ as literal @ without triggering persona tags', funct
   assert.equal(tokens[0].raw, '@');
   assert.equal(tokens[0].sourceRaw, '@@');
 });
+
+test('TagEngine: absorbs single trailing half-width delimiter space into gem tokens', function () {
+  var tpl = '#相手名 様\n#日付 #時刻 です。\n#単価*#数量[桁] 円\n二重スペース：#単語  残り';
+  var tokens = TagEngine.tokenizeTemplate(tpl);
+
+  assert.equal(tokens[0].type, 'tag');
+  assert.equal(tokens[0].raw, '#相手名');
+  assert.equal(tokens[0].delimiterSpace, ' ');
+  assert.equal(tokens[0].sourceRaw, '#相手名 ');
+  assert.equal(tokens[0].start, 0);
+  assert.equal(tokens[0].end, 5);
+  assert.equal(tokens[1].type, 'text');
+  assert.equal(tokens[1].raw, '様\n');
+
+  // Adjacent gems: #日付 absorbs its delimiter space, #時刻 absorbs its delimiter space
+  assert.equal(tokens[2].raw, '#日付');
+  assert.equal(tokens[2].delimiterSpace, ' ');
+  assert.equal(tokens[3].raw, '#時刻');
+  assert.equal(tokens[3].delimiterSpace, ' ');
+  assert.equal(tokens[4].raw, 'です。\n');
+
+  // Calc token absorbs single trailing half-width space
+  assert.equal(tokens[5].type, 'calc');
+  assert.equal(tokens[5].delimiterSpace, ' ');
+  assert.equal(tokens[6].raw, '円\n二重スペース：');
+
+  // Double half-width space is NOT absorbed so intentional spacing is preserved
+  assert.equal(tokens[7].raw, '#単語');
+  assert.equal(tokens[7].delimiterSpace, undefined);
+  assert.equal(tokens[8].raw, '  残り');
+});
+
+test('TagEngine: #法人格 before/after swap works with double/full-width spaces, reverse order, and choice tags', function () {
+  var cases = [
+    '#法人格 #会社名',
+    '#法人格  #会社名',
+    '#法人格\u3000#会社名',
+    '#会社名 #法人格',
+    '#会社名  #法人格',
+    '#法人格#会社名'
+  ];
+  for (var i = 0; i < cases.length; i++) {
+    var beforeRes = TagEngine.renderTemplate(cases[i], { 法人格: '株式会社', __corpPos: 'before', 会社名: 'テスト' });
+    var afterRes = TagEngine.renderTemplate(cases[i], { 法人格: '株式会社', __corpPos: 'after', 会社名: 'テスト' });
+    assert.equal(beforeRes.text, '株式会社テスト', 'before failed for: ' + cases[i]);
+    assert.equal(afterRes.text, 'テスト株式会社', 'after failed for: ' + cases[i]);
+  }
+  var choiceAfter = TagEngine.renderTemplate('#法人格 #取引先[A社/B社]', { 法人格: '合同会社', __corpPos: 'after', 取引先: 'B社' });
+  assert.equal(choiceAfter.text, 'B社合同会社');
+});
+
+test('TagEngine: numeric stepper supports custom step arguments ([数:1000,100], [数:1000:100], [数:+10], [数:,50])', function () {
+  var tpl = [
+    '参加費: #参加費[数:1000,100]',
+    '単価: #単価[数:500:50]',
+    '個数: #個数[数:20,+10]',
+    '割引: #割引[数:+100]',
+    '歩幅: #歩幅[数:,25]',
+    '全角: #全角額[数：２０００，１００]',
+    '体温: #体温[数:36.5]'
+  ].join('\n');
+
+  var ext = TagEngine.extractFields(tpl);
+  var byKey = {};
+  for (var i = 0; i < ext.fields.length; i++) {
+    byKey[ext.fields[i].key] = ext.fields[i];
+  }
+
+  assert.equal(byKey['参加費'].kind, 'number');
+  assert.equal(byKey['参加費'].defaultValue, '1000');
+  assert.equal(byKey['参加費'].step, 100);
+
+  assert.equal(byKey['単価'].defaultValue, '500');
+  assert.equal(byKey['単価'].step, 50);
+
+  assert.equal(byKey['個数'].defaultValue, '20');
+  assert.equal(byKey['個数'].step, 10);
+
+  assert.equal(byKey['割引'].kind, 'number');
+  assert.equal(byKey['割引'].defaultValue, '');
+  assert.equal(byKey['割引'].step, 100);
+
+  assert.equal(byKey['歩幅'].kind, 'number');
+  assert.equal(byKey['歩幅'].defaultValue, '');
+  assert.equal(byKey['歩幅'].step, 25);
+
+  assert.equal(byKey['全角額'].defaultValue, '2000');
+  assert.equal(byKey['全角額'].step, 100);
+
+  assert.equal(byKey['体温'].defaultValue, '36.5');
+  assert.equal(byKey['体温'].step, 0.1);
+});
+

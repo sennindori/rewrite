@@ -39,7 +39,32 @@ end
 # Disable Jekyll processing on GitHub Pages
 File.write(File.join(WEB_DIR, '.nojekyll'), '')
 
+# Stamp dist/web/index.html local CSS/JS and dist/web/sw.js cache name so GitHub Pages 10-min HTTP cache never serves stale builds
+build_stamp = begin
+  sha = `git -C "#{ROOT}" rev-parse --short HEAD 2>/dev/null`.strip
+  ts = Time.now.utc.strftime('%Y%m%d%H%M%S')
+  sha.empty? ? ts : "#{sha}-#{ts}"
+rescue StandardError
+  Time.now.utc.strftime('%Y%m%d%H%M%S')
+end
+
+web_index = File.join(WEB_DIR, 'index.html')
+if File.file?(web_index)
+  idx_html = File.read(web_index, encoding: 'UTF-8')
+  idx_html = idx_html.gsub(/(<(?:script|link)\b[^>]*?\b(?:src|href)\s*=\s*["'])(\.\/[^"'?#]+\.(?:js|css))(["'])/i) do
+    "#{Regexp.last_match(1)}#{Regexp.last_match(2)}?v=#{build_stamp}#{Regexp.last_match(3)}"
+  end
+  File.write(web_index, idx_html, encoding: 'UTF-8')
+end
+
+web_sw = File.join(WEB_DIR, 'sw.js')
+if File.file?(web_sw)
+  sw_js = File.read(web_sw, encoding: 'UTF-8')
+  sw_js = sw_js.sub(/var CACHE_NAME\s*=\s*'[^']+';/, "var CACHE_NAME = 'rewrite-app-#{build_stamp}';")
+  File.write(web_sw, sw_js, encoding: 'UTF-8')
+end
+
 file_count = Dir.glob(File.join(WEB_DIR, '**', '*'), File::FNM_DOTMATCH).count do |p|
   File.file?(p) && !%w[. ..].include?(File.basename(p))
 end
-puts "[WEB BUILD OK] dist/web/ (#{file_count} files ready for GitHub Pages & Capacitor)"
+puts "[WEB BUILD OK] dist/web/ (#{file_count} files ready for GitHub Pages & Capacitor, stamp=#{build_stamp})"

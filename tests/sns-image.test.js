@@ -128,10 +128,21 @@ test('SnsImage: classifies 4 gemstones (@=ruby, #var=topaz, calc=emerald, choice
   assert.equal(SnsImage.getTheme('dark').id, 'dark');
   assert.equal(SnsImage.getTheme('terminal').id, 'terminal');
   assert.equal(SnsImage.getTheme('terminal').label, 'ターミナル');
+  assert.equal(SnsImage.getTheme('gem_white_red').isGemReport, true);
+  assert.equal(SnsImage.getTheme('gem_white_black').isGemReport, true);
+  assert.equal(SnsImage.getTheme('gem_sakura').isGemReport, true);
   assert.equal(SnsImage.getTheme('gem_midnight').isGemReport, true);
   assert.equal(SnsImage.getTheme('gem_royal').isGemReport, true);
   assert.equal(SnsImage.getTheme('unknown').id, 'gem');
-  assert.equal(SnsImage.THEME_LIST.length, 7);
+  assert.equal(SnsImage.THEME_LIST.length, 10);
+  assert.deepEqual(
+    SnsImage.THEME_LIST.slice(0, 6).map(function (t) { return t.id; }),
+    ['gem', 'gem_white_red', 'gem_white_black', 'gem_sakura', 'gem_midnight', 'gem_royal']
+  );
+  assert.deepEqual(
+    SnsImage.THEME_LIST.slice(0, 6).map(function (t) { return t.label; }),
+    ['鑑別書', '慶兆紅白', '古墨歌人', '桜花絢爛', '黒王装美', '皇龍翠玉']
+  );
   assert.equal(SnsImage.SIZE_PRESET_LIST.length, 4);
 
   // Boosted phenomenon probability & 7th secret phenomenon (prismatic_halo)
@@ -207,4 +218,17 @@ test('SnsImage: rolls each gem independently so total >=1-hit rate equals P_tota
   var observedRate = certHits / trials;
   assert.ok(observedRate > 0.038 && observedRate < 0.062, 'Observed certificate hit rate should be ~5%, got ' + observedRate);
   assert.ok(multiHits >= 1, 'Multi-gem hits should occur naturally across trials');
+});
+
+test('SnsImage: certificate hologram User ID generates valid format and persists via SafeStorage', function () {
+  var id1 = SnsImage.generateUserId();
+  assert.ok(/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id1), 'Generated User ID must match RWID-XXXX-XXXX: ' + id1);
+  assert.equal(SnsImage.formatUserId('rwid-ab12-cd34'), 'RWID-AB12-CD34');
+  assert.ok(/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(SnsImage.formatUserId('invalid')));
+
+  var mem = SafeStorage.create({ namespace: 'test_cert_uid_' });
+  var persisted1 = SnsImage.getOrCreateUserId(mem);
+  var persisted2 = SnsImage.getOrCreateUserId(mem);
+  assert.equal(persisted1, persisted2, 'User ID must remain stable across repeated calls on same storage');
+  assert.ok(/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(persisted1));
 });

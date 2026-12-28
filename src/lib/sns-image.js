@@ -13,6 +13,8 @@
   var PILL_RADIUS = 20;
   var FOOTER_HEIGHT = 60;
   var PHENOMENON_PROBABILITY = 0.05;
+  var USER_ID_STORAGE_KEY = 'ht_cert_user_id_v1';
+  var USER_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   var SIZE_PRESETS = {
     sns_4_5: {
@@ -207,9 +209,123 @@
       shadowColor: 'rgba(110, 86, 40, 0.14)',
       pills: STD_PILLS
     },
+    gem_white_red: {
+      id: 'gem_white_red',
+      label: '慶兆紅白',
+      isGemReport: true,
+      unlockId: 'theme_white_red',
+      outerBg: '#FDF2F4',
+      outerGradient: null,
+      cardBg: '#FFFFFF',
+      cardBorder: '#B91C1C',
+      accentTop: '#B91C1C',
+      textColor: '#1F171A',
+      mutedColor: '#7F1D1D',
+      dividerColor: '#FECACA',
+      shadowColor: 'rgba(185, 28, 28, 0.12)',
+      pills: STD_PILLS,
+      cert: {
+        bgIn: '#FFFFFF',
+        bgOut: '#FDF2F4',
+        gold: '#B91C1C',
+        goldSoft: '#DC2626',
+        goldPale: '#F5C2C7',
+        ink: '#1F171A',
+        subInk: '#6B2128',
+        zeroInk: '#A88286',
+        frameBg: '#FFFFFF',
+        phenBg: '#FFF5F5',
+        phenBgHit: '#FEF2F2',
+        phenBorderHit: '#DC2626',
+        phenHeadHit: '#991B1B',
+        phenBody: '#4A1D24',
+        diamondFill: '#FCA5A5',
+        waveStrokeA: 'rgba(185, 28, 28, 0.055)',
+        waveStrokeB: 'rgba(185, 28, 28, 0.032)',
+        microFill: 'rgba(185, 28, 28, 0.22)',
+        rosetteStroke: 'rgba(185, 28, 28, 0.075)',
+        rosetteInner: 'rgba(185, 28, 28, 0.05)'
+      }
+    },
+    gem_white_black: {
+      id: 'gem_white_black',
+      label: '古墨歌人',
+      isGemReport: true,
+      unlockId: 'theme_white_black',
+      outerBg: '#F1F5F9',
+      outerGradient: null,
+      cardBg: '#FFFFFF',
+      cardBorder: '#111827',
+      accentTop: '#111827',
+      textColor: '#0F172A',
+      mutedColor: '#475569',
+      dividerColor: '#CBD5E1',
+      shadowColor: 'rgba(15, 23, 42, 0.12)',
+      pills: STD_PILLS,
+      cert: {
+        bgIn: '#FFFFFF',
+        bgOut: '#F1F5F9',
+        gold: '#111827',
+        goldSoft: '#334155',
+        goldPale: '#CBD5E1',
+        ink: '#0F172A',
+        subInk: '#475569',
+        zeroInk: '#94A3B8',
+        frameBg: '#FFFFFF',
+        phenBg: '#F8FAFC',
+        phenBgHit: '#F1F5F9',
+        phenBorderHit: '#111827',
+        phenHeadHit: '#0F172A',
+        phenBody: '#334155',
+        diamondFill: '#CBD5E1',
+        waveStrokeA: 'rgba(15, 23, 42, 0.055)',
+        waveStrokeB: 'rgba(15, 23, 42, 0.032)',
+        microFill: 'rgba(15, 23, 42, 0.22)',
+        rosetteStroke: 'rgba(15, 23, 42, 0.07)',
+        rosetteInner: 'rgba(15, 23, 42, 0.048)'
+      }
+    },
+    gem_sakura: {
+      id: 'gem_sakura',
+      label: '桜花絢爛',
+      isGemReport: true,
+      unlockId: 'theme_sakura',
+      outerBg: '#FCE7F3',
+      outerGradient: null,
+      cardBg: '#FFFBFD',
+      cardBorder: '#C06C84',
+      accentTop: '#B55D77',
+      textColor: '#3B1D2A',
+      mutedColor: '#8C4A62',
+      dividerColor: '#F5C6D6',
+      shadowColor: 'rgba(181, 93, 119, 0.14)',
+      pills: STD_PILLS,
+      cert: {
+        bgIn: '#FFFBFD',
+        bgOut: '#FCE8F1',
+        gold: '#B55D77',
+        goldSoft: '#D988A1',
+        goldPale: '#F3C6D6',
+        ink: '#3B1D2A',
+        subInk: '#7D4258',
+        zeroInk: '#B58999',
+        frameBg: '#FFFCFE',
+        phenBg: '#FFF5F9',
+        phenBgHit: '#FDF2F8',
+        phenBorderHit: '#C06C84',
+        phenHeadHit: '#9D174D',
+        phenBody: '#5E2C41',
+        diamondFill: '#F9A8D4',
+        waveStrokeA: 'rgba(181, 93, 119, 0.068)',
+        waveStrokeB: 'rgba(181, 93, 119, 0.04)',
+        microFill: 'rgba(181, 93, 119, 0.24)',
+        rosetteStroke: 'rgba(181, 93, 119, 0.085)',
+        rosetteInner: 'rgba(181, 93, 119, 0.055)'
+      }
+    },
     gem_midnight: {
       id: 'gem_midnight',
-      label: '黒金箔',
+      label: '黒王装美',
       isGemReport: true,
       unlockId: 'theme_midnight',
       outerBg: '#0B0E14',
@@ -244,7 +360,7 @@
     },
     gem_royal: {
       id: 'gem_royal',
-      label: '翠玉ロイヤル',
+      label: '皇龍翠玉',
       isGemReport: true,
       unlockId: 'theme_royal',
       outerBg: '#09241B',
@@ -336,7 +452,18 @@
     }
   };
 
-  var THEME_LIST = [THEMES.gem, THEMES.gem_midnight, THEMES.gem_royal, THEMES.light, THEMES.dark, THEMES.terminal, THEMES.gradient];
+  var THEME_LIST = [
+    THEMES.gem,
+    THEMES.gem_white_red,
+    THEMES.gem_white_black,
+    THEMES.gem_sakura,
+    THEMES.gem_midnight,
+    THEMES.gem_royal,
+    THEMES.light,
+    THEMES.dark,
+    THEMES.terminal,
+    THEMES.gradient
+  ];
 
   function getTheme(themeId) {
     return THEMES[themeId] || THEMES.gem;
@@ -371,6 +498,40 @@
       seed: (Math.floor(Math.random() * 0x7ffffffe) + 1) >>> 0,
       serial: Math.floor(Math.random() * 90) + 10
     };
+  }
+
+  function generateUserId() {
+    var partA = '';
+    var partB = '';
+    var len = USER_ID_ALPHABET.length;
+    for (var i = 0; i < 4; i++) {
+      partA += USER_ID_ALPHABET[Math.floor(Math.random() * len)];
+      partB += USER_ID_ALPHABET[Math.floor(Math.random() * len)];
+    }
+    return 'RWID-' + partA + '-' + partB;
+  }
+
+  function formatUserId(raw) {
+    var cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').trim();
+    if (/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(cleaned)) return cleaned;
+    return generateUserId();
+  }
+
+  function getOrCreateUserId(storage) {
+    if (storage && typeof storage.getRaw === 'function') {
+      var existing = String(storage.getRaw(USER_ID_STORAGE_KEY, '') || '').replace(/^"|"$/g, '').trim();
+      if (/^RWID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(existing)) {
+        return existing;
+      }
+      var created = generateUserId();
+      if (typeof storage.setRaw === 'function') {
+        storage.setRaw(USER_ID_STORAGE_KEY, created);
+      } else if (typeof storage.set === 'function') {
+        storage.set(USER_ID_STORAGE_KEY, created);
+      }
+      return created;
+    }
+    return generateUserId();
   }
 
   function classifyTokenGem(tok) {
@@ -725,8 +886,8 @@
     var showWatermark = opts.showWatermark !== false;
     var footerH = showWatermark ? (preset.footerHeight || FOOTER_HEIGHT) : 0;
 
-    var gemHeaderH = isGem ? (isWide ? 112 : (isSquare ? 236 : 258)) : 0;
-    var gemFooterH = isGem ? (isWide ? 132 : (isSquare ? 204 : 210)) : 0;
+    var gemHeaderH = isGem ? (isWide ? 136 : (isSquare ? 240 : 264)) : 0;
+    var gemFooterH = isGem ? (isWide ? 136 : (isSquare ? 206 : 212)) : 0;
     var gemBoxPadY = isGem ? (isWide ? 18 : 26) : 0;
 
     var measureText = typeof measureFn === 'function' ? measureFn : createFallbackMeasure(fontSize);
@@ -856,112 +1017,223 @@
     amethyst: { fill: '168, 85, 247', activeDark: '#C084FC', activeLight: '#9333EA' }
   };
 
-  function drawLiquidGlassGemPill(ctx, x, y, w, h, gemId, text, pillFont, phenomenon, isDarkSurface) {
+  function drawCrossGlint(ctx, cx, cy, r, color, lineWidth) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth || 1.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - r, cy);
+    ctx.lineTo(cx + r, cy);
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx, cy + r);
+    ctx.stroke();
+    var diag = r * 0.48;
+    ctx.lineWidth = (lineWidth || 1.8) * 0.65;
+    ctx.beginPath();
+    ctx.moveTo(cx - diag, cy - diag);
+    ctx.lineTo(cx + diag, cy + diag);
+    ctx.moveTo(cx + diag, cy - diag);
+    ctx.lineTo(cx - diag, cy + diag);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Pass 1 (drawn behind body text): High-impact multi-layer overflow bloom clamped safely to avoid adjacent lines
+  function drawPhenomenonOuterAura(ctx, x, y, w, h, gemId, phenomenon, isDarkSurface, maxOutY) {
+    if (!phenomenon) return;
+    var eff = phenomenon.effectId;
+    var r = Math.min(h / 2, w / 2);
+    var outY = typeof maxOutY === 'number' && maxOutY > 0 ? maxOutY : 10;
+    var spreadX = Math.round(outY * 1.35);
+    var spreadY = Math.round(outY * 0.42);
+    var blurWide = Math.round(outY * 1.55);
+    var blurCore = Math.round(outY * 0.95);
+
+    ctx.save();
+    if (isDarkSurface) {
+      ctx.globalCompositeOperation = 'lighter';
+    }
+
+    // Layer 1: Wide atmospheric overflow aura (respects vertical clearance)
+    if (eff === 'iridescence' || eff === 'prismatic_halo' || eff === 'color_change') {
+      var grad = ctx.createLinearGradient(x - spreadX, y - spreadY, x + w + spreadX, y + h + spreadY);
+      if (eff === 'color_change') {
+        grad.addColorStop(0, isDarkSurface ? 'rgba(14, 165, 233, 0.78)' : 'rgba(2, 132, 199, 0.52)');
+        grad.addColorStop(0.5, isDarkSurface ? 'rgba(255, 255, 255, 0.48)' : 'rgba(192, 132, 252, 0.34)');
+        grad.addColorStop(1, isDarkSurface ? 'rgba(168, 85, 247, 0.82)' : 'rgba(126, 34, 206, 0.56)');
+      } else {
+        grad.addColorStop(0, isDarkSurface ? 'rgba(244, 114, 182, 0.80)' : 'rgba(219, 39, 119, 0.52)');
+        grad.addColorStop(0.34, isDarkSurface ? 'rgba(250, 204, 21, 0.76)' : 'rgba(217, 119, 6, 0.48)');
+        grad.addColorStop(0.68, isDarkSurface ? 'rgba(56, 189, 248, 0.80)' : 'rgba(2, 132, 199, 0.52)');
+        grad.addColorStop(1, isDarkSurface ? 'rgba(192, 132, 252, 0.80)' : 'rgba(124, 58, 237, 0.52)');
+      }
+      ctx.save();
+      traceRoundedRect(ctx, x - 3, y - 2, w + 6, h + 4, r + 3);
+      ctx.shadowColor = eff === 'color_change'
+        ? (isDarkSurface ? 'rgba(168, 85, 247, 0.90)' : 'rgba(126, 34, 206, 0.62)')
+        : (isDarkSurface ? 'rgba(244, 114, 182, 0.88)' : 'rgba(219, 39, 119, 0.58)');
+      ctx.shadowBlur = blurWide;
+      ctx.lineWidth = Math.max(6, Math.round(outY * 0.78));
+      ctx.strokeStyle = grad;
+      ctx.stroke();
+
+      // Secondary opposing-side shadow for balanced left/right rainbow spread
+      ctx.shadowColor = eff === 'color_change'
+        ? (isDarkSurface ? 'rgba(14, 165, 233, 0.90)' : 'rgba(2, 132, 199, 0.62)')
+        : (isDarkSurface ? 'rgba(56, 189, 248, 0.88)' : 'rgba(2, 132, 199, 0.58)');
+      ctx.shadowBlur = blurCore;
+      ctx.lineWidth = Math.max(4, Math.round(outY * 0.5));
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      var auraRgb = '250, 204, 21';
+      var coreRgb = '245, 158, 11';
+      if (eff === 'adularescence') {
+        auraRgb = isDarkSurface ? '125, 211, 252' : '14, 165, 233';
+        coreRgb = isDarkSurface ? '186, 230, 253' : '2, 132, 199';
+      } else if (eff === 'chatoyancy') {
+        auraRgb = isDarkSurface ? '253, 224, 71' : '217, 119, 6';
+        coreRgb = isDarkSurface ? '110, 231, 183' : '16, 185, 129';
+      } else if (eff === 'aventurescence') {
+        auraRgb = isDarkSurface ? '253, 224, 71' : '217, 119, 6';
+        coreRgb = isDarkSurface ? '251, 191, 36' : '245, 158, 11';
+      }
+
+      ctx.save();
+      traceRoundedRect(ctx, x - 3, y - 2, w + 6, h + 4, r + 3);
+      ctx.shadowColor = 'rgba(' + auraRgb + ', ' + (isDarkSurface ? '0.96' : '0.72') + ')';
+      ctx.shadowBlur = blurWide;
+      ctx.lineWidth = Math.max(6, Math.round(outY * 0.82));
+      ctx.strokeStyle = 'rgba(' + auraRgb + ', ' + (isDarkSurface ? '0.52' : '0.38') + ')';
+      ctx.stroke();
+
+      traceRoundedRect(ctx, x, y, w, h, r);
+      ctx.shadowColor = 'rgba(' + coreRgb + ', ' + (isDarkSurface ? '0.95' : '0.70') + ')';
+      ctx.shadowBlur = blurCore;
+      ctx.lineWidth = Math.max(4, Math.round(outY * 0.52));
+      ctx.strokeStyle = 'rgba(' + coreRgb + ', ' + (isDarkSurface ? '0.62' : '0.46') + ')';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Layer 2: Prismatic Halo dedicated luminous outer ring (stays safely inside ±maxOutY)
+    if (eff === 'prismatic_halo') {
+      var ringPadY = Math.min(5, Math.max(3, Math.round(outY * 0.45)));
+      var ringPadX = ringPadY + 3;
+      var ringGrad = ctx.createLinearGradient(x - ringPadX, y - ringPadY, x + w + ringPadX, y + h + ringPadY);
+      ringGrad.addColorStop(0, isDarkSurface ? 'rgba(254, 240, 138, 0.95)' : 'rgba(217, 119, 6, 0.85)');
+      ringGrad.addColorStop(0.34, isDarkSurface ? 'rgba(244, 114, 182, 0.95)' : 'rgba(219, 39, 119, 0.85)');
+      ringGrad.addColorStop(0.68, isDarkSurface ? 'rgba(56, 189, 248, 0.95)' : 'rgba(2, 132, 199, 0.85)');
+      ringGrad.addColorStop(1, isDarkSurface ? 'rgba(52, 211, 153, 0.95)' : 'rgba(5, 150, 105, 0.85)');
+      ctx.save();
+      traceRoundedRect(ctx, x - ringPadX, y - ringPadY, w + ringPadX * 2, h + ringPadY * 2, r + ringPadY);
+      ctx.shadowColor = isDarkSurface ? 'rgba(255, 255, 255, 0.85)' : 'rgba(219, 39, 119, 0.45)';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = ringGrad;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawLiquidGlassGemPill(ctx, x, y, w, h, gemId, text, pillFont, phenomenon, isDarkSurface, maxOutY) {
     var g = GEM_SPECS[gemId] || GEM_SPECS.topaz;
     var gl = GEM_GLASS_RGB[gemId] || GEM_GLASS_RGB.topaz;
     var radius = Math.min(h / 2, w / 2);
+    var outY = typeof maxOutY === 'number' && maxOutY > 0 ? maxOutY : 10;
 
-    // 1. Outer soft halo ring + luminous blur (matches .drum-gem.is-active 3px ring + 18px glow)
-    ctx.save();
-    traceRoundedRect(ctx, x, y, w, h, radius);
-    if (phenomenon) {
-      var phenHalo = phenomenon.effectId === 'adularescence' ? '147, 210, 255' : '253, 224, 71';
-      ctx.shadowColor = 'rgba(' + phenHalo + ', 0.92)';
-      ctx.shadowBlur = 22;
-      ctx.lineWidth = 6.5;
-      ctx.strokeStyle = 'rgba(' + phenHalo + ', 0.34)';
-    } else {
+    // 1. Standard outer soft halo ring (non-phenomenon gems; phenomenon aura is drawn in Pass 1 behind text)
+    if (!phenomenon) {
+      ctx.save();
+      traceRoundedRect(ctx, x, y, w, h, radius);
       ctx.shadowColor = 'rgba(' + gl.fill + ', ' + (isDarkSurface ? '0.46' : '0.32') + ')';
       ctx.shadowBlur = isDarkSurface ? 18 : 13;
       ctx.lineWidth = 5.5;
       ctx.strokeStyle = 'rgba(' + gl.fill + ', ' + (isDarkSurface ? '0.24' : '0.18') + ')';
+      ctx.stroke();
+      ctx.restore();
     }
-    ctx.stroke();
-    ctx.restore();
 
-    // 2. Translucent luminous glass body (matches .drum-gem.is-active rgba(..., 0.28))
+    // 2. Translucent luminous glass body (richer jewel backing on light themes when phenomenon uses white text)
     ctx.save();
     traceRoundedRect(ctx, x, y, w, h, radius);
-    var fillAlpha = isDarkSurface ? (phenomenon ? 0.34 : 0.28) : (phenomenon ? 0.26 : 0.18);
     var bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
-    bodyGrad.addColorStop(0, 'rgba(' + gl.fill + ', ' + (fillAlpha + 0.06).toFixed(2) + ')');
-    bodyGrad.addColorStop(1, 'rgba(' + gl.fill + ', ' + fillAlpha.toFixed(2) + ')');
+    if (!isDarkSurface && phenomenon) {
+      bodyGrad.addColorStop(0, g.table || ('rgba(' + gl.fill + ', 0.86)'));
+      bodyGrad.addColorStop(1, g.base || ('rgba(' + gl.fill + ', 0.94)'));
+      ctx.globalAlpha = 0.88;
+    } else {
+      var fillAlpha = isDarkSurface ? (phenomenon ? 0.38 : 0.28) : 0.18;
+      bodyGrad.addColorStop(0, 'rgba(' + gl.fill + ', ' + (fillAlpha + 0.06).toFixed(2) + ')');
+      bodyGrad.addColorStop(1, 'rgba(' + gl.fill + ', ' + fillAlpha.toFixed(2) + ')');
+    }
     ctx.fillStyle = bodyGrad;
     ctx.fill();
     ctx.restore();
 
-    // 3. Clipped subtle top glass sheen + Rare Optical Phenomena (all 7 effects preserved)
+    // 3. Clipped subtle top glass sheen + inner Rare Optical Phenomena body wash
     ctx.save();
     traceRoundedRect(ctx, x, y, w, h, radius);
     ctx.clip();
 
     // Whisper-thin top liquid glass reflection
     var sheenGrad = ctx.createLinearGradient(x, y, x, y + h * 0.44);
-    sheenGrad.addColorStop(0, isDarkSurface ? 'rgba(255, 255, 255, 0.26)' : 'rgba(255, 255, 255, 0.58)');
+    sheenGrad.addColorStop(0, isDarkSurface ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.60)');
     sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = sheenGrad;
     ctx.fillRect(x, y, w, h * 0.44);
 
-    // Rare Optical Phenomenon visual shader (all 7 effects preserved cleanly inside luminous glass)
     if (phenomenon) {
       var cx = x + w * 0.78;
       var cy = y + h * 0.38;
       if (phenomenon.effectId === 'asterism') {
         ctx.save();
-        ctx.strokeStyle = isDarkSurface ? 'rgba(255, 252, 230, 0.96)' : 'rgba(255, 245, 180, 0.96)';
-        ctx.lineWidth = 2;
-        for (var a = 0; a < 3; a++) {
-          var ang = (a * Math.PI) / 3;
-          var rLen = h * 0.56;
-          ctx.beginPath();
-          ctx.moveTo(cx - Math.cos(ang) * rLen, cy - Math.sin(ang) * rLen);
-          ctx.lineTo(cx + Math.cos(ang) * rLen, cy + Math.sin(ang) * rLen);
-          ctx.stroke();
-        }
-        var starGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 14);
-        starGlow.addColorStop(0, 'rgba(255,255,255,0.98)');
-        starGlow.addColorStop(0.5, 'rgba(255,230,130,0.52)');
-        starGlow.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = starGlow;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-        ctx.fill();
+        var starWash = ctx.createRadialGradient(cx, cy, 1, cx, cy, Math.max(w * 0.42, h));
+        starWash.addColorStop(0, 'rgba(255,255,255,0.65)');
+        starWash.addColorStop(0.5, 'rgba(253,224,71,0.34)');
+        starWash.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = starWash;
+        ctx.fillRect(x, y, w, h);
         ctx.restore();
       } else if (phenomenon.effectId === 'chatoyancy') {
         var bandX = x + w * 0.52;
-        var bandGrad = ctx.createLinearGradient(bandX - 18, y, bandX + 18, y);
+        var bandGrad = ctx.createLinearGradient(bandX - 22, y, bandX + 22, y);
         bandGrad.addColorStop(0, 'rgba(255,255,255,0)');
-        bandGrad.addColorStop(0.5, isDarkSurface ? 'rgba(255,253,235,0.84)' : 'rgba(255,244,180,0.86)');
+        bandGrad.addColorStop(0.5, isDarkSurface ? 'rgba(255,253,235,0.90)' : 'rgba(255,244,180,0.92)');
         bandGrad.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = bandGrad;
-        ctx.fillRect(bandX - 18, y, 36, h);
+        ctx.fillRect(bandX - 22, y, 44, h);
       } else if (phenomenon.effectId === 'iridescence') {
         var iriGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-        iriGrad.addColorStop(0, 'rgba(255, 110, 199, 0.38)');
-        iriGrad.addColorStop(0.35, 'rgba(253, 224, 71, 0.36)');
-        iriGrad.addColorStop(0.68, 'rgba(56, 189, 248, 0.40)');
-        iriGrad.addColorStop(1, 'rgba(192, 132, 252, 0.38)');
+        iriGrad.addColorStop(0, 'rgba(255, 110, 199, 0.44)');
+        iriGrad.addColorStop(0.35, 'rgba(253, 224, 71, 0.42)');
+        iriGrad.addColorStop(0.68, 'rgba(56, 189, 248, 0.46)');
+        iriGrad.addColorStop(1, 'rgba(192, 132, 252, 0.44)');
         ctx.fillStyle = iriGrad;
         ctx.fillRect(x, y, w, h);
       } else if (phenomenon.effectId === 'adularescence') {
-        var moonGrad = ctx.createRadialGradient(x + w * 0.35, y + h * 0.3, 2, x + w * 0.5, y + h * 0.5, w * 0.65);
-        moonGrad.addColorStop(0, 'rgba(186, 230, 253, 0.60)');
+        var moonGrad = ctx.createRadialGradient(x + w * 0.35, y + h * 0.3, 2, x + w * 0.5, y + h * 0.5, w * 0.7);
+        moonGrad.addColorStop(0, 'rgba(224, 242, 254, 0.78)');
+        moonGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.36)');
         moonGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = moonGrad;
         ctx.fillRect(x, y, w, h);
       } else if (phenomenon.effectId === 'aventurescence') {
         var aveWash = ctx.createLinearGradient(x, y, x + w, y + h);
-        aveWash.addColorStop(0, 'rgba(254, 240, 138, 0.24)');
-        aveWash.addColorStop(0.5, 'rgba(250, 204, 21, 0.12)');
-        aveWash.addColorStop(1, 'rgba(245, 158, 11, 0.24)');
+        aveWash.addColorStop(0, 'rgba(254, 240, 138, 0.32)');
+        aveWash.addColorStop(0.5, 'rgba(250, 204, 21, 0.18)');
+        aveWash.addColorStop(1, 'rgba(245, 158, 11, 0.34)');
         ctx.fillStyle = aveWash;
         ctx.fillRect(x, y, w, h);
 
         var spangles = [
-          [0.12, 0.26, 2.2, 0.95], [0.22, 0.76, 1.8, 0.85], [0.33, 0.22, 1.6, 0.90],
-          [0.44, 0.80, 2.0, 0.88], [0.56, 0.24, 2.3, 0.96], [0.67, 0.74, 1.7, 0.86],
-          [0.77, 0.28, 2.1, 0.94], [0.87, 0.68, 2.4, 0.98], [0.92, 0.32, 1.5, 0.85],
-          [0.18, 0.52, 1.4, 0.72], [0.62, 0.50, 1.6, 0.76], [0.82, 0.48, 1.8, 0.82]
+          [0.12, 0.26, 2.5, 0.96], [0.22, 0.76, 2.0, 0.88], [0.33, 0.22, 1.8, 0.92],
+          [0.44, 0.80, 2.2, 0.90], [0.56, 0.24, 2.6, 0.98], [0.67, 0.74, 1.9, 0.88],
+          [0.77, 0.28, 2.4, 0.96], [0.87, 0.68, 2.7, 0.98], [0.92, 0.32, 1.8, 0.88],
+          [0.18, 0.52, 1.6, 0.78], [0.62, 0.50, 1.9, 0.82], [0.82, 0.48, 2.1, 0.88]
         ];
         ctx.save();
         for (var sp = 0; sp < spangles.length; sp++) {
@@ -978,58 +1250,29 @@
           ctx.closePath();
           ctx.fill();
         }
-        var glints = [[0.20, 0.24, 5.5], [0.58, 0.22, 6.5], [0.86, 0.70, 6.0]];
-        ctx.strokeStyle = isDarkSurface ? 'rgba(255, 253, 232, 0.95)' : 'rgba(217, 119, 6, 0.88)';
-        ctx.lineWidth = 1.25;
-        for (var gl = 0; gl < glints.length; gl++) {
-          var gx = x + w * glints[gl][0];
-          var gy = y + h * glints[gl][1];
-          var gr = glints[gl][2];
-          ctx.beginPath();
-          ctx.moveTo(gx - gr, gy); ctx.lineTo(gx + gr, gy);
-          ctx.moveTo(gx, gy - gr); ctx.lineTo(gx, gy + gr);
-          ctx.stroke();
-        }
         ctx.restore();
       } else if (phenomenon.effectId === 'color_change') {
         var shiftGrad = ctx.createLinearGradient(x, y + h, x + w, y);
         shiftGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        shiftGrad.addColorStop(0.36, 'rgba(255, 255, 255, 0.05)');
-        shiftGrad.addColorStop(0.50, 'rgba(255, 255, 255, 0.42)');
+        shiftGrad.addColorStop(0.36, 'rgba(255, 255, 255, 0.08)');
+        shiftGrad.addColorStop(0.50, 'rgba(255, 255, 255, 0.48)');
         shiftGrad.addColorStop(0.58, g.shiftA || '#0EA5E9');
         shiftGrad.addColorStop(1, g.shiftB || '#7E22CE');
         ctx.save();
-        ctx.globalAlpha = 0.64;
+        ctx.globalAlpha = 0.68;
         ctx.fillStyle = shiftGrad;
         ctx.fillRect(x, y, w, h);
-        ctx.globalAlpha = 0.56;
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x + w * 0.34, y + h);
-        ctx.lineTo(x + w * 0.66, y);
-        ctx.stroke();
         ctx.restore();
       } else if (phenomenon.effectId === 'prismatic_halo') {
         var phGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-        phGrad.addColorStop(0, 'rgba(254, 240, 138, 0.54)');
-        phGrad.addColorStop(0.28, 'rgba(244, 114, 182, 0.38)');
-        phGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.40)');
-        phGrad.addColorStop(0.82, 'rgba(52, 211, 153, 0.38)');
-        phGrad.addColorStop(1, 'rgba(250, 204, 21, 0.58)');
+        phGrad.addColorStop(0, 'rgba(254, 240, 138, 0.58)');
+        phGrad.addColorStop(0.28, 'rgba(244, 114, 182, 0.44)');
+        phGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.46)');
+        phGrad.addColorStop(0.82, 'rgba(52, 211, 153, 0.44)');
+        phGrad.addColorStop(1, 'rgba(250, 204, 21, 0.62)');
         ctx.save();
         ctx.fillStyle = phGrad;
         ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = isDarkSurface ? 'rgba(255, 251, 215, 0.94)' : 'rgba(217, 119, 6, 0.85)';
-        ctx.lineWidth = 1.5;
-        var pMarks = [[x + w * 0.18, y + h * 0.28, 5], [x + w * 0.54, y + h * 0.5, 6.5], [x + w * 0.84, y + h * 0.32, 5]];
-        for (var pm = 0; pm < pMarks.length; pm++) {
-          var pmx = pMarks[pm][0], pmy = pMarks[pm][1], pmr = pMarks[pm][2];
-          ctx.beginPath();
-          ctx.moveTo(pmx - pmr, pmy); ctx.lineTo(pmx + pmr, pmy);
-          ctx.moveTo(pmx, pmy - pmr); ctx.lineTo(pmx, pmy + pmr);
-          ctx.stroke();
-        }
         ctx.restore();
       }
     }
@@ -1037,36 +1280,573 @@
     // Crisp inner top specular rim line
     traceRoundedRect(ctx, x + 1, y + 1, Math.max(2, w - 2), Math.max(2, h - 2), Math.max(1, radius - 1));
     var innerRimGrad = ctx.createLinearGradient(x, y, x, y + h * 0.48);
-    innerRimGrad.addColorStop(0, isDarkSurface ? 'rgba(255, 255, 255, 0.42)' : 'rgba(255, 255, 255, 0.78)');
+    innerRimGrad.addColorStop(0, isDarkSurface ? 'rgba(255, 255, 255, 0.46)' : 'rgba(255, 255, 255, 0.82)');
     innerRimGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.strokeStyle = innerRimGrad;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
 
-    // 4. Crisp active jewel border stroke (1.7px vivid jewel color, gold/moonlight on rare hit)
+    // 4. Crisp active jewel border stroke (gold/moonlight/prism highlight on rare hit)
     ctx.save();
     traceRoundedRect(ctx, x, y, w, h, radius);
-    ctx.lineWidth = phenomenon ? 2.1 : 1.7;
-    ctx.strokeStyle = phenomenon
-      ? (phenomenon.effectId === 'adularescence' ? '#BAE6FD' : '#FDE047')
-      : (isDarkSurface ? gl.activeDark : gl.activeLight);
+    ctx.lineWidth = phenomenon ? 2.4 : 1.7;
+    if (phenomenon) {
+      if (phenomenon.effectId === 'adularescence') {
+        ctx.strokeStyle = isDarkSurface ? '#BAE6FD' : '#0284C7';
+      } else if (phenomenon.effectId === 'iridescence' || phenomenon.effectId === 'prismatic_halo') {
+        var bGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+        bGrad.addColorStop(0, isDarkSurface ? '#FDE047' : '#D97706');
+        bGrad.addColorStop(0.5, isDarkSurface ? '#F472B6' : '#DB2777');
+        bGrad.addColorStop(1, isDarkSurface ? '#38BDF8' : '#0284C7');
+        ctx.strokeStyle = bGrad;
+      } else if (phenomenon.effectId === 'color_change') {
+        var ccGrad = ctx.createLinearGradient(x, y, x + w, y);
+        ccGrad.addColorStop(0, isDarkSurface ? '#38BDF8' : '#0284C7');
+        ccGrad.addColorStop(1, isDarkSurface ? '#C084FC' : '#7E22CE');
+        ctx.strokeStyle = ccGrad;
+      } else {
+        ctx.strokeStyle = isDarkSurface ? '#FDE047' : '#D97706';
+      }
+    } else {
+      ctx.strokeStyle = isDarkSurface ? gl.activeDark : gl.activeLight;
+    }
     ctx.stroke();
     ctx.restore();
 
-    // 5. Crisp text (#FFFFFF on dark matching .drum-gem.is-active, deep jewel-ink on light)
+    // 5. Unclipped signature overflow effects (clamped strictly within ±maxOutY so adjacent lines stay untouched)
+    if (phenomenon) {
+      var eff = phenomenon.effectId;
+      ctx.save();
+      if (isDarkSurface) {
+        ctx.globalCompositeOperation = 'lighter';
+      }
+
+      if (eff === 'asterism') {
+        // 6-ray starlight piercing out of the contour (vertical reach strictly within y - outY .. y + h + outY)
+        var starX = x + w * 0.80;
+        var starY = y + h * 0.36;
+        var maxRayY = Math.min(starY - (y - outY), (y + h + outY) - starY);
+        var diagReach = Math.max(18, Math.round(maxRayY / Math.sin(Math.PI / 3)));
+        var horizReach = Math.max(26, Math.round(diagReach * 1.45));
+        var raySpecs = [
+          { ang: 0, len: horizReach },
+          { ang: Math.PI / 3, len: diagReach },
+          { ang: (2 * Math.PI) / 3, len: diagReach }
+        ];
+        for (var a = 0; a < raySpecs.length; a++) {
+          var dx = Math.cos(raySpecs[a].ang) * raySpecs[a].len;
+          var dy = Math.sin(raySpecs[a].ang) * raySpecs[a].len;
+          var rGrad = ctx.createLinearGradient(starX - dx, starY - dy, starX + dx, starY + dy);
+          rGrad.addColorStop(0, 'rgba(255, 250, 210, 0)');
+          rGrad.addColorStop(0.32, isDarkSurface ? 'rgba(253, 224, 71, 0.85)' : 'rgba(217, 119, 6, 0.78)');
+          rGrad.addColorStop(0.5, isDarkSurface ? 'rgba(255, 255, 245, 1)' : 'rgba(255, 248, 200, 0.98)');
+          rGrad.addColorStop(0.68, isDarkSurface ? 'rgba(253, 224, 71, 0.85)' : 'rgba(217, 119, 6, 0.78)');
+          rGrad.addColorStop(1, 'rgba(255, 250, 210, 0)');
+          ctx.strokeStyle = rGrad;
+          ctx.lineWidth = a === 0 ? 2.6 : 2.3;
+          ctx.beginPath();
+          ctx.moveTo(starX - dx, starY - dy);
+          ctx.lineTo(starX + dx, starY + dy);
+          ctx.stroke();
+        }
+        var sCore = ctx.createRadialGradient(starX, starY, 1, starX, starY, Math.min(18, maxRayY));
+        sCore.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+        sCore.addColorStop(0.45, isDarkSurface ? 'rgba(253, 224, 71, 0.75)' : 'rgba(245, 158, 11, 0.56)');
+        sCore.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = sCore;
+        ctx.beginPath();
+        ctx.arc(starX, starY, Math.min(18, maxRayY), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (eff === 'chatoyancy') {
+        // Luminous vertical cat's-eye slit piercing cleanly above & below up to ±outY
+        var bx = x + w * 0.52;
+        var extY = Math.max(7, outY - 1);
+        var vBeam = ctx.createLinearGradient(bx, y - extY, bx, y + h + extY);
+        vBeam.addColorStop(0, 'rgba(255, 251, 215, 0)');
+        vBeam.addColorStop(0.22, isDarkSurface ? 'rgba(253, 224, 71, 0.88)' : 'rgba(217, 119, 6, 0.78)');
+        vBeam.addColorStop(0.5, isDarkSurface ? 'rgba(255, 255, 255, 0.98)' : 'rgba(255, 252, 220, 0.95)');
+        vBeam.addColorStop(0.78, isDarkSurface ? 'rgba(253, 224, 71, 0.88)' : 'rgba(217, 119, 6, 0.78)');
+        vBeam.addColorStop(1, 'rgba(255, 251, 215, 0)');
+        ctx.save();
+        ctx.shadowColor = isDarkSurface ? 'rgba(253, 224, 71, 0.95)' : 'rgba(217, 119, 6, 0.75)';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = vBeam;
+        ctx.fillRect(bx - 3.5, y - extY, 7, h + extY * 2);
+        ctx.restore();
+        ctx.fillStyle = vBeam;
+        ctx.fillRect(bx - 1.5, y - extY, 3, h + extY * 2);
+      } else if (eff === 'iridescence') {
+        var iriOrbs = [
+          [x - 7, y - Math.min(4, outY * 0.4), Math.min(10, outY), isDarkSurface ? 'rgba(244, 114, 182, 0.84)' : 'rgba(219, 39, 119, 0.65)'],
+          [x + w + 8, y + h * 0.25, Math.min(11, outY), isDarkSurface ? 'rgba(56, 189, 248, 0.84)' : 'rgba(2, 132, 199, 0.65)'],
+          [x + w * 0.30, y - Math.min(5, outY * 0.5), Math.min(9, outY), isDarkSurface ? 'rgba(250, 204, 21, 0.80)' : 'rgba(217, 119, 6, 0.62)'],
+          [x + w * 0.74, y + h + Math.min(4, outY * 0.4), Math.min(10, outY), isDarkSurface ? 'rgba(192, 132, 252, 0.84)' : 'rgba(124, 58, 237, 0.65)']
+        ];
+        for (var oi = 0; oi < iriOrbs.length; oi++) {
+          var o = iriOrbs[oi];
+          var og = ctx.createRadialGradient(o[0], o[1], 0.5, o[0], o[1], o[2]);
+          og.addColorStop(0, o[3]);
+          og.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(o[0], o[1], o[2], 0, Math.PI * 2);
+          ctx.fill();
+        }
+        drawCrossGlint(ctx, x + w + 5, y - Math.min(2, outY * 0.2), Math.min(8, outY - 1), isDarkSurface ? '#FFFFFF' : '#DB2777', 1.8);
+        drawCrossGlint(ctx, x - 5, y + h + Math.min(2, outY * 0.2), Math.min(6.5, outY - 2), isDarkSurface ? '#7DD3FC' : '#0284C7', 1.5);
+      } else if (eff === 'adularescence') {
+        var mR = Math.min(outY + 4, 14);
+        var mTop = ctx.createRadialGradient(x + w * 0.22, y, 1, x + w * 0.22, y, mR);
+        mTop.addColorStop(0, isDarkSurface ? 'rgba(224, 242, 254, 0.92)' : 'rgba(14, 165, 233, 0.62)');
+        mTop.addColorStop(1, 'rgba(125, 211, 252, 0)');
+        ctx.fillStyle = mTop;
+        ctx.beginPath();
+        ctx.arc(x + w * 0.22, y, mR, 0, Math.PI * 2);
+        ctx.fill();
+        drawCrossGlint(ctx, x + 5, y - Math.min(2, outY * 0.2), Math.min(8.5, outY - 1), isDarkSurface ? '#E0F2FE' : '#0284C7', 1.7);
+        drawCrossGlint(ctx, x + w - 4, y + h + Math.min(2, outY * 0.2), Math.min(7, outY - 2), isDarkSurface ? '#BAE6FD' : '#0369A1', 1.5);
+      } else if (eff === 'aventurescence') {
+        var edgeY = Math.min(6.5, outY * 0.65);
+        var dust = [
+          [x - 10, y - edgeY * 0.4, 3.4],
+          [x + w * 0.16, y - edgeY, 2.7],
+          [x + w * 0.84, y - edgeY * 0.9, 3.6],
+          [x + w + 11, y + h * 0.34, 3.2],
+          [x + w + 7, y + h + edgeY * 0.6, 2.8],
+          [x + w * 0.34, y + h + edgeY * 0.85, 2.6],
+          [x - 8, y + h + edgeY * 0.45, 3.0]
+        ];
+        for (var di = 0; di < dust.length; di++) {
+          var d = dust[di];
+          ctx.fillStyle = di % 2 === 0
+            ? (isDarkSurface ? 'rgba(254, 240, 138, 0.98)' : 'rgba(217, 119, 6, 0.94)')
+            : (isDarkSurface ? 'rgba(255, 255, 255, 0.96)' : 'rgba(245, 158, 11, 0.92)');
+          ctx.beginPath();
+          ctx.moveTo(d[0], d[1] - d[2]);
+          ctx.lineTo(d[0] + d[2] * 0.8, d[1]);
+          ctx.lineTo(d[0], d[1] + d[2]);
+          ctx.lineTo(d[0] - d[2] * 0.8, d[1]);
+          ctx.closePath();
+          ctx.fill();
+        }
+        drawCrossGlint(ctx, x + w + 8, y - Math.min(2, outY * 0.2), Math.min(8.5, outY - 1), isDarkSurface ? '#FEF08A' : '#D97706', 1.8);
+        drawCrossGlint(ctx, x - 6, y + h + Math.min(2, outY * 0.2), Math.min(7, outY - 2), isDarkSurface ? '#FFFBEB' : '#B45309', 1.5);
+      } else if (eff === 'color_change') {
+        var ccExtY = Math.max(6, outY - 2);
+        var slashGrad = ctx.createLinearGradient(x + w * 0.28, y + h + ccExtY, x + w * 0.72, y - ccExtY);
+        slashGrad.addColorStop(0, 'rgba(14, 165, 233, 0)');
+        slashGrad.addColorStop(0.32, isDarkSurface ? 'rgba(56, 189, 248, 0.92)' : 'rgba(2, 132, 199, 0.85)');
+        slashGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.98)');
+        slashGrad.addColorStop(0.68, isDarkSurface ? 'rgba(192, 132, 252, 0.92)' : 'rgba(126, 34, 206, 0.85)');
+        slashGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.strokeStyle = slashGrad;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.28, y + h + ccExtY);
+        ctx.lineTo(x + w * 0.72, y - ccExtY);
+        ctx.stroke();
+        drawCrossGlint(ctx, x + w * 0.70, y - Math.min(3, outY * 0.3), Math.min(7.5, outY - 2), isDarkSurface ? '#E9D5FF' : '#9333EA', 1.7);
+        drawCrossGlint(ctx, x + w * 0.30, y + h + Math.min(3, outY * 0.3), Math.min(7, outY - 2), isDarkSurface ? '#BAE6FD' : '#0284C7', 1.6);
+      } else if (eff === 'prismatic_halo') {
+        var phY = Math.min(3.5, outY * 0.35);
+        var phR = Math.min(9, outY - 1);
+        drawCrossGlint(ctx, x - 6, y - phY, phR, isDarkSurface ? '#FEF08A' : '#D97706', 2.0);
+        drawCrossGlint(ctx, x + w + 8, y - phY, phR + 1, isDarkSurface ? '#F9A8D4' : '#DB2777', 2.0);
+        drawCrossGlint(ctx, x + w + 6, y + h + phY, phR - 1, isDarkSurface ? '#7DD3FC' : '#0284C7', 1.8);
+        drawCrossGlint(ctx, x + w * 0.48, y - phY - 1, Math.min(7.5, outY - 2), isDarkSurface ? '#FFFFFF' : '#7C3AED', 1.7);
+      }
+
+      ctx.restore();
+    }
+
+    // 6. Crisp text (always #FFFFFF when optical phenomenon is active or on dark surface; deep jewel-ink on standard light)
     ctx.save();
     ctx.font = pillFont;
-    ctx.fillStyle = isDarkSurface ? '#FFFFFF' : g.dark;
-    ctx.shadowColor = isDarkSurface ? 'rgba(0, 0, 0, 0.48)' : 'rgba(255, 255, 255, 0.78)';
-    ctx.shadowBlur = isDarkSurface ? 2.5 : 3;
+    var useWhiteText = isDarkSurface || Boolean(phenomenon);
+    ctx.fillStyle = useWhiteText ? '#FFFFFF' : g.dark;
+    ctx.shadowColor = useWhiteText ? 'rgba(0, 0, 0, 0.62)' : 'rgba(255, 255, 255, 0.90)';
+    ctx.shadowBlur = useWhiteText ? 3.5 : 3.5;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText(text, x + PILL_PAD_X, y + h / 2 + 1);
     ctx.restore();
   }
 
-  function drawGemReportBackground(ctx, layout, nowDate, serialNum, theme) {
+  function drawAntiCounterfeitPattern(ctx, layout, theme) {
+    var w = layout.width;
+    var h = layout.height;
+    var pad = layout.outerPad;
+    var cp = (theme && theme.cert) || {};
+    var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
+    var waveStrokeA = cp.waveStrokeA || (isDark ? 'rgba(232, 197, 107, 0.068)' : 'rgba(158, 125, 62, 0.062)');
+    var waveStrokeB = cp.waveStrokeB || (isDark ? 'rgba(125, 211, 252, 0.042)' : 'rgba(120, 92, 42, 0.042)');
+    var microFill = cp.microFill || (isDark ? 'rgba(232, 197, 107, 0.24)' : 'rgba(130, 100, 46, 0.28)');
+
+    // 1. Fine interlocking guilloche sine-wave mesh across the certificate field
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad + 2, pad + 2, w - (pad + 2) * 2, h - (pad + 2) * 2);
+    ctx.clip();
+
+    var stepY = 18;
+    var amp = 7.5;
+    var freq = 0.022;
+    ctx.lineWidth = 0.7;
+    for (var y = pad - 10; y < h - pad + 20; y += stepY) {
+      ctx.strokeStyle = waveStrokeA;
+      ctx.beginPath();
+      for (var x = pad; x <= w - pad; x += 14) {
+        var wy = y + Math.sin(x * freq + y * 0.045) * amp;
+        if (x === pad) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = waveStrokeB;
+      ctx.beginPath();
+      for (var x2 = pad; x2 <= w - pad; x2 += 14) {
+        var wy2 = y + Math.cos(x2 * (freq * 1.15) - y * 0.035) * (amp * 0.75);
+        if (x2 === pad) ctx.moveTo(x2, wy2);
+        else ctx.lineTo(x2, wy2);
+      }
+      ctx.stroke();
+    }
+
+    // 2. Microprint security border lines (top & bottom inside inner border)
+    var microUnit = '• SENNINDORI GEM LABORATORY(SGL) AUTHENTIC ZABUN REPORT • VERIFIED ORIGINAL ';
+    var microLine = microUnit + microUnit + microUnit + microUnit + microUnit;
+    ctx.font = '600 7px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillStyle = microFill;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(microLine, pad + 18, pad + 7);
+    ctx.fillText(microLine, pad + 18, h - pad - 7);
+    ctx.restore();
+  }
+
+  function drawCertificateWatermarkRosette(ctx, boxX, boxY, boxW, boxH, theme) {
+    var cx = boxX + boxW / 2;
+    var cy = boxY + boxH / 2;
+    var maxR = Math.min(boxW, boxH) * 0.38;
+    var cp = (theme && theme.cert) || {};
+    var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
+    var rosetteStroke = cp.rosetteStroke || (isDark ? 'rgba(232, 197, 107, 0.075)' : 'rgba(158, 125, 62, 0.075)');
+    var rosetteInner = cp.rosetteInner || (isDark ? 'rgba(232, 197, 107, 0.055)' : 'rgba(158, 125, 62, 0.055)');
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(boxX + 8, boxY + 8, boxW - 16, boxH - 16);
+    ctx.clip();
+
+    // Fine 16-petal guilloche spirograph rosette watermark
+    ctx.strokeStyle = rosetteStroke;
+    ctx.lineWidth = 0.85;
+    var petals = 16;
+    ctx.beginPath();
+    for (var deg = 0; deg <= 360; deg += 1.5) {
+      var rad = (deg * Math.PI) / 180;
+      var r = maxR * (0.72 + 0.24 * Math.cos(petals * rad));
+      var px = cx + Math.cos(rad) * r;
+      var py = cy + Math.sin(rad) * r;
+      if (deg === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.strokeStyle = rosetteInner;
+    ctx.beginPath();
+    for (var deg2 = 0; deg2 <= 360; deg2 += 1.5) {
+      var rad2 = (deg2 * Math.PI) / 180;
+      var r2 = maxR * (0.52 + 0.2 * Math.sin(petals * rad2));
+      var px2 = cx + Math.cos(rad2) * r2;
+      var py2 = cy + Math.sin(rad2) * r2;
+      if (deg2 === 0) ctx.moveTo(px2, py2);
+      else ctx.lineTo(px2, py2);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    // Fine concentric security rings
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * 0.98, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * 0.34, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Subtle central watermark typography
+    ctx.font = '700 ' + Math.max(16, Math.round(maxR * 0.19)) + 'px "Hiragino Mincho ProN", Georgia, serif';
+    ctx.fillStyle = rosetteStroke;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SGL', cx, cy - maxR * 0.08);
+    ctx.font = '600 ' + Math.max(8, Math.round(maxR * 0.072)) + 'px ui-monospace, Menlo, monospace';
+    ctx.fillText('SENNINDORI GEM LABORATORY', cx, cy + maxR * 0.12);
+    ctx.restore();
+  }
+
+  function drawHologramUserId(ctx, x, y, w, h, userId, theme, isWide) {
+    var monoFont = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+    var r = 6;
+    var isDark = theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal');
+
+    ctx.save();
+    // 1. Prismatic metallic holographic base foil
+    traceRoundedRect(ctx, x, y, w, h, r);
+    var holoGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+    holoGrad.addColorStop(0.00, '#93E5F8');
+    holoGrad.addColorStop(0.18, '#C8B6FF');
+    holoGrad.addColorStop(0.36, '#FBC2EB');
+    holoGrad.addColorStop(0.54, '#FEF08A');
+    holoGrad.addColorStop(0.72, '#86EFAC');
+    holoGrad.addColorStop(0.88, '#7DD3FC');
+    holoGrad.addColorStop(1.00, '#DDD6FE');
+    ctx.fillStyle = holoGrad;
+    ctx.fill();
+
+    // 2. Clip inside badge for diffraction micro-lines & angled spectral glares
+    ctx.save();
+    traceRoundedRect(ctx, x, y, w, h, r);
+    ctx.clip();
+
+    // Fine 45-degree diffraction grating lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 0.8;
+    for (var gx = x - h; gx < x + w + h; gx += 4.5) {
+      ctx.beginPath();
+      ctx.moveTo(gx, y + h);
+      ctx.lineTo(gx + h, y);
+      ctx.stroke();
+    }
+
+    // Two sharp holographic light-refraction shimmer bands
+    var band1 = ctx.createLinearGradient(x + w * 0.18, y, x + w * 0.42, y + h);
+    band1.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    band1.addColorStop(0.5, 'rgba(255, 255, 255, 0.58)');
+    band1.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = band1;
+    ctx.fillRect(x, y, w, h);
+
+    var band2 = ctx.createLinearGradient(x + w * 0.66, y, x + w * 0.84, y + h);
+    band2.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    band2.addColorStop(0.5, 'rgba(255, 255, 255, 0.45)');
+    band2.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = band2;
+    ctx.fillRect(x, y, w, h);
+
+    // Subtle security prism emblem on left
+    var ex = x + 15;
+    var ey = y + h / 2;
+    var er = isWide ? 6.5 : 7.5;
+    ctx.beginPath();
+    ctx.moveTo(ex, ey - er);
+    ctx.lineTo(ex + er * 0.82, ey);
+    ctx.lineTo(ex, ey + er);
+    ctx.lineTo(ex - er * 0.82, ey);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.62)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Inner iridescent bevel highlight
+    traceRoundedRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, r - 1);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Crisp metallic outer security border
+    traceRoundedRect(ctx, x, y, w, h, r);
+    ctx.strokeStyle = isDark ? 'rgba(248, 250, 252, 0.55)' : 'rgba(100, 116, 139, 0.52)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 4. High-contrast embossed User ID text only (no label)
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var textCenterX = x + 24 + (w - 28) / 2;
+    ctx.font = '800 ' + (isWide ? 12.5 : 14) + 'px ' + monoFont;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.74)';
+    ctx.fillText(userId, textCenterX + 0.6, y + h / 2 + 1.1);
+    ctx.fillStyle = '#0F172A';
+    ctx.fillText(userId, textCenterX, y + h / 2 + 0.5);
+    ctx.restore();
+  }
+
+  function drawGoldFoilStamp(ctx, cx, cy, radius, isDarkSurface) {
+    var sansFont = '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif';
+    var teeth = 28;
+    var outerR = radius;
+    var innerToothR = radius * 0.91;
+    var ringCutR = radius * 0.79;
+
+    function createFoilGradient() {
+      var g = ctx.createLinearGradient(cx - outerR, cy - outerR * 0.85, cx + outerR, cy + outerR * 0.85);
+      if (isDarkSurface) {
+        g.addColorStop(0.00, '#FFF8CC');
+        g.addColorStop(0.18, '#EBC55E');
+        g.addColorStop(0.36, '#A67818');
+        g.addColorStop(0.50, '#FFF4B8');
+        g.addColorStop(0.68, '#8D610E');
+        g.addColorStop(0.85, '#E4B94B');
+        g.addColorStop(1.00, '#FFF5BC');
+      } else {
+        g.addColorStop(0.00, '#F6DF89');
+        g.addColorStop(0.18, '#C8992E');
+        g.addColorStop(0.35, '#865D0E');
+        g.addColorStop(0.49, '#FCE99B');
+        g.addColorStop(0.66, '#7C530A');
+        g.addColorStop(0.84, '#CFA034');
+        g.addColorStop(1.00, '#F5DC82');
+      }
+      return g;
+    }
+
+    function traceSerratedRingPath() {
+      ctx.beginPath();
+      for (var i = 0; i < teeth * 2; i++) {
+        var r = i % 2 === 0 ? outerR : innerToothR;
+        var a = (i * Math.PI) / teeth - Math.PI / 2;
+        var px = cx + Math.cos(a) * r;
+        var py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      // Cut out interior circle (evenodd) so paper grain & guilloche show through
+      ctx.moveTo(cx + ringCutR, cy);
+      ctx.arc(cx, cy, ringCutR, 0, Math.PI * 2, true);
+      ctx.closePath();
+    }
+
+    var foilGrad = createFoilGradient();
+    var debossShadow = isDarkSurface ? 'rgba(0, 0, 0, 0.55)' : 'rgba(92, 62, 10, 0.28)';
+    var foilEdge = isDarkSurface ? 'rgba(120, 82, 12, 0.65)' : 'rgba(110, 74, 10, 0.55)';
+    var highlightBevel = isDarkSurface ? 'rgba(255, 252, 224, 0.55)' : 'rgba(255, 250, 215, 0.72)';
+
+    ctx.save();
+
+    // 1. Subtle recessed foil impression (flush into paper, NOT a floating sticker shadow)
+    ctx.save();
+    ctx.translate(0.5, 0.7);
+    traceSerratedRingPath();
+    ctx.fillStyle = debossShadow;
+    ctx.fill('evenodd');
+    ctx.restore();
+
+    // 2. Outer serrated hot-stamped gold foil wreath (hollow interior = transparent!)
+    traceSerratedRingPath();
+    ctx.fillStyle = foilGrad;
+    ctx.fill('evenodd');
+
+    // Specular metallic sheen clipped strictly to the outer gold foil ring
+    ctx.save();
+    traceSerratedRingPath();
+    ctx.clip('evenodd');
+    var glare = ctx.createLinearGradient(cx - outerR * 0.9, cy - outerR * 0.35, cx + outerR * 0.55, cy + outerR * 0.8);
+    glare.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+    glare.addColorStop(0.42, 'rgba(255, 255, 255, 0)');
+    glare.addColorStop(0.50, 'rgba(255, 255, 255, 0.52)');
+    glare.addColorStop(0.58, 'rgba(255, 255, 255, 0)');
+    glare.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glare;
+    ctx.fillRect(cx - outerR, cy - outerR, outerR * 2, outerR * 2);
+    ctx.restore();
+
+    // Crisp hairline foil edge on outer & inner ring borders
+    ctx.beginPath();
+    for (var t = 0; t < teeth * 2; t++) {
+      var tr = t % 2 === 0 ? outerR : innerToothR;
+      var ta = (t * Math.PI) / teeth - Math.PI / 2;
+      var tx = cx + Math.cos(ta) * tr;
+      var ty = cy + Math.sin(ta) * tr;
+      if (t === 0) ctx.moveTo(tx, ty);
+      else ctx.lineTo(tx, ty);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = foilEdge;
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringCutR, 0, Math.PI * 2);
+    ctx.strokeStyle = foilEdge;
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    // 3. Very faint translucent golden luster veil inside (12% opacity so paper stays clearly visible)
+    var innerVeil = ctx.createRadialGradient(cx - outerR * 0.2, cy - outerR * 0.2, outerR * 0.06, cx, cy, ringCutR);
+    innerVeil.addColorStop(0, isDarkSurface ? 'rgba(255, 240, 175, 0.08)' : 'rgba(232, 195, 96, 0.10)');
+    innerVeil.addColorStop(0.72, isDarkSurface ? 'rgba(218, 170, 56, 0.04)' : 'rgba(212, 168, 58, 0.05)');
+    innerVeil.addColorStop(1, isDarkSurface ? 'rgba(250, 215, 110, 0.14)' : 'rgba(184, 134, 24, 0.14)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringCutR, 0, Math.PI * 2);
+    ctx.fillStyle = innerVeil;
+    ctx.fill();
+
+    // 4. Open concentric hot-stamped gold foil inner rings (paper visible between rings)
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR * 0.72, 0, Math.PI * 2);
+    ctx.strokeStyle = foilGrad;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.setLineDash([2.0, 2.4]);
+    ctx.arc(cx, cy, outerR * 0.64, 0, Math.PI * 2);
+    ctx.strokeStyle = foilGrad;
+    ctx.lineWidth = 0.95;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 5. Open-cut faceted diamond crest stamped in gold foil (transparent center)
+    var dSize = outerR * 0.135;
+    var dy = cy - outerR * 0.40;
+    ctx.beginPath();
+    ctx.moveTo(cx, dy - dSize);
+    ctx.lineTo(cx + dSize * 0.85, dy);
+    ctx.lineTo(cx, dy + dSize);
+    ctx.lineTo(cx - dSize * 0.85, dy);
+    ctx.closePath();
+    ctx.strokeStyle = foilGrad;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Tiny foil star glint at diamond center
+    ctx.beginPath();
+    ctx.arc(cx, dy, Math.max(1.2, outerR * 0.03), 0, Math.PI * 2);
+    ctx.fillStyle = foilGrad;
+    ctx.fill();
+
+    // 6. Hot-stamped gold foil typography directly on paper (with crisp micro-deboss relief)
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var mainSize = Math.max(8, Math.round(outerR * 0.245));
+    var subSize = Math.max(6.5, Math.round(outerR * 0.17));
+    var microSize = Math.max(5.5, Math.round(outerR * 0.125));
+
+    function drawFoilText(label, yPos, fontSpec) {
+      ctx.font = fontSpec;
+      ctx.fillStyle = debossShadow;
+      ctx.fillText(label, cx + 0.55, yPos + 0.7);
+      ctx.fillStyle = highlightBevel;
+      ctx.fillText(label, cx - 0.3, yPos - 0.35);
+      ctx.fillStyle = foilGrad;
+      ctx.fillText(label, cx, yPos);
+    }
+
+    drawFoilText('SGL', cy - outerR * 0.05, '800 ' + Math.round(mainSize * 1.35) + 'px ' + sansFont);
+    drawFoilText('CERTIFIED', cy + outerR * 0.22, '800 ' + subSize + 'px ' + sansFont);
+    drawFoilText('★ AUTHENTIC ★', cy + outerR * 0.44, '700 ' + microSize + 'px ' + sansFont);
+
+    ctx.restore();
+  }
+
+  function drawGemReportBackground(ctx, layout, nowDate, serialNum, theme, userId) {
     var w = layout.width;
     var h = layout.height;
     var pad = layout.outerPad;
@@ -1086,6 +1866,9 @@
     bgGrad.addColorStop(1, cp.bgOut || '#F2E7CE');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
+
+    // 1b. Anti-counterfeit micro-guilloche wave mesh & microprint security lines
+    drawAntiCounterfeitPattern(ctx, layout, theme);
 
     // 2. Ornate Guilloché-inspired double frame
     ctx.strokeStyle = goldSoft;
@@ -1169,12 +1952,12 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = gold;
     ctx.font = '700 ' + (layout.isWide ? 24 : (layout.isSquare ? 30 : 34)) + 'px ' + serifFont;
-    ctx.fillText('RE:WRITE® ZABUN IDENTIFICATION REPORT', w / 2, curY);
+    ctx.fillText('ZABUN IDENTIFICATION REPORT', w / 2, curY);
 
     curY += layout.isWide ? 26 : 34;
     ctx.fillStyle = ink;
     ctx.font = '700 ' + (layout.isWide ? 16 : 21) + 'px ' + sansFont;
-    ctx.fillText('座文鑑別書 / TEXT SETTING REPORT', w / 2, curY);
+    ctx.fillText('座文鑑別書', w / 2, curY);
 
     // 4. Metadata Strip (Report No, Date, Classification, Decorative Barcode)
     var d = nowDate || new Date();
@@ -1228,14 +2011,19 @@
     ctx.fillText(reportNo, bcX + bcW / 2, metaTop + metaH - 6);
     ctx.textAlign = 'left';
 
-    // 5. SETTING ANALYSIS Frame
+    // 5. SETTING ANALYSIS Frame + Hologram Security User ID Badge
     var boxTop = pad + layout.gemHeaderH;
     var boxBottom = h - pad - layout.gemFooterH;
     var boxH = Math.max(120, boxBottom - boxTop);
 
     ctx.font = '700 14px ' + sansFont;
     ctx.fillStyle = gold;
-    ctx.fillText('SETTING ANALYSIS / 座文構成', innerL, boxTop - 12);
+    ctx.fillText('SETTING ANALYSIS / 座文構成', innerL, boxTop - 15);
+
+    var certUserId = formatUserId(userId);
+    var holoW = layout.isWide ? 174 : 196;
+    var holoH = layout.isWide ? 24 : 28;
+    drawHologramUserId(ctx, innerR - holoW, boxTop - holoH - 5, holoW, holoH, certUserId, theme, layout.isWide);
 
     traceRoundedRect(ctx, innerL, boxTop, innerW, boxH, 10);
     ctx.fillStyle = cp.frameBg || '#FFFDF9';
@@ -1248,6 +2036,9 @@
     ctx.strokeStyle = goldPale;
     ctx.lineWidth = 1;
     ctx.stroke();
+
+    // Anti-counterfeit central guilloche rosette watermark inside analysis frame
+    drawCertificateWatermarkRosette(ctx, innerL, boxTop, innerW, boxH, theme);
 
     // 6. Bottom 2-Column Specification & Phenomenon Panel
     var footTop = boxBottom + (layout.isWide ? 14 : 22);
@@ -1368,37 +2159,27 @@
       }
     }
 
-    // 7. Bottom Footer & Gold Seal
+    // 7. Bottom Footer & Embossed Gold Foil Stamp (bottom-right)
     ctx.textAlign = 'center';
     ctx.font = '700 13px ' + sansFont;
     ctx.fillStyle = gold;
     ctx.fillText(
-      (layout.truncated ? '...（以下省略）  •  ' : '') + '#RE:WRITE • REPORT FOR TEXT ARCHIVE AND SUSTAINABILITY',
-      w / 2,
-      h - pad - 14
+      (layout.truncated ? '...（以下省略）  •  ' : '') + 'Sennindori Gem Laboratory(SGL) • #RE:WRITE',
+      w / 2 - (layout.isWide ? 36 : 48),
+      h - pad - 18
     );
 
-    // Subtle embossed gold seal on bottom-right corner
-    if (!layout.isWide) {
-      var sx = innerR - 30;
-      var sy = h - pad - 24;
-      ctx.save();
-      ctx.strokeStyle = cp.sealStroke || 'rgba(158, 125, 62, 0.55)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(sx, sy, 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(sx, sy, 17, 0, Math.PI * 2); ctx.stroke();
-      ctx.font = '800 8px ' + sansFont;
-      ctx.fillStyle = cp.sealFill || 'rgba(158, 125, 62, 0.72)';
-      ctx.textAlign = 'center';
-      ctx.fillText('RE:WRITE', sx, sy - 3);
-      ctx.fillText('CERTIFIED', sx, sy + 7);
-      ctx.restore();
-    }
+    var isDarkCert = Boolean(theme && (theme.id === 'gem_midnight' || theme.id === 'gem_royal'));
+    var sealR = layout.isWide ? 39 : 54;
+    var sealCx = innerR - sealR + 4;
+    var sealCy = h - pad - sealR - 4;
+    drawGoldFoilStamp(ctx, sealCx, sealCy, sealR, isDarkCert);
     ctx.textAlign = 'left';
 
     return {
       textStartX: innerL + 26,
-      textStartY: boxTop + layout.gemBoxPadY
+      textStartY: boxTop + layout.gemBoxPadY,
+      userId: certUserId
     };
   }
 
@@ -1445,11 +2226,13 @@
     var pillH = isGem ? (isWide ? 32 : 36) : PILL_HEIGHT;
     var pillTopOffset = Math.floor((layout.lineHeight - pillH) / 2);
 
+    var resolvedUserId = '';
     if (isGem) {
       var serial = (opts.phenomenonRoll && opts.phenomenonRoll.serial) || 14;
-      var origin = drawGemReportBackground(ctx, layout, opts.nowDate || new Date(), serial, theme);
+      var origin = drawGemReportBackground(ctx, layout, opts.nowDate || new Date(), serial, theme, opts.userId);
       textStartX = origin.textStartX;
       textStartY = origin.textStartY;
+      resolvedUserId = origin.userId || '';
     } else {
       if (theme.id === 'dark' || isTerm) {
         // Obsidian / Terminal Liquid Glass canvas with ambient refraction orbs
@@ -1555,9 +2338,40 @@
 
     // Body text & unified Liquid Glass gem pills across all themes (with rare optical phenomena on certificate themes)
     var isDarkGemSurface = theme.id === 'dark' || theme.id === 'gem_midnight' || theme.id === 'gem_royal' || isTerm;
+    var maxPhenOutY = Math.max(7, Math.min(12, Math.round((layout.lineHeight - pillH) * 0.68)));
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
 
+    // Pass 1: Draw phenomenon outer bloom auras behind all body text so adjacent lines remain 100% crisp
+    if (isGem && layout.phenomenonByPillId) {
+      for (var pi = 0; pi < layout.richLines.length; pi++) {
+        var pLineRuns = layout.richLines[pi];
+        var pCurX = textStartX;
+        var pLineTopY = textStartY + pi * layout.lineHeight;
+        for (var prIdx = 0; prIdx < pLineRuns.length; prIdx++) {
+          var pRun = pLineRuns[prIdx];
+          if (pRun.type === 'pill') {
+            var pPhen = layout.phenomenonByPillId[pRun.pillId];
+            if (pPhen) {
+              drawPhenomenonOuterAura(
+                ctx,
+                pCurX + PILL_MARGIN_X,
+                pLineTopY + pillTopOffset,
+                pRun.width - PILL_MARGIN_X * 2,
+                pillH,
+                pRun.style,
+                pPhen,
+                isDarkGemSurface,
+                maxPhenOutY
+              );
+            }
+          }
+          pCurX += pRun.width;
+        }
+      }
+    }
+
+    // Pass 2: Draw body text & luminous gem pills (with unclipped signature optical effects clamped to maxPhenOutY)
     for (var i = 0; i < layout.richLines.length; i++) {
       var lineRuns = layout.richLines[i];
       var curX = textStartX;
@@ -1575,7 +2389,7 @@
               ? layout.phenomenonByPillId[run.pillId]
               : null;
 
-          drawLiquidGlassGemPill(ctx, boxX, boxY, boxW, pillH, run.style, run.text, pillFont, activePhen, isDarkGemSurface);
+          drawLiquidGlassGemPill(ctx, boxX, boxY, boxW, pillH, run.style, run.text, pillFont, activePhen, isDarkGemSurface, maxPhenOutY);
           curX += run.width;
         } else {
           ctx.save();
@@ -1635,7 +2449,8 @@
       gemCounts: layout.gemCounts,
       totalGems: layout.totalGems,
       phenomenon: layout.phenomenon,
-      phenomena: layout.phenomena
+      phenomena: layout.phenomena,
+      userId: resolvedUserId
     };
   }
 
@@ -1701,19 +2516,21 @@
 
     var titleText = String(opts.title || '共有用 #座文 QR').trim().slice(0, 24);
     var charCount = Number(opts.charCount) || 0;
+    var issueDate = opts.now instanceof Date ? opts.now : new Date();
+    var pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
+    var issueDateText = '発行日 ' + issueDate.getFullYear() + '/' + pad2(issueDate.getMonth() + 1) + '/' + pad2(issueDate.getDate());
+
     ctx.font = '700 28px ' + fontFamily;
     ctx.fillStyle = theme.textColor;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText(titleText, cardX + 44, cardY + 54);
 
-    if (charCount > 0) {
-      ctx.font = '600 22px ' + fontFamily;
-      ctx.fillStyle = theme.mutedColor;
-      ctx.textAlign = 'right';
-      ctx.fillText('座文 ' + charCount + '文字', cardX + cardW - 44, cardY + 54);
-      ctx.textAlign = 'left';
-    }
+    ctx.font = '600 21px ' + fontFamily;
+    ctx.fillStyle = theme.mutedColor;
+    ctx.textAlign = 'right';
+    ctx.fillText(issueDateText, cardX + cardW - 44, cardY + 54);
+    ctx.textAlign = 'left';
 
     var qrAreaTop = cardY + headerH;
     var qrAreaH = cardH - headerH - footerH;
@@ -1759,7 +2576,10 @@
     ctx.fillStyle = theme.mutedColor;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillText('カメラで読み取って座文を取得', cardX + 44, footerTopY + 38);
+    var footerLeftText = charCount > 0
+      ? 'カメラで読み取って座文を取得（' + charCount + '文字）'
+      : 'カメラで読み取って座文を取得';
+    ctx.fillText(footerLeftText, cardX + 44, footerTopY + 38);
 
     ctx.font = '700 22px ' + fontFamily;
     ctx.textAlign = 'right';
@@ -1790,6 +2610,7 @@
     MIN_HEIGHT: MIN_HEIGHT,
     MAX_HEIGHT: MAX_HEIGHT,
     PHENOMENON_PROBABILITY: PHENOMENON_PROBABILITY,
+    USER_ID_STORAGE_KEY: USER_ID_STORAGE_KEY,
     GEM_SPECS: GEM_SPECS,
     PHENOMENA: PHENOMENA,
     SIZE_PRESETS: SIZE_PRESETS,
@@ -1800,6 +2621,9 @@
     getTheme: getTheme,
     calcPerGemProbability: calcPerGemProbability,
     createPhenomenonRoll: createPhenomenonRoll,
+    generateUserId: generateUserId,
+    formatUserId: formatUserId,
+    getOrCreateUserId: getOrCreateUserId,
     wrapTextLines: wrapTextLines,
     computeLayout: computeLayout,
     buildFilename: buildFilename,

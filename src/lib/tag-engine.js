@@ -17,7 +17,7 @@
   var RESERVED_TAG_CATALOG = [
     // 自由入力
     { id: 'var', category: '自由入力', label: '自由入力ジェム', example: '#担当者', desc: '任意の #ジェム名 で入力欄と履歴チップを生成' },
-    { id: 'number', category: '自由入力', label: '数値テンキー＆ステッパー', example: '#数量[数:1]', desc: '数値テンキー起動＋初期値＆−/＋ボタン付き' },
+    { id: 'number', category: '自由入力', label: '数値テンキー＆ステッパー', example: '#金額[数:1000,100]', desc: '数値テンキー＋−/＋ボタン（第2引数で増減幅を指定可：例 [数:1000,100]・[数:+10]）' },
     { id: 'num_comma', category: '自由入力', label: '3桁カンマ整形の数値入力', example: '#金額[桁]', desc: '入力した数値を自動で3桁カンマ区切りに整形' },
     // 挨拶＆選択
     { id: 'greeting', category: '挨拶＆選択', label: '自動あいさつ（標準・社内）', example: '#挨拶', desc: '時間帯で「おはようございます／お疲れ様です」を切替' },
@@ -219,13 +219,24 @@
 
   function parseNumberTagBracket(bracket) {
     if (!bracket) return null;
-    var normalized = toHalfWidthNumeric(bracket).trim();
-    var m = /^数(?:[:：](-?\d+(?:\.\d+)?)(?:[:：](\d+(?:\.\d+)?))?)?$/.exec(normalized);
+    var normalized = toHalfWidthNumeric(bracket).replace(/，/g, ',').replace(/＋/g, '+').trim();
+    // Pattern A: [数:+100] or [数:,100] or [数::100] (step only, no default value)
+    var stepOnly = /^数[:：](?:\+|[:：,]\s*\+?)(\d+(?:\.\d+)?)$/.exec(normalized);
+    if (stepOnly) {
+      var onlyStep = Number(stepOnly[1]);
+      return {
+        defaultValue: '',
+        step: Number.isFinite(onlyStep) && onlyStep > 0 ? onlyStep : 1
+      };
+    }
+    // Pattern B: [数] / [数:1000] / [数:1000:100] / [数:1000,100] / [数:1000,+100]
+    var m = /^数(?:[:：](-?\d+(?:\.\d+)?)(?:\s*[:：,]\s*\+?(\d+(?:\.\d+)?))?)?$/.exec(normalized);
     if (!m) return null;
     var defVal = m[1] !== undefined ? m[1] : '';
     var step = 1;
     if (m[2] !== undefined) {
-      step = Number(m[2]) || 1;
+      var parsedStep = Number(m[2]);
+      step = Number.isFinite(parsedStep) && parsedStep > 0 ? parsedStep : 1;
     } else if (defVal.indexOf('.') !== -1) {
       var decLen = defVal.split('.')[1].length;
       step = Math.pow(10, -decLen);
@@ -726,10 +737,11 @@
   }
 
   function isCalcCandidate(raw) {
-    if (/=#/.test(raw)) return true;
-    if (/[+\-*×÷]/.test(raw)) return true;
-    if (/\/#/.test(raw)) return true;
-    if (/\/\d+(?:\.\d+)?(?=$|[\s\[\]+\-*\/×÷()（）=、。！？「」『』【】<>：；，．])/.test(raw)) return true;
+    var outsideBrackets = String(raw || '').replace(/\[[^\]]*\]/g, '');
+    if (/=#/.test(outsideBrackets)) return true;
+    if (/[+\-*×÷]/.test(outsideBrackets)) return true;
+    if (/\/#/.test(outsideBrackets)) return true;
+    if (/\/\d+(?:\.\d+)?(?=$|[\s\[\]+\-*\/×÷()（）=、。！？「」『』【】<>：；，．])/.test(outsideBrackets)) return true;
     return false;
   }
 
@@ -921,7 +933,34 @@
       tokens = tokens.concat(tokenizeInlineChunk(text.slice(cursor), cursor));
     }
 
-    return tokens;
+    // Absorb a single ASCII half-width delimiter space right after a gem token
+    // so the delimiter space is treated as part of the gem itself across
+    // rendering, Craft backdrop highlights, Gem-Select pills, and SNS images.
+    var merged = [];
+    for (var ti = 0; ti < tokens.length; ti++) {
+      var curTok = tokens[ti];
+      merged.push(curTok);
+      if (
+        (curTok.type === 'tag' || curTok.type === 'calc' || curTok.type === 'date_shift') &&
+        ti + 1 < tokens.length &&
+        tokens[ti + 1].type === 'text' &&
+        tokens[ti + 1].sourceRaw === undefined &&
+        tokens[ti + 1].raw.length > 0 &&
+        tokens[ti + 1].raw[0] === ' ' &&
+        (tokens[ti + 1].raw.length === 1 || tokens[ti + 1].raw[1] !== ' ')
+      ) {
+        curTok.delimiterSpace = ' ';
+        curTok.sourceRaw = curTok.raw + ' ';
+        if (typeof curTok.end === 'number') curTok.end += 1;
+        var nextTok = tokens[ti + 1];
+        nextTok.raw = nextTok.raw.slice(1);
+        if (typeof nextTok.start === 'number') nextTok.start += 1;
+        if (nextTok.raw.length === 0) {
+          ti += 1;
+        }
+      }
+    }
+    return merged;
   }
 
   function extractFields(template) {
@@ -1432,21 +1471,45 @@
       }
     }
 
-    // Apply #法人格 before/after reordering when adjacent to a variable tag
+    // Apply #法人格 before/after reordering when adjacent to a company tag (var / persona / choice)
+    // Supports single space, multiple spaces, full-width space, no space, and both "#法人格 #会社名" & "#会社名 #法人格"
+    function isCorpTargetPiece(piece) {
+      return Boolean(
+        piece &&
+        piece.type === 'tag' &&
+        (piece.kind === 'var' || piece.kind === 'persona' || piece.kind === 'choice')
+      );
+    }
+    function isHorizontalSpacePiece(piece) {
+      return Boolean(piece && piece.type === 'text' && /^[ \u3000]+$/.test(piece.text));
+    }
     for (var p = 0; p < pieces.length; p++) {
       if (pieces[p].type === 'tag' && pieces[p].kind === 'corp') {
         var corpPiece = pieces[p];
+        // Case A: #法人格 followed by (optional spaces) + target tag
         var nextIdx = p + 1;
-        var hasSpaceSep =
-          nextIdx < pieces.length && pieces[nextIdx].type === 'text' && pieces[nextIdx].text === ' ';
-        var targetIdx = hasSpaceSep ? p + 2 : p + 1;
-        if (targetIdx < pieces.length && pieces[targetIdx].type === 'tag' && (pieces[targetIdx].kind === 'var' || pieces[targetIdx].kind === 'persona')) {
-          var targetPiece = pieces[targetIdx];
-          if (hasSpaceSep) pieces[nextIdx].text = '';
+        var hasSpaceAfter = nextIdx < pieces.length && isHorizontalSpacePiece(pieces[nextIdx]);
+        var targetAfterIdx = hasSpaceAfter ? p + 2 : p + 1;
+        if (targetAfterIdx < pieces.length && isCorpTargetPiece(pieces[targetAfterIdx])) {
+          var targetPiece = pieces[targetAfterIdx];
+          if (hasSpaceAfter) pieces[nextIdx].text = '';
           if (corpPos === 'after') {
             pieces[p] = targetPiece;
-            pieces[targetIdx] = corpPiece;
-            p = targetIdx;
+            pieces[targetAfterIdx] = corpPiece;
+            p = targetAfterIdx;
+          }
+          continue;
+        }
+        // Case B: target tag followed by (optional spaces) + #法人格
+        var prevIdx = p - 1;
+        var hasSpaceBefore = prevIdx >= 0 && isHorizontalSpacePiece(pieces[prevIdx]);
+        var targetBeforeIdx = hasSpaceBefore ? p - 2 : p - 1;
+        if (targetBeforeIdx >= 0 && isCorpTargetPiece(pieces[targetBeforeIdx])) {
+          var prevTarget = pieces[targetBeforeIdx];
+          if (hasSpaceBefore) pieces[prevIdx].text = '';
+          if (corpPos === 'before') {
+            pieces[targetBeforeIdx] = corpPiece;
+            pieces[p] = prevTarget;
           }
         }
       }
@@ -1553,7 +1616,7 @@
       target.assignments.map(function (a) { return a.raw; }).join('');
     var rebuilt = swappedLhs + suffix;
 
-    return template.slice(0, target.start) + rebuilt + template.slice(target.end);
+    return template.slice(0, target.start) + rebuilt + (target.delimiterSpace || '') + template.slice(target.end);
   }
 
   function getTagTier(tagCount) {
