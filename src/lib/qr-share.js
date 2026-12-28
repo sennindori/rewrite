@@ -2,7 +2,7 @@
   'use strict';
 
   // 本公開時の独自ドメイン切替時は、この1行のみ独自ドメイン（末尾スラッシュ付き）へ更新する
-  var PUBLIC_SITE_URL = 'https://sennindori.github.io/rewrite/';
+  var PUBLIC_SITE_URL = 'https://rewrite.sennindori.com/';
   var SHARE_BASE_URL = PUBLIC_SITE_URL + 'share.html';
   var MAX_QR_URL_BYTES = 2953;
 
